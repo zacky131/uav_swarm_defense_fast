@@ -1,0 +1,14 @@
+defenders:
+  max_count: 6
+  initial_active_count: 2
+  activation_delay_steps: 2
+  activation_energy_cost: 0.02
+attackers: {max_count: 18, episode_total: 18, strategy: coordinated_split}
+spawn:
+  mode: multi_wave
+  waves:
+    - {start_time: 3.0, count: 9, duration: 5.0, strategy: coordinated_split, group_count: 3}
+    - {start_time: 20.0, count: 9, duration: 8.0, strategy: coordinated_split, group_count: 3}
+action: {profile: hybrid}
+scenario: {name: coordinated_split, seed: 44}
+

@@ -1,0 +1,13 @@
+defenders: {max_count: 6, initial_active_count: 3}
+attackers: {max_count: 20, episode_total: 20}
+spawn:
+  mode: multi_wave
+  waves:
+    - {start_time: 2.0, count: 5, duration: 4.0, strategy: direct, group_count: 1}
+    - {start_time: 25.0, count: 8, duration: 8.0, strategy: reactive, group_count: 2}
+    - {start_time: 50.0, count: 7, duration: 7.0, strategy: direct, group_count: 2}
+sensor: {range: 35.0}
+communication: {mode: range_limited, range: 40.0, top_k: 3}
+action: {profile: hybrid}
+scenario: {name: multi_wave, seed: 42}
+

@@ -1,0 +1,83 @@
+"""Serializable episode metrics and inexpensive accumulator."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from uav_swarm_defense.envs.communication import CommunicationStats
+
+
+@dataclass
+class EpisodeMetrics:
+    """Mission, resource, coordination, communication, safety, and timing metrics."""
+
+    total_attackers_scheduled: int = 0
+    total_attackers_spawned: int = 0
+    interceptions: int = 0
+    penetrations: int = 0
+    episode_duration: float = 0.0
+    max_simultaneous_attackers: int = 0
+    active_defender_time: float = 0.0
+    peak_active_defenders: int = 0
+    total_distance_traveled: float = 0.0
+    total_energy_consumed: float = 0.0
+    activation_events: int = 0
+    reserve_return_events: int = 0
+    target_assignment_conflicts: int = 0
+    target_switch_count: int = 0
+    collision_count: int = 0
+    boundary_violations: int = 0
+    energy_exhaustion_events: int = 0
+    graph_edge_density_sum: float = 0.0
+    graph_samples: int = 0
+    step_time_sum: float = 0.0
+    maximum_step_time: float = 0.0
+    step_samples: int = 0
+
+    def to_dict(self, communication: CommunicationStats | None = None) -> dict[str, Any]:
+        """Return finite JSON-serializable raw and derived metrics."""
+        values: dict[str, Any] = asdict(self)
+        scheduled = max(self.total_attackers_scheduled, 1)
+        steps = max(self.step_samples, 1)
+        values.update(
+            {
+                "interception_rate": self.interceptions / scheduled,
+                "perfect_defense": self.penetrations == 0
+                and self.interceptions == self.total_attackers_scheduled,
+                "mean_active_defenders": self.active_defender_time
+                / max(self.episode_duration, 1e-8),
+                "mean_graph_edge_density": self.graph_edge_density_sum / max(self.graph_samples, 1),
+                "mean_environment_step_time": self.step_time_sum / steps,
+            }
+        )
+        if communication is not None:
+            values.update(
+                {
+                    "messages_attempted": communication.attempted,
+                    "messages_delivered": communication.delivered,
+                    "messages_dropped": communication.dropped,
+                    "communication_delivery_ratio": communication.delivered
+                    / max(communication.attempted, 1),
+                    "transmitted_float_count": communication.floats_transmitted,
+                    "mean_communication_degree": communication.degree_sum
+                    / max(communication.samples, 1),
+                }
+            )
+        return values
+
+    def observe_step(
+        self,
+        dt: float,
+        active_defenders: int,
+        active_attackers: int,
+        distance: float,
+        energy: float,
+    ) -> None:
+        """Accumulate continuous resource and concurrency values."""
+        self.episode_duration += dt
+        self.active_defender_time += active_defenders * dt
+        self.peak_active_defenders = max(self.peak_active_defenders, active_defenders)
+        self.max_simultaneous_attackers = max(self.max_simultaneous_attackers, active_attackers)
+        self.total_distance_traveled += float(distance)
+        self.total_energy_consumed += float(energy)

@@ -1,0 +1,22 @@
+defenders: {max_count: 6, initial_active_count: 3}
+attackers: {max_count: 20, episode_total: 20}
+spawn:
+  mode: multi_wave
+  waves:
+    - {start_time: 2.0, count: 10, duration: 12.0, strategy: direct, group_count: 2}
+    - {start_time: 28.0, count: 10, duration: 12.0, strategy: reactive, group_count: 2}
+sensor:
+  range: 25.0
+  field_of_view: 4.0
+  position_noise_std: 0.25
+  velocity_noise_std: 0.1
+  missed_detection_probability: 0.1
+communication:
+  mode: range_limited
+  range: 35.0
+  top_k: 3
+  delay_steps: 2
+  packet_loss_probability: 0.15
+action: {profile: hybrid}
+scenario: {name: noisy_partial_observation, seed: 45}
+

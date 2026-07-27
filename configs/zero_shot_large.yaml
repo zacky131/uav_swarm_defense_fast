@@ -1,0 +1,14 @@
+simulation: {max_steps: 800}
+defenders: {max_count: 12, initial_active_count: 6}
+attackers: {max_count: 60, episode_total: 60}
+spawn:
+  mode: multi_wave
+  waves:
+    - {start_time: 2.0, count: 20, duration: 15.0, strategy: direct, group_count: 4}
+    - {start_time: 28.0, count: 20, duration: 15.0, strategy: coordinated_split, group_count: 5}
+    - {start_time: 55.0, count: 20, duration: 15.0, strategy: apollonius_approx, group_count: 5}
+communication: {mode: top_k_relevance, top_k: 5}
+graph: {top_k: 6}
+action: {profile: hybrid}
+scenario: {name: zero_shot_large, seed: 46}
+

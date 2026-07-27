@@ -1,0 +1,14 @@
+simulation: {max_steps: 600}
+defenders: {max_count: 8, initial_active_count: 6}
+attackers: {max_count: 40, episode_total: 40}
+spawn:
+  mode: multi_wave
+  waves:
+    - {start_time: 1.0, count: 20, duration: 10.0, strategy: reactive, group_count: 4}
+    - {start_time: 18.0, count: 20, duration: 10.0, strategy: apollonius_approx, group_count: 4}
+sensor: {range: 25.0}
+communication: {mode: top_k_relevance, top_k: 3}
+graph: {top_k: 4}
+action: {profile: hybrid}
+scenario: {name: saturation, seed: 43}
+

@@ -1,0 +1,82 @@
+schema_version: "1.0"
+arena: {x_min: -5.0, x_max: 100.0, y_min: -40.0, y_max: 40.0, defense_line_x: 0.0}
+simulation: {dt: 0.2, max_steps: 600, strict_debug: false}
+defenders:
+  max_count: 8
+  initial_active_count: 4
+  min_speed: 0.0
+  max_speed: 8.0
+  initial_speed: 3.0
+  max_acceleration: 2.0
+  max_turn_rate: 1.2
+  capture_radius: 1.5
+  collision_radius: 0.75
+  initial_energy: 1.0
+  idle_energy_rate: 0.00005
+  motion_energy_rate: 0.0002
+  acceleration_energy_rate: 0.0001
+  activation_delay_steps: 0
+  activation_energy_cost: 0.0
+  reserve_x: -2.5
+attackers:
+  max_count: 40
+  episode_total: 20
+  min_speed: 4.0
+  max_speed: 5.5
+  max_turn_rate: 0.8
+  strategy: direct
+  target_mode: nearest
+  reactive_repulsion: 2.0
+  reactive_range: 15.0
+  candidate_points: 21
+  group_offsets: [-20.0, 0.0, 20.0]
+spawn:
+  mode: uniform
+  spawn_x_min: 70.0
+  spawn_x_max: 95.0
+  y_min: -35.0
+  y_max: 35.0
+  start_time: 1.0
+  end_time: 60.0
+  poisson_rate: 0.5
+  minimum_separation: 0.5
+  fixed: []
+  waves: []
+sensor:
+  range: 30.0
+  field_of_view: 6.283185307179586
+  position_noise_std: 0.0
+  velocity_noise_std: 0.0
+  missed_detection_probability: 0.0
+  false_positive_count: 0
+  max_track_age: 5
+communication:
+  mode: range_limited
+  range: 40.0
+  top_k: 3
+  delay_steps: 0
+  packet_loss_probability: 0.0
+  max_messages_per_defender: 8
+reward:
+  intercept: 1.0
+  penetration: 1.0
+  time: 0.001
+  active_defender: 0.0005
+  energy: 0.01
+  collision: 0.1
+  boundary: 0.05
+  invalid_action: 0.01
+  progress: 0.0
+  team_share: 1.0
+observation: {attacker_sort: slot, include_ego_in_defenders: false, reserve_base_summary: true}
+action: {profile: motion, allow_activation: true, allow_return_to_reserve: true}
+graph: {pruning: top_k_relevance, top_k: 5, range: 50.0, max_time: 120.0, turn_delay_weight: 0.5}
+rendering:
+  width: 800
+  height: 600
+  fps: 5
+  show_sensing: false
+  show_assignments: true
+  show_trajectories: false
+scenario: {name: default, seed: 0}
+
