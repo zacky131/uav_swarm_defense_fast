@@ -20,7 +20,7 @@ from uav_swarm_defense.envs.attacker_dynamics import update_attackers
 from uav_swarm_defense.envs.communication import CommunicationChannel
 from uav_swarm_defense.envs.dynamics import update_defenders
 from uav_swarm_defense.envs.events import process_events
-from uav_swarm_defense.envs.metrics import EpisodeMetrics
+from uav_swarm_defense.envs.metrics import EpisodeMetrics, count_target_conflicts
 from uav_swarm_defense.envs.rendering import Renderer
 from uav_swarm_defense.envs.rewards import compute_team_reward
 from uav_swarm_defense.envs.sensing import SensingResult, sense
@@ -83,6 +83,8 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._messages_received = np.zeros(self.config.defenders.max_count, np.int32)
         self._metrics = EpisodeMetrics()
         self._last_graph: HeterogeneousGraphData | None = None
+        self._rng_stream_seeds: dict[str, int] = {}
+        self._initial_snapshot: dict[str, Any] = {}
 
     @property
     def unwrapped(self) -> UAVSwarmDefenseParallelEnv:
@@ -119,6 +121,13 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._episode_seed = self.config.scenario.seed if seed is None else int(seed)
         sequence = np.random.SeedSequence(self._episode_seed)
         scenario_seed, spawn_seed, sensor_seed, packet_seed, attacker_seed = sequence.spawn(5)
+        self._rng_stream_seeds = {
+            "scenario": int(scenario_seed.generate_state(1)[0]),
+            "spawn": int(spawn_seed.generate_state(1)[0]),
+            "sensor": int(sensor_seed.generate_state(1)[0]),
+            "packet_loss": int(packet_seed.generate_state(1)[0]),
+            "attacker_behavior": int(attacker_seed.generate_state(1)[0]),
+        }
         scenario_rng = np.random.default_rng(scenario_seed)
         spawn_rng = np.random.default_rng(spawn_seed)
         self._sensor_rng = np.random.default_rng(sensor_seed)
@@ -153,7 +162,16 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._metrics = EpisodeMetrics(
             total_attackers_scheduled=self.config.attackers.episode_total,
             total_attackers_spawned=int(np.count_nonzero(attackers.spawned_mask)),
+            interceptions_by_defender=[0] * self.config.defenders.max_count,
+            support_events_by_defender=[0] * self.config.defenders.max_count,
         )
+        self._initial_snapshot = {
+            "defender_positions": defenders.positions.copy(),
+            "defender_headings": defenders.headings.copy(),
+            "defender_speeds": defenders.speeds.copy(),
+            "defender_energy": defenders.energy.copy(),
+            "defender_active_mask": defenders.active_mask.copy(),
+        }
         self.agents = self.possible_agents.copy()
         self._refresh_perception()
         observations = self._observation_builder.build_all(
@@ -163,7 +181,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         infos = {
             agent: {
                 "episode_seed": self._episode_seed,
-                "scenario_stream_seed": int(scenario_seed.generate_state(1)[0]),
+                "scenario_stream_seed": self._rng_stream_seeds["scenario"],
                 "spawn_schedule": schedule,
                 "active": bool(defenders.active_mask[index]),
             }
@@ -172,13 +190,31 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         return observations, infos
 
     def _apply_deployment(self, parsed: ParsedActions) -> None:
+        """Apply deployment commands using complete-transition delay semantics.
+
+        A delay of ``k`` leaves a requested defender inactive for the next
+        ``k`` complete transitions and activates it before action processing on
+        the following transition.
+        """
         defenders = self._state.defenders
+        pending = defenders.activation_timer > 0
+        defenders.activation_timer[pending] -= 1
+        ready = pending & (defenders.activation_timer == 0)
+        affordable = defenders.energy >= self.config.defenders.activation_energy_cost
+        activate = ready & affordable & ~defenders.active_mask
+        if np.any(activate):
+            defenders.active_mask[activate] = True
+            defenders.role[activate] = int(DefenderRole.INTERCEPTOR)
+            defenders.energy[activate] -= self.config.defenders.activation_energy_cost
+            defenders.speeds[activate] = self.config.defenders.initial_speed
+            self._metrics.activation_events += int(np.count_nonzero(activate))
         for index, command in enumerate(parsed.deployment):
             if (
                 command == 1
                 and self.config.action.allow_activation
                 and not defenders.active_mask[index]
-                and defenders.energy[index] > self.config.defenders.activation_energy_cost
+                and defenders.activation_timer[index] == 0
+                and defenders.energy[index] >= self.config.defenders.activation_energy_cost
             ):
                 if self.config.defenders.activation_delay_steps == 0:
                     defenders.active_mask[index] = True
@@ -186,8 +222,10 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
                     defenders.energy[index] -= self.config.defenders.activation_energy_cost
                     defenders.speeds[index] = self.config.defenders.initial_speed
                     self._metrics.activation_events += 1
-                elif defenders.activation_timer[index] == 0:
-                    defenders.activation_timer[index] = self.config.defenders.activation_delay_steps
+                else:
+                    defenders.activation_timer[index] = (
+                        self.config.defenders.activation_delay_steps + 1
+                    )
             elif (
                 command == 2
                 and self.config.action.allow_return_to_reserve
@@ -198,15 +236,6 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
                 defenders.speeds[index] = 0
                 defenders.velocities[index] = 0
                 self._metrics.reserve_return_events += 1
-        pending = defenders.activation_timer > 0
-        defenders.activation_timer[pending] -= 1
-        ready = pending & (defenders.activation_timer == 0)
-        if np.any(ready):
-            defenders.active_mask[ready] = True
-            defenders.role[ready] = int(DefenderRole.INTERCEPTOR)
-            defenders.energy[ready] -= self.config.defenders.activation_energy_cost
-            defenders.speeds[ready] = self.config.defenders.initial_speed
-            self._metrics.activation_events += int(np.count_nonzero(ready))
         old_targets = defenders.assigned_target.copy()
         defenders.assigned_target[:] = parsed.target
         self._metrics.target_switch_count += int(
@@ -261,12 +290,16 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             self._state.next_spawn_index,
             self._state.simulation_time,
         )
-        captured, penetrated, collisions = process_events(
+        events = process_events(
             self._state,
             self.config.defenders.capture_radius,
             self.config.defenders.collision_radius,
             self.config.arena.defense_line_x,
+            self.config.defenders.capture_support_radius,
         )
+        captured = events.captured_attacker_indices
+        penetrated = events.penetrated_attacker_indices
+        collisions = events.collision_count
         active_defenders = int(np.count_nonzero(self._state.defenders.active_mask))
         components = compute_team_reward(
             self.config,
@@ -285,6 +318,14 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._metrics.penetrations += int(penetrated.size)
         self._metrics.collision_count += collisions
         self._metrics.boundary_violations += boundary
+        for capturer in events.capturing_defender_indices:
+            self._metrics.interceptions_by_defender[int(capturer)] += 1
+        for supporters in events.capture_supporters:
+            for supporter in supporters:
+                self._metrics.support_events_by_defender[int(supporter)] += 1
+        self._metrics.coalition_capture_count += sum(
+            supporters.size >= 2 for supporters in events.coalition_supporters
+        )
         self._metrics.observe_step(
             self.config.simulation.dt,
             active_defenders,
@@ -292,11 +333,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             np.sum(np.linalg.norm(self._state.defenders.positions - before_position, axis=1)),
             energy_used,
         )
-        assigned = self._state.defenders.assigned_target
-        valid_assignments = assigned[assigned >= 0]
-        if valid_assignments.size:
-            _, counts = np.unique(valid_assignments, return_counts=True)
-            self._metrics.target_assignment_conflicts += int(np.sum(np.maximum(counts - 1, 0)))
+        self._metrics.target_assignment_conflicts += count_target_conflicts(self._state)
         self._refresh_perception()
         if self._last_graph is not None:
             self._metrics.graph_edge_density_sum += self._last_graph.metadata["edge_density"]
@@ -321,6 +358,19 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
                 "visible_attackers": int(np.count_nonzero(self._last_sensing.visibility[index])),
                 "messages_received": int(self._messages_received[index]),
                 "invalid_action_corrected": bool(parsed.corrected[index]),
+                "team_interceptions_this_step": int(captured.size),
+                "team_penetrations_this_step": int(penetrated.size),
+                "local_interceptions_this_step": int(
+                    np.count_nonzero(events.capturing_defender_indices == index)
+                ),
+                "supported_interceptions_this_step": int(
+                    sum(np.any(supporters == index) for supporters in events.capture_supporters)
+                ),
+                "captured_attacker_ids": captured[
+                    events.capturing_defender_indices == index
+                ].tolist(),
+                "deactivation_semantics": "deactivate_in_place",
+                # Deprecated Stage 1 team-wide aliases:
                 "interception_count": int(captured.size),
                 "penetration_count": int(penetrated.size),
                 "current_metrics": current_metrics,
@@ -338,17 +388,62 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         return observations, rewards, terminations, truncations, infos
 
     def _strict_check(self) -> None:
+        defenders, attackers = self._state.defenders, self._state.attackers
         arrays = (
-            self._state.defenders.positions,
-            self._state.defenders.velocities,
-            self._state.defenders.energy,
-            self._state.attackers.positions,
-            self._state.attackers.velocities,
+            defenders.positions,
+            defenders.velocities,
+            defenders.headings,
+            defenders.speeds,
+            defenders.energy,
+            attackers.positions,
+            attackers.velocities,
+            attackers.headings,
+            attackers.speeds,
         )
         if not all(np.isfinite(array).all() for array in arrays):
             raise FloatingPointError("non-finite simulation state")
-        if np.any(self._state.defenders.energy < 0):
-            raise RuntimeError("negative defender energy")
+        if np.any(
+            (defenders.energy < 0) | (defenders.energy > self.config.defenders.initial_energy)
+        ):
+            raise RuntimeError("defender energy outside legal bounds")
+        if np.any(
+            (defenders.speeds < self.config.defenders.min_speed)
+            | (defenders.speeds > self.config.defenders.max_speed)
+        ):
+            raise RuntimeError("defender speed outside legal bounds")
+        if defenders.active_mask.dtype != np.bool_ or defenders.alive_mask.dtype != np.bool_:
+            raise RuntimeError("invalid defender mask dtype")
+        assigned = defenders.assigned_target
+        if np.any((assigned < -1) | (assigned >= self.config.attackers.max_count)):
+            raise RuntimeError("assigned target outside legal slot range")
+        if np.any(attackers.intercepted_mask & attackers.penetrated_mask):
+            raise RuntimeError("attacker cannot be intercepted and penetrated")
+        if np.any(attackers.active_mask & (attackers.intercepted_mask | attackers.penetrated_mask)):
+            raise RuntimeError("resolved attacker cannot remain active")
+        expected_time = self._state.current_step * self.config.simulation.dt
+        if not np.isclose(self._state.simulation_time, expected_time):
+            raise RuntimeError("simulation time inconsistent with current step")
+        arena = self.config.arena
+        active_defender_positions = defenders.positions[
+            defenders.active_mask & defenders.alive_mask
+        ]
+        if active_defender_positions.size and (
+            np.any(active_defender_positions[:, 0] < arena.x_min - 1e-4)
+            or np.any(active_defender_positions[:, 0] > arena.x_max + 1e-4)
+            or np.any(active_defender_positions[:, 1] < arena.y_min - 1e-4)
+            or np.any(active_defender_positions[:, 1] > arena.y_max + 1e-4)
+        ):
+            raise RuntimeError("active defender outside configured numerical bounds")
+        active_positions = attackers.positions[attackers.active_mask]
+        if active_positions.size and (
+            np.any(active_positions[:, 0] < arena.x_min - 1e-4)
+            or np.any(active_positions[:, 0] > arena.x_max + 1e-4)
+            or np.any(active_positions[:, 1] < arena.y_min - 1e-4)
+            or np.any(active_positions[:, 1] > arena.y_max + 1e-4)
+        ):
+            raise RuntimeError("active attacker outside configured numerical bounds")
+        if not np.isin(self._last_sensing.visibility, (False, True)).all():
+            raise RuntimeError("invalid observation mask value")
 
     def state(self) -> NDArray[np.float32]:
         """Return the deterministic normalized centralized state."""
@@ -365,12 +460,23 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         return [event.to_dict() for event in self._schedule]
 
     def export_scenario(self) -> dict[str, Any]:
-        """Export seed, initial/current defenders, and stable spawn definitions."""
+        """Export immutable reset data separately from evolving current state."""
         return {
             "schema_version": self.config.schema_version,
             "episode_seed": self._episode_seed,
-            "defender_positions": self._state.defenders.positions.tolist(),
-            "defender_active": self._state.defenders.active_mask.tolist(),
+            "rng_stream_seeds": dict(self._rng_stream_seeds),
+            "initial_state": {key: value.tolist() for key, value in self._initial_snapshot.items()},
+            "current_state": {
+                "defender_positions": self._state.defenders.positions.tolist(),
+                "defender_headings": self._state.defenders.headings.tolist(),
+                "defender_speeds": self._state.defenders.speeds.tolist(),
+                "defender_energy": self._state.defenders.energy.tolist(),
+                "defender_active_mask": self._state.defenders.active_mask.tolist(),
+                "attacker_positions": self._state.attackers.positions.tolist(),
+                "attacker_active_mask": self._state.attackers.active_mask.tolist(),
+                "current_step": self._state.current_step,
+                "simulation_time": self._state.simulation_time,
+            },
             "spawn_schedule": self.get_spawn_schedule(),
         }
 

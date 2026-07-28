@@ -64,9 +64,13 @@ Unseen attackers remain zero-masked. `env.state()` is a deterministic,
 noise-free flat CTDE state.
 
 The motion action is `[acceleration, turn_rate]` in `[-1, 1]^2`. The optional
-hybrid profile adds deployment (`maintain`, `activate`, `reserve`) and a stable
-attacker target slot. Invalid inactive target selections are safely converted
-to no-target and reported in `info`.
+hybrid profile adds deployment (`maintain`, `activate`,
+`deactivate_in_place`) and a stable attacker target slot. Invalid inactive
+target selections are safely converted to no-target and reported in `info`.
+`deactivate_in_place` immediately makes a defender inactive at its current
+location; it is not a physical return-to-base maneuver. A future stage may add
+a flight-state machine for physical recovery. Stage 2 learning configurations
+disable deployment decisions entirely.
 
 The default shared reward is the signed sum of interception, penetration,
 time, active-resource, energy, collision, boundary, and invalid-action
@@ -110,4 +114,3 @@ communication, point/threshold event geometry, and Matplotlib rendering.
 Stage 1 intentionally excludes training, learned communication, exact
 differential-game solutions, acados, ROS, PX4, Gazebo, 6-DoF physics, and
 hardware interfaces.
-

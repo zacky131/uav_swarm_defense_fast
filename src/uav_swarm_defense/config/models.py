@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 from typing import Literal
 
@@ -44,6 +45,7 @@ class DefenderConfig(StrictModel):
     max_acceleration: float = Field(2.0, gt=0)
     max_turn_rate: float = Field(1.2, gt=0)
     capture_radius: float = Field(1.5, gt=0)
+    capture_support_radius: float = Field(2.5, gt=0)
     collision_radius: float = Field(0.75, gt=0)
     initial_energy: float = Field(1.0, gt=0)
     idle_energy_rate: float = Field(0.00005, ge=0)
@@ -162,6 +164,18 @@ class ActionConfig(StrictModel):
     allow_activation: bool = True
     allow_return_to_reserve: bool = True
 
+    @model_validator(mode="after")
+    def warn_deactivate_in_place(self) -> ActionConfig:
+        """Warn that deployment command 2 is not a physical return-to-base maneuver."""
+        if self.profile == "hybrid" and self.allow_return_to_reserve:
+            warnings.warn(
+                "hybrid deployment command 2 performs deactivate_in_place; "
+                "it does not physically return the defender to base",
+                UserWarning,
+                stacklevel=2,
+            )
+        return self
+
 
 class GraphConfig(StrictModel):
     """Reachability graph and deterministic pruning settings."""
@@ -227,6 +241,8 @@ class EnvironmentConfig(StrictModel):
             raise ValueError("episode attacker total cannot exceed maximum attacker slots")
         if self.sensor.range < d.capture_radius:
             raise ValueError("sensor range must be at least the capture radius")
+        if d.capture_support_radius < d.capture_radius:
+            raise ValueError("capture support radius must be at least the capture radius")
         if self.communication.top_k > max(0, d.max_count - 1):
             raise ValueError("communication top_k cannot exceed max defenders - 1")
         if self.spawn.spawn_x_min > self.spawn.spawn_x_max:

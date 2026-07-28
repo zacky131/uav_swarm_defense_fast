@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
+import numpy as np
+
 from uav_swarm_defense.envs.communication import CommunicationStats
+from uav_swarm_defense.envs.state import EpisodeState
 
 
 @dataclass
@@ -29,6 +32,9 @@ class EpisodeMetrics:
     collision_count: int = 0
     boundary_violations: int = 0
     energy_exhaustion_events: int = 0
+    interceptions_by_defender: list[int] = field(default_factory=list)
+    support_events_by_defender: list[int] = field(default_factory=list)
+    coalition_capture_count: int = 0
     graph_edge_density_sum: float = 0.0
     graph_samples: int = 0
     step_time_sum: float = 0.0
@@ -81,3 +87,20 @@ class EpisodeMetrics:
         self.max_simultaneous_attackers = max(self.max_simultaneous_attackers, active_attackers)
         self.total_distance_traveled += float(distance)
         self.total_energy_consumed += float(energy)
+
+
+def count_target_conflicts(state: EpisodeState) -> int:
+    """Count duplicate valid targets among active defenders only."""
+    defenders, attackers = state.defenders, state.attackers
+    assigned = defenders.assigned_target
+    valid_slot = (assigned >= 0) & (assigned < attackers.active_mask.size)
+    valid = defenders.active_mask & defenders.alive_mask & valid_slot
+    safe_targets = assigned[valid]
+    if safe_targets.size == 0:
+        return 0
+    active_target = attackers.active_mask[safe_targets]
+    targets = safe_targets[active_target]
+    if targets.size == 0:
+        return 0
+    _unique, counts = np.unique(targets, return_counts=True)
+    return int(np.sum(np.maximum(counts - 1, 0)))

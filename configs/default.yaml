@@ -10,6 +10,7 @@ defenders:
   max_acceleration: 2.0
   max_turn_rate: 1.2
   capture_radius: 1.5
+  capture_support_radius: 2.5
   collision_radius: 0.75
   initial_energy: 1.0
   idle_energy_rate: 0.00005
@@ -79,4 +80,3 @@ rendering:
   show_assignments: true
   show_trajectories: false
 scenario: {name: default, seed: 0}
-

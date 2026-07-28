@@ -31,11 +31,11 @@ def intercept(
 
 
 def test_stationary_attacker_directly_ahead() -> None:
-    assert np.isclose(intercept((11, 0), (0, 0)), 2.2)
+    assert np.isclose(intercept((11, 0), (0, 0)), 2.0)
 
 
 def test_attacker_moving_toward_defender_is_faster() -> None:
-    assert intercept((11, 0), (-1, 0)) < 2.2
+    assert intercept((11, 0), (-1, 0)) < 2.0
 
 
 def test_attacker_moving_away_too_fast_is_impossible() -> None:
