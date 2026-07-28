@@ -17,3 +17,4 @@ wandb/
 dist/
 build/
 *_review_bundle.tar.gz
+artifacts/*.tar.gz

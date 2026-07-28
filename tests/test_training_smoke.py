@@ -112,6 +112,8 @@ def test_tiny_end_to_end_training_creates_checkpoints(tmp_path: Path) -> None:
     assert result["global_step"] == 2
     assert (tmp_path / "tiny" / "checkpoints" / "latest.pt").exists()
     assert (tmp_path / "tiny" / "checkpoints" / "best.pt").exists()
+    assert (tmp_path / "tiny" / "checkpoints" / "best_mission.pt").exists()
+    assert (tmp_path / "tiny" / "checkpoints" / "best_interception.pt").exists()
 
 
 def test_existing_run_directory_is_rejected(tmp_path: Path) -> None:

@@ -1,0 +1,46 @@
+algorithm: ippo
+seed: 0
+total_environment_steps: 150000
+num_envs: 8
+rollout_steps: 128
+update_epochs: 4
+num_minibatches: 8
+gamma: 0.99
+gae_lambda: 0.95
+clip_coefficient: 0.2
+value_clip_coefficient: 0.2
+entropy_coefficient: 0.01
+value_loss_coefficient: 0.5
+max_gradient_norm: 0.5
+target_kl: null
+actor_learning_rate: 0.0003
+critic_learning_rate: 0.0003
+minimum_learning_rate: 0.00003
+adam_epsilon: 0.00001
+anneal_learning_rate: true
+restart_schedule_on_transfer: true
+hidden_sizes: [128, 128]
+activation: tanh
+orthogonal_initialization: true
+actor_output_gain: 0.01
+critic_output_gain: 1.0
+critic_variant: agent_conditioned
+log_std_min: -5.0
+log_std_max: 1.0
+normalize_advantages: true
+normalize_observations: false
+normalize_returns: false
+device: auto
+torch_deterministic: true
+cuda_benchmark: false
+evaluation_interval: 30000
+evaluation_episodes: 30
+validation_seed_file: configs/evaluation/bridge_validation_seeds.json
+final_test_seed_file: configs/evaluation/bridge_test_seeds.json
+checkpoint_interval: 50000
+checkpoint_selection:
+  metric: mission_score
+  penetration_weight: 0.05
+  collision_weight: 0.02
+run_root: runs
+tensorboard: false

@@ -315,6 +315,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._state.cumulative_active_defender_time += active_defenders * self.config.simulation.dt
         self._metrics.total_attackers_spawned += int(spawned.size)
         self._metrics.interceptions += int(captured.size)
+        self._metrics.interception_time_sum += int(captured.size) * self._state.simulation_time
         self._metrics.penetrations += int(penetrated.size)
         self._metrics.collision_count += collisions
         self._metrics.boundary_violations += boundary
@@ -326,14 +327,27 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._metrics.coalition_capture_count += sum(
             supporters.size >= 2 for supporters in events.coalition_supporters
         )
+        active_positions = self._state.defenders.positions[
+            self._state.defenders.active_mask & self._state.defenders.alive_mask
+        ]
+        if active_positions.shape[0] >= 2:
+            deltas = active_positions[:, None, :] - active_positions[None, :, :]
+            distances = np.linalg.norm(deltas, axis=-1)
+            distances[np.eye(active_positions.shape[0], dtype=bool)] = np.inf
+            minimum_separation: float | None = float(distances.min())
+        else:
+            minimum_separation = None
         self._metrics.observe_step(
             self.config.simulation.dt,
             active_defenders,
             int(np.count_nonzero(self._state.attackers.active_mask)),
             np.sum(np.linalg.norm(self._state.defenders.positions - before_position, axis=1)),
             energy_used,
+            minimum_separation,
         )
-        self._metrics.target_assignment_conflicts += count_target_conflicts(self._state)
+        target_conflicts = count_target_conflicts(self._state)
+        self._metrics.target_assignment_conflicts += target_conflicts
+        self._metrics.redundant_pursuit_time += target_conflicts * self.config.simulation.dt
         self._refresh_perception()
         if self._last_graph is not None:
             self._metrics.graph_edge_density_sum += self._last_graph.metadata["edge_density"]

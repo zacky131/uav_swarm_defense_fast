@@ -21,3 +21,13 @@ def test_duplicate_seed_file_is_rejected(tmp_path: Path) -> None:
     source.write_text("[1, 1]", encoding="utf-8")
     with pytest.raises(ValueError, match="duplicate"):
         load_seed_file(source)
+
+
+def test_stage27_freeze_test_partition_is_disjoint() -> None:
+    validation = load_seed_file("configs/evaluation/fixed_team_validation_seeds.json")
+    freeze_test = load_seed_file("configs/evaluation/fixed_team_freeze_test_seeds.json")
+    exposed_test = load_seed_file("configs/evaluation/fixed_team_test_seeds.json")
+    validate_seed_partitions(validation, freeze_test)
+    validate_seed_partitions(exposed_test, freeze_test)
+    assert len(validation) >= 30
+    assert len(freeze_test) >= 50

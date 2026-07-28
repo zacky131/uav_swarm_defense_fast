@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import random
 import shutil
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,11 @@ from uav_swarm_defense.learning.logging import RunLogger
 from uav_swarm_defense.learning.scheduling import TrainingSchedule
 from uav_swarm_defense.learning.seeding import seed_everything
 from uav_swarm_defense.learning.seeds import load_seed_file, validate_seed_partitions
+from uav_swarm_defense.learning.transfer import (
+    TransferMode,
+    initialize_algorithm,
+    sha256_file,
+)
 from uav_swarm_defense.vector_env.synchronous import SynchronousVectorEnv
 from uav_swarm_defense.version import __version__
 
@@ -44,17 +50,37 @@ def validate_learning_environment(config: EnvironmentConfig) -> None:
         raise ValueError("all Stage 2 learning defenders must initially be active")
 
 
+def validation_mission_score(evaluation: dict[str, float], config: TrainingConfig) -> float:
+    """Combine validation mission performance with explicit safety penalties."""
+    return (
+        evaluation["mean_interception_rate"]
+        - config.checkpoint_selection.penetration_weight * evaluation["mean_penetrations"]
+        - config.checkpoint_selection.collision_weight * evaluation["mean_collisions"]
+    )
+
+
 def build_algorithm(
     config: TrainingConfig,
     observation_dim: int,
     state_dim: int,
     ego_dim: int,
     device: torch.device,
+    max_defenders: int | None = None,
+    max_attackers: int | None = None,
 ) -> IPPO:
     """Construct the selected parameter-shared algorithm."""
     if config.algorithm == "ippo":
         return IPPO(observation_dim, 2, config, device)
-    return MAPPO(observation_dim, 2, state_dim, ego_dim, config, device)
+    return MAPPO(
+        observation_dim,
+        2,
+        state_dim,
+        ego_dim,
+        config,
+        device,
+        max_defenders,
+        max_attackers,
+    )
 
 
 class Trainer:
@@ -67,12 +93,20 @@ class Trainer:
         run_name: str,
         resume: str | Path | None = None,
         overwrite: bool = False,
+        initialize_from: str | Path | None = None,
+        transfer_mode: TransferMode = "none",
     ) -> None:
         validate_learning_environment(environment_config)
         if Path(run_name).name != run_name or run_name in {"", ".", ".."}:
             raise ValueError("run_name must be one safe path component")
         if resume is not None and overwrite:
             raise ValueError("resume and overwrite are mutually exclusive")
+        if resume is not None and initialize_from is not None:
+            raise ValueError("resume and transfer initialization are mutually exclusive")
+        if initialize_from is None and transfer_mode != "none":
+            raise ValueError("--transfer-mode requires --initialize-from")
+        if initialize_from is not None and transfer_mode == "none":
+            raise ValueError("--initialize-from requires an explicit transfer mode")
         self.config = learning_config
         self.environment_config = environment_config
         self.run_name = run_name
@@ -111,12 +145,38 @@ class Trainer:
             self.state_dim,
             self.ego_dim,
             self.device,
+            environment_config.defenders.max_count,
+            environment_config.attackers.max_count,
         )
+        self.transfer_metadata: dict[str, Any] = {
+            "mode": "none",
+            "parent_checkpoint": None,
+            "parent_checkpoint_sha256": None,
+        }
+        if initialize_from is not None:
+            parent_path = Path(initialize_from).resolve()
+            checkpoint = load_checkpoint(parent_path, self.device)
+            validate_checkpoint_environment(
+                checkpoint,
+                environment_config,
+                self.vector.adapter,
+                self.vector.envs[0].action_space(self.vector.agents[0]),
+            )
+            self.transfer_metadata = {
+                **initialize_algorithm(self.algorithm, checkpoint, transfer_mode),
+                "parent_checkpoint": str(parent_path),
+                "parent_checkpoint_sha256": sha256_file(parent_path),
+                "parent_global_step": int(checkpoint["global_step"]),
+                "learning_rate_schedule_restarted": (learning_config.restart_schedule_on_transfer),
+                "initial_actor_learning_rate": learning_config.actor_learning_rate,
+                "initial_critic_learning_rate": learning_config.critic_learning_rate,
+            }
         self.logger = RunLogger(
             self.run_directory, learning_config.tensorboard, resume=resume is not None
         )
         self.global_step = 0
         self.best_evaluation_metric = float("-inf")
+        self.best_mission_score = float("-inf")
         self.schedule = TrainingSchedule.fresh(
             learning_config.evaluation_interval,
             learning_config.checkpoint_interval,
@@ -134,6 +194,11 @@ class Trainer:
             self.algorithm.load_state_dicts(checkpoint)
             self.global_step = int(checkpoint["global_step"])
             self.best_evaluation_metric = float(checkpoint["best_evaluation_metric"])
+            best_metrics = checkpoint.get("best_evaluation_metrics") or {}
+            self.best_mission_score = float(
+                best_metrics.get("mission_score", self.best_evaluation_metric)
+            )
+            self.transfer_metadata = checkpoint.get("transfer_metadata") or self.transfer_metadata
             self.schedule = TrainingSchedule.restore(
                 checkpoint.get("training_state"),
                 self.global_step,
@@ -175,7 +240,7 @@ class Trainer:
         )
         self.logger.save_manifest(
             {
-                "schema_version": "2.1",
+                "schema_version": "2.2",
                 "package_version": __version__,
                 "algorithm": self.config.algorithm,
                 "seed": self.config.seed,
@@ -188,8 +253,28 @@ class Trainer:
                 "validation_seed_file": self.config.validation_seed_file,
                 "final_test_seed_file": self.config.final_test_seed_file,
                 "validation_seeds": self.validation_seeds,
+                "critic_variant": self.config.critic_variant,
+                "critic_parameter_count": sum(
+                    parameter.numel() for parameter in self.algorithm.critic.parameters()
+                ),
+                "actor_parameter_count": sum(
+                    parameter.numel() for parameter in self.algorithm.actor.parameters()
+                ),
+                "transfer": self.transfer_metadata,
+                "git_commit": self._git_commit(),
             }
         )
+
+    @staticmethod
+    def _git_commit() -> str | None:
+        """Return repository provenance when training inside a Git checkout."""
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        return result.stdout.strip() if result.returncode == 0 else None
 
     def _checkpoint(self, name: str) -> Path:
         checkpoint = make_checkpoint(
@@ -200,6 +285,11 @@ class Trainer:
             self.vector.adapter.layout.to_dict(),
             self.best_evaluation_metric,
             self.schedule.to_dict(),
+            {
+                "interception_rate": self.best_evaluation_metric,
+                "mission_score": self.best_mission_score,
+            },
+            self.transfer_metadata,
         )
         path = self.run_directory / "checkpoints" / name
         save_checkpoint(path, checkpoint)
@@ -274,7 +364,7 @@ class Trainer:
         completed: list[dict[str, Any]],
         duration: float,
         update_metrics: dict[str, float],
-    ) -> dict[str, float]:
+    ) -> dict[str, Any]:
         interception_rates = [item["interception_rate"] for item in completed]
         penetrations = [item["penetrations"] for item in completed]
         actions = buffer.actions[buffer.active_masks.bool()]
@@ -294,23 +384,35 @@ class Trainer:
             "gpu_memory_bytes": float(
                 torch.cuda.max_memory_allocated(self.device) if self.device.type == "cuda" else 0
             ),
+            "advantage_mean": float(buffer.advantages[buffer.active_masks.bool()].mean()),
+            "advantage_variance": float(
+                buffer.advantages[buffer.active_masks.bool()].var(unbiased=False)
+            ),
+            "actor_learning_rate": float(self.algorithm.actor_optimizer.param_groups[0]["lr"]),
+            "critic_learning_rate": float(self.algorithm.critic_optimizer.param_groups[0]["lr"]),
+            "schedule_phase": (
+                "transfer_finetune" if self.transfer_metadata["mode"] != "none" else "base_training"
+            ),
         }
         return result
 
     def train(self) -> dict[str, Any]:
         """Run until the configured global environment-step budget."""
         last_evaluation = -1
+        training_start = time.perf_counter()
         try:
             while self.global_step < self.config.total_environment_steps:
                 if self.config.anneal_learning_rate:
                     fraction = max(
                         0.0, 1.0 - self.global_step / self.config.total_environment_steps
                     )
-                    self.algorithm.actor_optimizer.param_groups[0]["lr"] = (
-                        fraction * self.config.actor_learning_rate
+                    self.algorithm.actor_optimizer.param_groups[0]["lr"] = max(
+                        self.config.minimum_learning_rate,
+                        fraction * self.config.actor_learning_rate,
                     )
-                    self.algorithm.critic_optimizer.param_groups[0]["lr"] = (
-                        fraction * self.config.critic_learning_rate
+                    self.algorithm.critic_optimizer.param_groups[0]["lr"] = max(
+                        self.config.minimum_learning_rate,
+                        fraction * self.config.critic_learning_rate,
                     )
                 remaining = self.config.total_environment_steps - self.global_step
                 rollout_steps = min(
@@ -318,7 +420,11 @@ class Trainer:
                     max(1, (remaining + self.config.num_envs - 1) // self.config.num_envs),
                 )
                 buffer, completed, duration = self._collect(rollout_steps)
+                update_start = time.perf_counter()
                 update_metrics = self.algorithm.update(buffer, self.schedule.update_index)
+                update_duration = time.perf_counter() - update_start
+                update_metrics["ppo_update_duration_seconds"] = update_duration
+                update_metrics["ppo_updates_per_second"] = 1.0 / max(update_duration, 1e-9)
                 self.schedule.update_index += 1
                 self.logger.log_training(
                     self.global_step,
@@ -343,11 +449,21 @@ class Trainer:
                         self.validation_seeds,
                         self.device,
                     )
+                    mission_score = validation_mission_score(evaluation, self.config)
+                    evaluation["mission_score"] = mission_score
                     self.logger.log_evaluation(self.global_step, evaluation)
                     metric = evaluation["mean_interception_rate"]
-                    if metric >= self.best_evaluation_metric:
+                    interception_improved = metric >= self.best_evaluation_metric
+                    mission_improved = mission_score >= self.best_mission_score
+                    if interception_improved:
                         self.best_evaluation_metric = metric
+                    if mission_improved:
+                        self.best_mission_score = mission_score
+                    if interception_improved:
+                        self._checkpoint("best_interception.pt")
                         self._checkpoint("best.pt")
+                    if mission_improved:
+                        self._checkpoint("best_mission.pt")
                     last_evaluation = self.global_step
                 self._checkpoint("latest.pt")
         except (KeyboardInterrupt, FloatingPointError):
@@ -360,14 +476,22 @@ class Trainer:
             "requested_environment_steps": self.config.total_environment_steps,
             "global_step": self.global_step,
             "best_evaluation_interception_rate": self.best_evaluation_metric,
+            "best_validation_mission_score": self.best_mission_score,
             "run_directory": str(self.run_directory),
+            "ppo_updates": self.schedule.update_index,
+            "wall_clock_seconds": time.perf_counter() - training_start,
+            "transfer": self.transfer_metadata,
         }
         (self.run_directory / "reports" / "run_summary.md").write_text(
             "# Run summary\n\n"
             f"- Algorithm: {self.config.algorithm}\n"
             f"- Requested environment steps: {self.config.total_environment_steps}\n"
             f"- Completed environment steps: {self.global_step}\n"
-            f"- Best mean interception rate: {self.best_evaluation_metric:.6f}\n",
+            f"- PPO updates: {self.schedule.update_index}\n"
+            f"- Best mean interception rate: {self.best_evaluation_metric:.6f}\n"
+            f"- Best mission score: {self.best_mission_score:.6f}\n"
+            f"- Transfer mode: {self.transfer_metadata['mode']}\n"
+            f"- Wall-clock seconds: {summary['wall_clock_seconds']:.3f}\n",
             encoding="utf-8",
         )
         return summary

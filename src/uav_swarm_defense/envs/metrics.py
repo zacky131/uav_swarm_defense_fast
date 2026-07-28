@@ -25,6 +25,9 @@ class EpisodeMetrics:
     peak_active_defenders: int = 0
     total_distance_traveled: float = 0.0
     total_energy_consumed: float = 0.0
+    interception_time_sum: float = 0.0
+    minimum_defender_separation: float = float("inf")
+    redundant_pursuit_time: float = 0.0
     activation_events: int = 0
     reserve_return_events: int = 0
     target_assignment_conflicts: int = 0
@@ -55,8 +58,15 @@ class EpisodeMetrics:
                 / max(self.episode_duration, 1e-8),
                 "mean_graph_edge_density": self.graph_edge_density_sum / max(self.graph_samples, 1),
                 "mean_environment_step_time": self.step_time_sum / steps,
+                "mean_interception_time": self.interception_time_sum / max(self.interceptions, 1),
+                "minimum_defender_defender_separation": (
+                    self.minimum_defender_separation
+                    if np.isfinite(self.minimum_defender_separation)
+                    else 0.0
+                ),
             }
         )
+        values["minimum_defender_separation"] = values["minimum_defender_defender_separation"]
         if communication is not None:
             values.update(
                 {
@@ -79,6 +89,7 @@ class EpisodeMetrics:
         active_attackers: int,
         distance: float,
         energy: float,
+        minimum_defender_separation: float | None = None,
     ) -> None:
         """Accumulate continuous resource and concurrency values."""
         self.episode_duration += dt
@@ -87,6 +98,10 @@ class EpisodeMetrics:
         self.max_simultaneous_attackers = max(self.max_simultaneous_attackers, active_attackers)
         self.total_distance_traveled += float(distance)
         self.total_energy_consumed += float(energy)
+        if minimum_defender_separation is not None:
+            self.minimum_defender_separation = min(
+                self.minimum_defender_separation, minimum_defender_separation
+            )
 
 
 def count_target_conflicts(state: EpisodeState) -> int:

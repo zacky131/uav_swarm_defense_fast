@@ -1,10 +1,10 @@
 # Reachability-Aware UAV Swarm Defense
 
-This Stage 1 package provides a fast, reproducible PettingZoo Parallel
+This package provides a fast, reproducible PettingZoo Parallel
 environment for multi-wave defense of the vertical line `x = 0`. Attackers
 spawn at positive `x`; active defenders intercept them within a configurable
-capture radius before they penetrate the protected line. It is an environment
-and baseline suite—not a MAPPO or MPC implementation.
+capture radius before they penetrate the protected line. It includes
+non-graph IPPO/MAPPO baselines but does not implement MPC.
 
 ## Install and validate
 
@@ -90,16 +90,44 @@ conda run -n zacks python -m uav_swarm_defense.cli.train \
   --run-name mappo_smoke_seed42
 ```
 
-Stage 2 provides parameter-shared IPPO and MAPPO. Actors use local flattened
-observations; only MAPPO's critic receives centralized state plus local ego
-features. Training artifacts are written below `runs/` and intentionally
-excluded from Git.
+Stage 2.7 provides parameter-shared IPPO and MAPPO with transfer-compatible
+fixed-layout curricula. Actors use local flattened observations. MAPPO offers
+controlled centralized-critic variants; the selected baseline uses one shared
+team value because rewards are shared. Training artifacts are written below
+`runs/` and intentionally excluded from Git.
 
 Stage 2.6 requires disjoint validation and final-test seed files. Validation
 seeds select checkpoints during training; final-test seeds are only consumed
 by explicit evaluation commands. A run name is also single-use: training
 refuses to append to an existing run directory unless `--resume` or the
 explicitly destructive `--overwrite` flag is supplied.
+
+Inspect the bridge/final structural contract and start a transfer phase with:
+
+```bash
+conda run -n zacks python -m \
+  uav_swarm_defense.cli.inspect_learning_layout \
+  --env-config configs/stage2/fixed_layout_curriculum.yaml
+
+conda run -n zacks python -m uav_swarm_defense.cli.train \
+  --learning-config configs/learning/mappo_fixed_team_long.yaml \
+  --env-config configs/stage2/fixed_team_multi_wave.yaml \
+  --run-name mappo_fixed_full_transfer_seed0 --seed 0 \
+  --initialize-from runs/mappo_bridge_seed0/checkpoints/best_mission.pt \
+  --transfer-mode actor_and_critic
+```
+
+Transfer modes are `actor_only` and `actor_and_critic`; omit both transfer
+arguments for scratch training. Transfer starts a new run, verifies structural,
+action, algorithm, and critic compatibility, resets optimizers and PPO schedule
+counters, and records the parent checkpoint SHA-256. It is intentionally
+different from `--resume`, which restores an interrupted run exactly.
+
+Validation selects both `best_mission.pt` and diagnostic
+`best_interception.pt`; the mission score penalizes raw penetrations and
+collisions with configurable weights. The sealed Stage 2.7 freeze seeds are
+never loaded by the trainer and are used only by explicit deterministic
+evaluation.
 
 ## Configuration and reproducibility
 

@@ -31,6 +31,13 @@ class NetworkConfig(LearningModel):
     critic_output_gain: float = Field(1.0, gt=0)
     log_std_min: float = -5.0
     log_std_max: float = 2.0
+    critic_variant: Literal[
+        "agent_conditioned",
+        "team_value",
+        "normalized_agent_conditioned",
+        "entity_pooled",
+    ] = "agent_conditioned"
+    critic_normalization_clip: float = Field(10.0, gt=0)
 
 
 class RolloutConfig(LearningModel):
@@ -61,8 +68,18 @@ class OptimizerConfig(LearningModel):
 
     actor_learning_rate: float = Field(3e-4, gt=0)
     critic_learning_rate: float = Field(3e-4, gt=0)
+    minimum_learning_rate: float = Field(0.0, ge=0)
     adam_epsilon: float = Field(1e-5, gt=0)
     anneal_learning_rate: bool = True
+    restart_schedule_on_transfer: bool = True
+
+
+class CheckpointSelectionConfig(LearningModel):
+    """Collision-aware validation checkpoint selection."""
+
+    metric: Literal["mission_score"] = "mission_score"
+    penetration_weight: float = Field(0.05, ge=0)
+    collision_weight: float = Field(0.02, ge=0)
 
 
 class EvaluationConfig(LearningModel):
@@ -112,6 +129,9 @@ class TrainingConfig(
     total_environment_steps: int = Field(50_000, gt=0)
     normalize_observations: bool = False
     normalize_returns: bool = False
+    checkpoint_selection: CheckpointSelectionConfig = Field(
+        default_factory=CheckpointSelectionConfig
+    )
 
     @model_validator(mode="after")
     def validate_batching(self) -> TrainingConfig:
@@ -121,6 +141,8 @@ class TrainingConfig(
             raise ValueError("num_envs * rollout_steps must be divisible by num_minibatches")
         if self.log_std_min >= self.log_std_max:
             raise ValueError("log_std_min must be smaller than log_std_max")
+        if self.minimum_learning_rate > min(self.actor_learning_rate, self.critic_learning_rate):
+            raise ValueError("minimum_learning_rate cannot exceed either initial learning rate")
         return self
 
 

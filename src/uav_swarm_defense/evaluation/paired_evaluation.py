@@ -15,6 +15,7 @@ from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
 from uav_swarm_defense.evaluation.checkpoint_evaluator import evaluate_checkpoint
 from uav_swarm_defense.evaluation.rollout import run_episode
+from uav_swarm_defense.evaluation.statistics import descriptive_statistics
 from uav_swarm_defense.policies.base import create_policy
 
 
@@ -49,13 +50,9 @@ def compare_policies(
             rows.append(
                 {
                     "policy": name,
-                    "episode_seed": seed,
-                    "interception_rate": metrics["interception_rate"],
-                    "penetrations": metrics["penetrations"],
-                    "perfect_defense": metrics["perfect_defense"],
+                    **metrics,
                     "collisions": metrics["collision_count"],
                     "energy_consumption": metrics["total_energy_consumed"],
-                    "deterministic_policy_return": metrics["deterministic_policy_return"],
                 }
             )
         env.close()
@@ -73,18 +70,15 @@ def compare_policies(
         rows.extend(
             {
                 "policy": label,
-                "episode_seed": row["episode_seed"],
-                "interception_rate": row["interception_rate"],
-                "penetrations": row["penetrations"],
-                "perfect_defense": row["perfect_defense"],
+                **row,
                 "collisions": row["collision_count"],
                 "energy_consumption": row["total_energy_consumed"],
-                "deterministic_policy_return": row["deterministic_policy_return"],
             }
             for row in checkpoint_rows
         )
+    fields = sorted(set().union(*(row.keys() for row in rows)))
     with (target / "paired_episode_metrics.csv").open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
     summaries = []
@@ -103,6 +97,10 @@ def compare_policies(
         summaries.append(
             {
                 "policy": policy_name,
+                "interception_statistics": descriptive_statistics(
+                    [float(row["interception_rate"]) for row in selected],
+                    resamples=2_000,
+                ),
                 "mean_interception_rate": float(
                     np.mean([row["interception_rate"] for row in selected])
                 ),
@@ -116,6 +114,36 @@ def compare_policies(
                 ),
                 "mean_deterministic_policy_return": float(
                     np.mean([row["deterministic_policy_return"] for row in selected])
+                ),
+                "mean_minimum_defender_separation": float(
+                    np.mean([row["minimum_defender_defender_separation"] for row in selected])
+                ),
+                "mean_boundary_violations": float(
+                    np.mean([row["boundary_violations"] for row in selected])
+                ),
+                "mean_energy_exhaustion_events": float(
+                    np.mean([row["energy_exhaustion_events"] for row in selected])
+                ),
+                "mean_total_distance_traveled": float(
+                    np.mean([row["total_distance_traveled"] for row in selected])
+                ),
+                "mean_interception_time": float(
+                    np.mean([row["mean_interception_time"] for row in selected])
+                ),
+                "mean_target_conflicts": float(
+                    np.mean([row["target_assignment_conflicts"] for row in selected])
+                ),
+                "mean_target_switches": float(
+                    np.mean([row["target_switch_count"] for row in selected])
+                ),
+                "mean_redundant_pursuit_time": float(
+                    np.mean([row["redundant_pursuit_time"] for row in selected])
+                ),
+                "mean_support_events": float(
+                    np.mean([sum(row["support_events_by_defender"]) for row in selected])
+                ),
+                "mean_coalition_captures": float(
+                    np.mean([row["coalition_capture_count"] for row in selected])
                 ),
                 "mean_paired_interception_difference_vs_random": (
                     float(np.mean(paired_differences)) if paired_differences else None

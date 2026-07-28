@@ -20,6 +20,16 @@ def main() -> int:
     layout = checkpoint["observation_layout"]
     environment = EnvironmentConfig.model_validate(checkpoint["environment_config"])
     state_dim = centralized_state_size(environment)
+    critic_variant = learning.get("critic_variant", "agent_conditioned")
+    if checkpoint["algorithm"] == "ippo":
+        critic_input_dim = layout["flat_dim"]
+    elif critic_variant == "team_value":
+        critic_input_dim = state_dim
+    elif critic_variant == "entity_pooled":
+        hidden_size = learning["hidden_sizes"][0]
+        critic_input_dim = hidden_size * 3 + layout["ego_dim"]
+    else:
+        critic_input_dim = state_dim + layout["ego_dim"]
     summary = {
         "schema_version": checkpoint["schema_version"],
         "package_version": checkpoint["package_version"],
@@ -30,11 +40,8 @@ def main() -> int:
         "actor_input_dim": layout["flat_dim"],
         "state_dim": state_dim,
         "ego_dim": layout["ego_dim"],
-        "critic_input_dim": (
-            layout["flat_dim"]
-            if checkpoint["algorithm"] == "ippo"
-            else state_dim + layout["ego_dim"]
-        ),
+        "critic_variant": critic_variant,
+        "critic_input_dim": critic_input_dim,
         "action_dim": checkpoint["action_space_description"]["shape"][0],
         "defender_capacity": environment.defenders.max_count,
         "attacker_capacity": environment.attackers.max_count,
@@ -44,6 +51,8 @@ def main() -> int:
         "hidden_sizes": learning["hidden_sizes"],
         "activation": learning["activation"],
         "action_space": checkpoint["action_space_description"],
+        "best_evaluation_metrics": checkpoint.get("best_evaluation_metrics"),
+        "transfer": checkpoint.get("transfer_metadata"),
     }
     print(json.dumps(summary, indent=2, allow_nan=False))
     return 0

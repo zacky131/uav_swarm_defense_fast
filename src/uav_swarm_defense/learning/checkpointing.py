@@ -23,10 +23,12 @@ def make_checkpoint(
     observation_layout: dict[str, Any],
     best_evaluation_metric: float,
     training_state: dict[str, int] | None = None,
+    best_evaluation_metrics: dict[str, float] | None = None,
+    transfer_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the complete portable checkpoint mapping."""
     result: dict[str, Any] = {
-        "schema_version": "2.1",
+        "schema_version": "2.2",
         "package_version": __version__,
         "algorithm": algorithm.algorithm,
         "global_step": global_step,
@@ -40,9 +42,16 @@ def make_checkpoint(
             "torch": torch.get_rng_state(),
             "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
         },
-        "normalization_state": {},
+        "normalization_state": {
+            key: value.detach().cpu()
+            for key, value in algorithm.critic.state_dict().items()
+            if "normalizer." in key
+        },
         "best_evaluation_metric": best_evaluation_metric,
+        "best_evaluation_metrics": best_evaluation_metrics
+        or {"interception_rate": best_evaluation_metric},
         "training_state": training_state,
+        "transfer_metadata": transfer_metadata,
     }
     result.update(algorithm.state_dicts())
     return result
@@ -63,6 +72,7 @@ def load_checkpoint(path: str | Path, device: torch.device | str = "cpu") -> dic
     if not isinstance(checkpoint, dict) or checkpoint.get("schema_version") not in {
         "2.0",
         "2.1",
+        "2.2",
     }:
         raise ValueError("unsupported or malformed Stage 2 checkpoint")
     return checkpoint

@@ -22,6 +22,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--num-envs", type=int)
     parser.add_argument("--resume")
     parser.add_argument(
+        "--initialize-from",
+        help="compatible parent checkpoint used for a new curriculum phase",
+    )
+    parser.add_argument(
+        "--transfer-mode",
+        choices=("none", "actor_only", "actor_and_critic"),
+        default="none",
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="replace an existing run directory; cannot be combined with --resume",
@@ -48,6 +57,8 @@ def main() -> int:
         args.run_name,
         resume=args.resume,
         overwrite=args.overwrite,
+        initialize_from=args.initialize_from,
+        transfer_mode=args.transfer_mode,
     ).train()
     print(json.dumps(result, indent=2, allow_nan=False))
     return 0

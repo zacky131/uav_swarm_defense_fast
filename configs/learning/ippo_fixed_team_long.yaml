@@ -1,0 +1,27 @@
+algorithm: ippo
+seed: 0
+total_environment_steps: 500000
+num_envs: 8
+rollout_steps: 256
+update_epochs: 5
+num_minibatches: 8
+actor_learning_rate: 0.0003
+critic_learning_rate: 0.0003
+minimum_learning_rate: 0.00003
+anneal_learning_rate: true
+restart_schedule_on_transfer: true
+hidden_sizes: [128, 128]
+log_std_max: 1.0
+device: auto
+torch_deterministic: true
+evaluation_interval: 50000
+evaluation_episodes: 30
+validation_seed_file: configs/evaluation/fixed_team_validation_seeds.json
+final_test_seed_file: configs/evaluation/fixed_team_freeze_test_seeds.json
+checkpoint_interval: 100000
+checkpoint_selection:
+  metric: mission_score
+  penetration_weight: 0.05
+  collision_weight: 0.02
+run_root: runs
+tensorboard: false

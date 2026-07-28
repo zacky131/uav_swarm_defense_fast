@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -45,7 +46,16 @@ def restore_algorithm(
     if checkpoint["algorithm"] == "ippo":
         algorithm: IPPO = IPPO(observation_dim, 2, config, device)
     elif checkpoint["algorithm"] == "mappo":
-        algorithm = MAPPO(observation_dim, 2, state_dim, ego_dim, config, device)
+        algorithm = MAPPO(
+            observation_dim,
+            2,
+            state_dim,
+            ego_dim,
+            config,
+            device,
+            environment.defenders.max_count,
+            environment.attackers.max_count,
+        )
     else:
         raise ValueError(f"unknown checkpoint algorithm {checkpoint['algorithm']!r}")
     algorithm.load_state_dicts(checkpoint, optimizers=False)
@@ -76,9 +86,16 @@ def evaluate_checkpoint(
     for seed in seeds:
         observations, _ = env.reset(seed=seed)
         episode_return = 0.0
+        inference_seconds = 0.0
+        inference_calls = 0
         while env.agents:
             flat = adapter.flatten_agents(observations, env.possible_agents)
+            inference_start = time.perf_counter()
             actions = algorithm.actor.deterministic(torch.from_numpy(flat).to(device)).cpu().numpy()
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            inference_seconds += time.perf_counter() - inference_start
+            inference_calls += 1
             actions[~env.active_defender_mask()] = 0
             observations, rewards, _, _, _ = env.step(
                 {
@@ -90,6 +107,7 @@ def evaluate_checkpoint(
         metrics = env.get_metrics()
         metrics["episode_seed"] = seed
         metrics["deterministic_policy_return"] = episode_return
+        metrics["mean_actor_inference_seconds"] = inference_seconds / max(inference_calls, 1)
         rows.append(metrics)
     env.close()
     rates = np.asarray([row["interception_rate"] for row in rows], dtype=float)
@@ -110,6 +128,24 @@ def evaluate_checkpoint(
         ),
         "mean_deterministic_policy_return": float(
             np.mean([row["deterministic_policy_return"] for row in rows])
+        ),
+        "mean_actor_inference_seconds": float(
+            np.mean([row["mean_actor_inference_seconds"] for row in rows])
+        ),
+        "mean_minimum_defender_separation": float(
+            np.mean([row["minimum_defender_defender_separation"] for row in rows])
+        ),
+        "mean_boundary_violations": float(np.mean([row["boundary_violations"] for row in rows])),
+        "mean_energy_exhaustion_events": float(
+            np.mean([row["energy_exhaustion_events"] for row in rows])
+        ),
+        "mean_total_distance_traveled": float(
+            np.mean([row["total_distance_traveled"] for row in rows])
+        ),
+        "mean_interception_time": float(np.mean([row["mean_interception_time"] for row in rows])),
+        "mean_target_switches": float(np.mean([row["target_switch_count"] for row in rows])),
+        "mean_redundant_pursuit_time": float(
+            np.mean([row["redundant_pursuit_time"] for row in rows])
         ),
     }
     target = Path(output)

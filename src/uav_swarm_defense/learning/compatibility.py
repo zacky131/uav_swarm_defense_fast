@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
@@ -15,6 +16,12 @@ from uav_swarm_defense.version import __version__
 def _canonical(value: Any) -> Any:
     """Normalize tuples and mapping order through a JSON representation."""
     return json.loads(json.dumps(value, sort_keys=True))
+
+
+def observation_layout_hash(layout: dict[str, Any]) -> str:
+    """Return a stable SHA-256 identity for an observation layout."""
+    payload = json.dumps(_canonical(layout), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _minor_version(version: str) -> tuple[int, int]:

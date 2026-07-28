@@ -1,0 +1,28 @@
+algorithm: mappo
+seed: 0
+total_environment_steps: 150000
+num_envs: 8
+rollout_steps: 128
+update_epochs: 4
+num_minibatches: 8
+actor_learning_rate: 0.0003
+critic_learning_rate: 0.0003
+minimum_learning_rate: 0.00003
+anneal_learning_rate: true
+restart_schedule_on_transfer: true
+hidden_sizes: [128, 128]
+critic_variant: entity_pooled
+log_std_max: 1.0
+device: auto
+torch_deterministic: true
+evaluation_interval: 30000
+evaluation_episodes: 30
+validation_seed_file: configs/evaluation/bridge_validation_seeds.json
+final_test_seed_file: configs/evaluation/bridge_test_seeds.json
+checkpoint_interval: 50000
+checkpoint_selection:
+  metric: mission_score
+  penetration_weight: 0.05
+  collision_weight: 0.02
+run_root: runs
+tensorboard: false
