@@ -1,0 +1,102 @@
+"""Checkpoint reconstruction and per-episode deterministic evaluation."""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from uav_swarm_defense.algorithms.ippo import IPPO
+from uav_swarm_defense.algorithms.mappo import MAPPO
+from uav_swarm_defense.config.models import EnvironmentConfig
+from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
+from uav_swarm_defense.learning.checkpointing import load_checkpoint
+from uav_swarm_defense.learning.config import TrainingConfig
+from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
+
+
+def restore_algorithm(
+    checkpoint_path: str | Path, device: torch.device
+) -> tuple[IPPO, dict[str, Any]]:
+    """Rebuild an algorithm and validate checkpoint architecture dimensions."""
+    checkpoint = load_checkpoint(checkpoint_path, device)
+    config = TrainingConfig.model_validate(checkpoint["learning_config"])
+    layout = checkpoint["observation_layout"]
+    observation_dim = int(layout["flat_dim"])
+    ego_dim = int(layout["ego_dim"])
+    environment = EnvironmentConfig.model_validate(checkpoint["environment_config"])
+    dimension_env = UAVSwarmDefenseParallelEnv(environment)
+    state_dim = dimension_env.state().shape[0]
+    dimension_env.close()
+    if checkpoint["algorithm"] == "ippo":
+        algorithm: IPPO = IPPO(observation_dim, 2, config, device)
+    elif checkpoint["algorithm"] == "mappo":
+        algorithm = MAPPO(observation_dim, 2, state_dim, ego_dim, config, device)
+    else:
+        raise ValueError(f"unknown checkpoint algorithm {checkpoint['algorithm']!r}")
+    algorithm.load_state_dicts(checkpoint, optimizers=False)
+    algorithm.actor.eval()
+    algorithm.critic.eval()
+    return algorithm, checkpoint
+
+
+@torch.no_grad()
+def evaluate_checkpoint(
+    checkpoint_path: str | Path,
+    environment_config: EnvironmentConfig,
+    seeds: list[int],
+    output: str | Path,
+    device: torch.device,
+) -> tuple[list[dict[str, Any]], dict[str, float]]:
+    """Evaluate a learned actor and save paired per-episode metrics."""
+    algorithm, checkpoint = restore_algorithm(checkpoint_path, device)
+    env = UAVSwarmDefenseParallelEnv(environment_config)
+    adapter = ObservationAdapter(env.observation_space(env.possible_agents[0]))
+    if adapter.flat_dim != checkpoint["observation_layout"]["flat_dim"]:
+        raise ValueError("evaluation observation dimension is checkpoint-incompatible")
+    rows: list[dict[str, Any]] = []
+    for seed in seeds:
+        observations, _ = env.reset(seed=seed)
+        episode_return = 0.0
+        while env.agents:
+            flat = adapter.flatten_agents(observations, env.possible_agents)
+            actions = algorithm.actor.deterministic(torch.from_numpy(flat).to(device)).cpu().numpy()
+            actions[~env._state.defenders.active_mask] = 0
+            observations, rewards, _, _, _ = env.step(
+                {
+                    agent: actions[index].astype(np.float32)
+                    for index, agent in enumerate(env.possible_agents)
+                }
+            )
+            episode_return += float(np.mean(list(rewards.values())))
+        metrics = env.get_metrics()
+        metrics["episode_seed"] = seed
+        metrics["deterministic_policy_return"] = episode_return
+        rows.append(metrics)
+    env.close()
+    rates = np.asarray([row["interception_rate"] for row in rows], dtype=float)
+    summary = {
+        "episodes": float(len(rows)),
+        "mean_interception_rate": float(rates.mean()),
+        "std_interception_rate": float(rates.std()),
+        "perfect_defense_rate": float(np.mean([row["perfect_defense"] for row in rows])),
+        "mean_penetrations": float(np.mean([row["penetrations"] for row in rows])),
+        "mean_deterministic_policy_return": float(
+            np.mean([row["deterministic_policy_return"] for row in rows])
+        ),
+    }
+    target = Path(output)
+    target.mkdir(parents=True, exist_ok=True)
+    fields = sorted(set().union(*(row.keys() for row in rows)))
+    with (target / "episode_metrics.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    (target / "aggregate_metrics.json").write_text(
+        json.dumps(summary, indent=2, allow_nan=False), encoding="utf-8"
+    )
+    return rows, summary

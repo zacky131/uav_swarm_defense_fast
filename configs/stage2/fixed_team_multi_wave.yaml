@@ -1,0 +1,32 @@
+simulation: {dt: 0.2, max_steps: 450, strict_debug: false}
+defenders:
+  max_count: 4
+  initial_active_count: 4
+  capture_support_radius: 3.0
+attackers:
+  max_count: 20
+  episode_total: 12
+  strategy: direct
+spawn:
+  mode: multi_wave
+  spawn_x_min: 60.0
+  spawn_x_max: 90.0
+  y_min: -32.0
+  y_max: 32.0
+  waves:
+    - {start_time: 0.0, count: 4, duration: 4.0, strategy: direct, group_count: 2}
+    - {start_time: 14.0, count: 4, duration: 4.0, strategy: reactive, group_count: 2}
+    - {start_time: 28.0, count: 4, duration: 4.0, strategy: direct, group_count: 2}
+sensor: {range: 45.0, field_of_view: 6.283185307179586}
+communication:
+  mode: range_limited
+  range: 50.0
+  top_k: 3
+  delay_steps: 0
+  packet_loss_probability: 0.0
+reward: {team_share: 1.0}
+action:
+  profile: motion
+  allow_activation: false
+  allow_return_to_reserve: false
+scenario: {name: stage2_fixed_team_multi_wave, seed: 42}

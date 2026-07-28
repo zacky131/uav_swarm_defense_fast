@@ -1,0 +1,25 @@
+simulation: {dt: 0.2, max_steps: 600, strict_debug: false}
+defenders:
+  max_count: 8
+  initial_active_count: 8
+  capture_support_radius: 3.0
+attackers:
+  max_count: 40
+  episode_total: 40
+  strategy: apollonius_approx
+spawn:
+  mode: multi_wave
+  spawn_x_min: 70.0
+  spawn_x_max: 95.0
+  y_min: -35.0
+  y_max: 35.0
+  waves:
+    - {start_time: 0.0, count: 20, duration: 8.0, strategy: coordinated_split, group_count: 4}
+    - {start_time: 20.0, count: 20, duration: 8.0, strategy: apollonius_approx, group_count: 4}
+sensor: {range: 50.0, field_of_view: 6.283185307179586}
+communication: {mode: top_k_relevance, top_k: 3, delay_steps: 0}
+action:
+  profile: motion
+  allow_activation: false
+  allow_return_to_reserve: false
+scenario: {name: stage2_saturation_eval, seed: 42}

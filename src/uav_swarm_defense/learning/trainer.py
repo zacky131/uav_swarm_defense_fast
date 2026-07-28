@@ -1,0 +1,318 @@
+"""End-to-end rollout collection and PPO optimization."""
+
+from __future__ import annotations
+
+import json
+import random
+import shutil
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+import yaml
+
+from uav_swarm_defense.algorithms.ippo import IPPO
+from uav_swarm_defense.algorithms.mappo import MAPPO
+from uav_swarm_defense.buffers.rollout_buffer import RolloutBuffer
+from uav_swarm_defense.config.models import EnvironmentConfig
+from uav_swarm_defense.evaluation.learned_policy import evaluate_algorithm
+from uav_swarm_defense.learning.checkpointing import (
+    load_checkpoint,
+    make_checkpoint,
+    save_checkpoint,
+)
+from uav_swarm_defense.learning.config import TrainingConfig
+from uav_swarm_defense.learning.device import select_device
+from uav_swarm_defense.learning.logging import RunLogger
+from uav_swarm_defense.learning.seeding import seed_everything
+from uav_swarm_defense.vector_env.synchronous import SynchronousVectorEnv
+from uav_swarm_defense.version import __version__
+
+
+def validate_learning_environment(config: EnvironmentConfig) -> None:
+    """Reject environment settings incompatible with Stage 2 motion learning."""
+    if config.action.profile != "motion":
+        raise ValueError("Stage 2 baselines require action.profile=motion")
+    if config.action.allow_activation or config.action.allow_return_to_reserve:
+        raise ValueError("Stage 2 baselines require deployment actions disabled")
+    if config.defenders.initial_active_count != config.defenders.max_count:
+        raise ValueError("all Stage 2 learning defenders must initially be active")
+
+
+def build_algorithm(
+    config: TrainingConfig,
+    observation_dim: int,
+    state_dim: int,
+    ego_dim: int,
+    device: torch.device,
+) -> IPPO:
+    """Construct the selected parameter-shared algorithm."""
+    if config.algorithm == "ippo":
+        return IPPO(observation_dim, 2, config, device)
+    return MAPPO(observation_dim, 2, state_dim, ego_dim, config, device)
+
+
+class Trainer:
+    """Scientifically auditable Stage 2 training orchestrator."""
+
+    def __init__(
+        self,
+        learning_config: TrainingConfig,
+        environment_config: EnvironmentConfig,
+        run_name: str,
+        resume: str | Path | None = None,
+    ) -> None:
+        validate_learning_environment(environment_config)
+        self.config = learning_config
+        self.environment_config = environment_config
+        self.run_name = run_name
+        self.run_directory = Path(learning_config.run_root) / run_name
+        self.device = select_device(learning_config.device)
+        seed_everything(
+            learning_config.seed,
+            learning_config.torch_deterministic,
+            learning_config.cuda_benchmark,
+        )
+        self.vector = SynchronousVectorEnv(
+            environment_config, learning_config.num_envs, auto_reset=True
+        )
+        initial = self.vector.reset(
+            [learning_config.seed + index * 1009 for index in range(learning_config.num_envs)]
+        )
+        self.observations = initial.observations
+        self.states = initial.states
+        self.active_masks = initial.active_masks
+        self.ego_dim = self.vector.adapter.layout.ego_dim
+        self.state_dim = initial.states.shape[-1]
+        self.algorithm = build_algorithm(
+            learning_config,
+            self.vector.adapter.flat_dim,
+            self.state_dim,
+            self.ego_dim,
+            self.device,
+        )
+        self.logger = RunLogger(self.run_directory, learning_config.tensorboard)
+        self.global_step = 0
+        self.best_evaluation_metric = float("-inf")
+        if resume is not None:
+            checkpoint = load_checkpoint(resume, self.device)
+            if checkpoint["algorithm"] != learning_config.algorithm:
+                raise ValueError("resume checkpoint algorithm is incompatible")
+            if checkpoint["observation_layout"]["flat_dim"] != self.vector.adapter.flat_dim:
+                raise ValueError("resume checkpoint observation dimension is incompatible")
+            self.algorithm.load_state_dicts(checkpoint)
+            self.global_step = int(checkpoint["global_step"])
+            self.best_evaluation_metric = float(checkpoint["best_evaluation_metric"])
+            rng_states = checkpoint["rng_states"]
+            random.setstate(rng_states["python"])
+            np.random.set_state(rng_states["numpy"])
+            torch.set_rng_state(rng_states["torch"].cpu())
+            if torch.cuda.is_available() and rng_states["cuda"]:
+                torch.cuda.set_rng_state_all([state.cpu() for state in rng_states["cuda"]])
+        self._write_run_files()
+
+    def _write_run_files(self) -> None:
+        self.run_directory.mkdir(parents=True, exist_ok=True)
+        (self.run_directory / "resolved_learning_config.yaml").write_text(
+            yaml.safe_dump(self.config.model_dump(mode="json"), sort_keys=True),
+            encoding="utf-8",
+        )
+        (self.run_directory / "resolved_environment_config.yaml").write_text(
+            yaml.safe_dump(self.environment_config.model_dump(mode="json"), sort_keys=True),
+            encoding="utf-8",
+        )
+        layout = self.vector.adapter.layout.to_dict()
+        (self.run_directory / "observation_layout.json").write_text(
+            json.dumps(layout, indent=2), encoding="utf-8"
+        )
+        self.logger.save_manifest(
+            {
+                "schema_version": "2.0",
+                "package_version": __version__,
+                "algorithm": self.config.algorithm,
+                "seed": self.config.seed,
+                "device": str(self.device),
+                "torch_version": torch.__version__,
+                "cuda_version": torch.version.cuda,
+                "observation_dim": self.vector.adapter.flat_dim,
+                "state_dim": self.state_dim,
+                "ego_dim": self.ego_dim,
+            }
+        )
+
+    def _checkpoint(self, name: str) -> Path:
+        checkpoint = make_checkpoint(
+            self.algorithm,
+            self.global_step,
+            self.config,
+            self.environment_config,
+            self.vector.adapter.layout.to_dict(),
+            self.best_evaluation_metric,
+        )
+        path = self.run_directory / "checkpoints" / name
+        save_checkpoint(path, checkpoint)
+        return path
+
+    def _collect(self) -> tuple[RolloutBuffer, list[dict[str, Any]], float]:
+        buffer = RolloutBuffer(
+            self.config.rollout_steps,
+            self.config.num_envs,
+            self.vector.num_agents,
+            self.vector.adapter.flat_dim,
+            self.ego_dim,
+            self.state_dim,
+            2,
+        )
+        completed: list[dict[str, Any]] = []
+        start = time.perf_counter()
+        for _ in range(self.config.rollout_steps):
+            observations = torch.from_numpy(self.observations)
+            states = torch.from_numpy(self.states)
+            active = torch.from_numpy(self.active_masks)
+            ego = observations[..., : self.ego_dim]
+            actions, log_probs, pre_tanh, values = self.algorithm.act(
+                observations, states, ego, active
+            )
+            transition = self.vector.step(actions.cpu().numpy())
+            with torch.no_grad():
+                final_observations = torch.from_numpy(transition.final_observations)
+                final_states = torch.from_numpy(transition.final_states)
+                truncation_values = self.algorithm.values(
+                    final_observations.to(self.device),
+                    final_states.to(self.device),
+                    final_observations[..., : self.ego_dim].to(self.device),
+                ).cpu()
+            buffer.add(
+                observations,
+                ego,
+                states,
+                actions.cpu(),
+                pre_tanh.cpu(),
+                log_probs.cpu(),
+                values.cpu(),
+                torch.from_numpy(transition.rewards),
+                torch.from_numpy(transition.terminated),
+                torch.from_numpy(transition.truncated),
+                active,
+                truncation_values,
+            )
+            completed.extend(metric for metric in transition.episode_metrics if metric is not None)
+            self.observations = transition.observations
+            self.states = transition.states
+            self.active_masks = transition.active_masks
+            self.global_step += self.config.num_envs
+        with torch.no_grad():
+            observations = torch.from_numpy(self.observations).to(self.device)
+            final_values = self.algorithm.values(
+                observations,
+                torch.from_numpy(self.states).to(self.device),
+                observations[..., : self.ego_dim],
+            ).cpu()
+        buffer.finish(
+            final_values,
+            self.config.gamma,
+            self.config.gae_lambda,
+            self.config.normalize_advantages,
+        )
+        return buffer, completed, time.perf_counter() - start
+
+    def _training_metrics(
+        self,
+        buffer: RolloutBuffer,
+        completed: list[dict[str, Any]],
+        duration: float,
+        update_metrics: dict[str, float],
+    ) -> dict[str, float]:
+        interception_rates = [item["interception_rate"] for item in completed]
+        penetrations = [item["penetrations"] for item in completed]
+        actions = buffer.actions[buffer.active_masks.bool()]
+        result = {
+            **update_metrics,
+            "rollout_return": float(buffer.rewards.sum(0).mean()),
+            "interception_rate": float(np.mean(interception_rates)) if interception_rates else 0.0,
+            "penetrations": float(np.mean(penetrations)) if penetrations else 0.0,
+            "completed_episodes": float(len(completed)),
+            "throughput_env_steps_per_second": (
+                self.config.rollout_steps * self.config.num_envs / max(duration, 1e-9)
+            ),
+            "mean_action": float(actions.mean()) if actions.numel() else 0.0,
+            "action_saturation_fraction": float((actions.abs() > 0.98).float().mean())
+            if actions.numel()
+            else 0.0,
+            "gpu_memory_bytes": float(
+                torch.cuda.max_memory_allocated(self.device) if self.device.type == "cuda" else 0
+            ),
+        }
+        return result
+
+    def train(self) -> dict[str, Any]:
+        """Run until the configured global environment-step budget."""
+        last_evaluation = -1
+        update_index = 0
+        try:
+            while self.global_step < self.config.total_environment_steps:
+                if self.config.anneal_learning_rate:
+                    fraction = max(
+                        0.0, 1.0 - self.global_step / self.config.total_environment_steps
+                    )
+                    self.algorithm.actor_optimizer.param_groups[0]["lr"] = (
+                        fraction * self.config.actor_learning_rate
+                    )
+                    self.algorithm.critic_optimizer.param_groups[0]["lr"] = (
+                        fraction * self.config.critic_learning_rate
+                    )
+                buffer, completed, duration = self._collect()
+                update_metrics = self.algorithm.update(buffer, update_index)
+                update_index += 1
+                self.logger.log_training(
+                    self.global_step,
+                    self._training_metrics(buffer, completed, duration, update_metrics),
+                )
+                self._checkpoint("latest.pt")
+                if self.global_step % self.config.checkpoint_interval == 0:
+                    step_path = self._checkpoint(f"step_{self.global_step}.pt")
+                    del step_path
+                evaluate_now = (
+                    self.global_step % self.config.evaluation_interval == 0
+                    or self.global_step >= self.config.total_environment_steps
+                )
+                if evaluate_now and self.global_step != last_evaluation:
+                    evaluation = evaluate_algorithm(
+                        self.algorithm,
+                        self.environment_config,
+                        list(
+                            range(
+                                10_000 + self.config.seed,
+                                10_000 + self.config.seed + self.config.evaluation_episodes,
+                            )
+                        ),
+                        self.device,
+                    )
+                    self.logger.log_evaluation(self.global_step, evaluation)
+                    metric = evaluation["mean_interception_rate"]
+                    if metric >= self.best_evaluation_metric:
+                        self.best_evaluation_metric = metric
+                        latest = self._checkpoint("latest.pt")
+                        shutil.copy2(latest, self.run_directory / "checkpoints" / "best.pt")
+                    last_evaluation = self.global_step
+        except (KeyboardInterrupt, FloatingPointError):
+            self._checkpoint("interrupt.pt")
+            raise
+        finally:
+            self.vector.close()
+            self.logger.close()
+        summary = {
+            "global_step": self.global_step,
+            "best_evaluation_interception_rate": self.best_evaluation_metric,
+            "run_directory": str(self.run_directory),
+        }
+        (self.run_directory / "reports" / "run_summary.md").write_text(
+            "# Run summary\n\n"
+            f"- Algorithm: {self.config.algorithm}\n"
+            f"- Global environment steps: {self.global_step}\n"
+            f"- Best mean interception rate: {self.best_evaluation_metric:.6f}\n",
+            encoding="utf-8",
+        )
+        return summary

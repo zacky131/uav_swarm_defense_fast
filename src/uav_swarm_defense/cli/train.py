@@ -1,0 +1,46 @@
+"""Command-line entry point for Stage 2 PPO training."""
+
+from __future__ import annotations
+
+import argparse
+import json
+
+from uav_swarm_defense.config.loader import load_config
+from uav_swarm_defense.learning.config import load_training_config
+from uav_swarm_defense.learning.trainer import Trainer
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the training argument parser."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--learning-config", required=True)
+    parser.add_argument("--env-config", required=True)
+    parser.add_argument("--run-name", required=True)
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--total-steps", type=int)
+    parser.add_argument("--device")
+    parser.add_argument("--num-envs", type=int)
+    parser.add_argument("--resume")
+    return parser
+
+
+def main() -> int:
+    """Load configs, apply explicit CLI overrides, and train."""
+    args = build_parser().parse_args()
+    learning = load_training_config(args.learning_config)
+    for field, value in (
+        ("seed", args.seed),
+        ("total_environment_steps", args.total_steps),
+        ("device", args.device),
+        ("num_envs", args.num_envs),
+    ):
+        if value is not None:
+            setattr(learning, field, value)
+    environment = load_config(args.env_config)
+    result = Trainer(learning, environment, args.run_name, resume=args.resume).train()
+    print(json.dumps(result, indent=2, allow_nan=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,131 @@
+"""Strict configuration models for IPPO and MAPPO experiments."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class LearningModel(BaseModel):
+    """Base model rejecting misspelled learning options."""
+
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+
+class AlgorithmConfig(LearningModel):
+    """Algorithm selection."""
+
+    algorithm: Literal["ippo", "mappo"] = "mappo"
+
+
+class NetworkConfig(LearningModel):
+    """Shared actor and critic architecture."""
+
+    hidden_sizes: list[int] = Field(default_factory=lambda: [256, 256], min_length=1)
+    activation: Literal["tanh", "relu"] = "tanh"
+    orthogonal_initialization: bool = True
+    actor_output_gain: float = Field(0.01, gt=0)
+    critic_output_gain: float = Field(1.0, gt=0)
+    log_std_min: float = -5.0
+    log_std_max: float = 2.0
+
+
+class RolloutConfig(LearningModel):
+    """Rollout collection settings."""
+
+    num_envs: int = Field(8, gt=0)
+    rollout_steps: int = Field(256, gt=0)
+    num_minibatches: int = Field(8, gt=0)
+
+
+class PPOConfig(LearningModel):
+    """PPO and GAE coefficients."""
+
+    update_epochs: int = Field(5, gt=0)
+    gamma: float = Field(0.99, ge=0, le=1)
+    gae_lambda: float = Field(0.95, ge=0, le=1)
+    clip_coefficient: float = Field(0.2, gt=0, lt=1)
+    value_clip_coefficient: float = Field(0.2, gt=0)
+    entropy_coefficient: float = Field(0.01, ge=0)
+    value_loss_coefficient: float = Field(0.5, ge=0)
+    max_gradient_norm: float = Field(0.5, gt=0)
+    target_kl: float | None = Field(None, gt=0)
+    normalize_advantages: bool = True
+
+
+class OptimizerConfig(LearningModel):
+    """Separate actor and critic optimizer settings."""
+
+    actor_learning_rate: float = Field(3e-4, gt=0)
+    critic_learning_rate: float = Field(3e-4, gt=0)
+    adam_epsilon: float = Field(1e-5, gt=0)
+    anneal_learning_rate: bool = True
+
+
+class EvaluationConfig(LearningModel):
+    """Periodic deterministic evaluation settings."""
+
+    evaluation_interval: int = Field(10_000, gt=0)
+    evaluation_episodes: int = Field(20, gt=0)
+
+
+class LoggingConfig(LearningModel):
+    """Run artifact settings."""
+
+    run_root: str = "runs"
+    tensorboard: bool = True
+
+
+class CheckpointConfig(LearningModel):
+    """Checkpoint cadence."""
+
+    checkpoint_interval: int = Field(25_000, gt=0)
+
+
+class DeviceConfig(LearningModel):
+    """Torch execution policy."""
+
+    device: str = "auto"
+    torch_deterministic: bool = False
+    cuda_benchmark: bool = False
+
+
+class TrainingConfig(
+    AlgorithmConfig,
+    NetworkConfig,
+    RolloutConfig,
+    PPOConfig,
+    OptimizerConfig,
+    EvaluationConfig,
+    LoggingConfig,
+    CheckpointConfig,
+    DeviceConfig,
+):
+    """Fully resolved flat experiment configuration."""
+
+    seed: int = 42
+    total_environment_steps: int = Field(50_000, gt=0)
+    normalize_observations: bool = False
+    normalize_returns: bool = False
+
+    @model_validator(mode="after")
+    def validate_batching(self) -> TrainingConfig:
+        """Ensure deterministic equal-size environment-time minibatches."""
+        batch = self.num_envs * self.rollout_steps
+        if batch % self.num_minibatches:
+            raise ValueError("num_envs * rollout_steps must be divisible by num_minibatches")
+        if self.log_std_min >= self.log_std_max:
+            raise ValueError("log_std_min must be smaller than log_std_max")
+        return self
+
+
+def load_training_config(path: str | Path) -> TrainingConfig:
+    """Load and strictly validate a learning YAML file."""
+    with Path(path).open(encoding="utf-8") as stream:
+        data = yaml.safe_load(stream) or {}
+    if not isinstance(data, dict):
+        raise ValueError("learning configuration root must be a mapping")
+    return TrainingConfig.model_validate(data)

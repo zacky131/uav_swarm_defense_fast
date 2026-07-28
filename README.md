@@ -77,6 +77,24 @@ time, active-resource, energy, collision, boundary, and invalid-action
 components. Every component is included in `info["reward_components"]`.
 Reachability is not a dense default reward.
 
+## Stage 2 learning baselines
+
+PyTorch is an externally managed prerequisite and is deliberately absent from
+installable dependency groups. With the project installed in the existing
+`zacks` environment, run a short baseline with:
+
+```bash
+conda run -n zacks python -m uav_swarm_defense.cli.train \
+  --learning-config configs/learning/mappo_smoke.yaml \
+  --env-config configs/stage2/easy_motion.yaml \
+  --run-name mappo_smoke_seed42
+```
+
+Stage 2 provides parameter-shared IPPO and MAPPO. Actors use local flattened
+observations; only MAPPO's critic receives centralized state plus local ego
+features. Training artifacts are written below `runs/` and intentionally
+excluded from Git.
+
 ## Configuration and reproducibility
 
 `configs/default.yaml` contains every physical and experimental default.

@@ -1,0 +1,59 @@
+schema_version: "1.0"
+arena:
+  x_min: -5.0
+  x_max: 45.0
+  y_min: -20.0
+  y_max: 20.0
+  defense_line_x: 0.0
+simulation:
+  dt: 0.2
+  max_steps: 180
+  strict_debug: false
+defenders:
+  max_count: 2
+  initial_active_count: 2
+  min_speed: 0.0
+  max_speed: 10.0
+  initial_speed: 5.0
+  capture_radius: 4.0
+  capture_support_radius: 6.0
+  reserve_x: 2.0
+attackers:
+  max_count: 4
+  episode_total: 2
+  min_speed: 3.0
+  max_speed: 4.0
+  strategy: direct
+spawn:
+  mode: fixed_schedule
+  spawn_x_min: 28.0
+  spawn_x_max: 28.0
+  y_min: -12.0
+  y_max: 12.0
+  fixed:
+    - {time: 0.0, y: -8.0, strategy: direct, group_id: 0}
+    - {time: 2.0, y: 8.0, strategy: direct, group_id: 1}
+sensor:
+  range: 100.0
+  field_of_view: 6.283185307179586
+  position_noise_std: 0.0
+  velocity_noise_std: 0.0
+  missed_detection_probability: 0.0
+communication:
+  mode: fully_connected
+  top_k: 1
+  delay_steps: 0
+  packet_loss_probability: 0.0
+reward:
+  intercept: 2.0
+  penetration: 2.0
+  time: 0.001
+  active_defender: 0.0
+  energy: 0.001
+  progress: 0.0
+  team_share: 1.0
+action:
+  profile: motion
+  allow_activation: false
+  allow_return_to_reserve: false
+scenario: {name: stage2_easy_motion, seed: 42}
