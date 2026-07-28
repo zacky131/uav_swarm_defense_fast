@@ -52,6 +52,14 @@ class SharedActor(nn.Module):
         """Evaluate stored bounded actions."""
         return self.distribution(observations).evaluate_actions(actions)
 
+    def evaluate_pre_tanh(self, observations: Tensor, pre_tanh_actions: Tensor) -> Tensor:
+        """Evaluate stored latent actions exactly under the current policy."""
+        return self.distribution(observations).log_prob_from_pre_tanh(pre_tanh_actions)
+
+    def current_policy_entropy(self, observations: Tensor) -> Tensor:
+        """Estimate current squashed-policy entropy from fresh samples."""
+        return self.distribution(observations).current_policy_entropy()
+
     def deterministic(self, observations: Tensor) -> Tensor:
         """Return deterministic local-observation-only actions."""
         return self.distribution(observations).deterministic()

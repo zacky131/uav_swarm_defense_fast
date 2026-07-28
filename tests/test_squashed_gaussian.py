@@ -16,6 +16,24 @@ def test_sample_bounds_and_log_probability_consistency() -> None:
     assert torch.allclose(entropy, evaluated_entropy, atol=2e-5)
 
 
+def test_stored_pre_tanh_log_probability_is_exact() -> None:
+    torch.manual_seed(8)
+    distribution = SquashedGaussian(torch.randn(16, 2), torch.full((2,), 0.5))
+    _action, sampled_log_probability, _entropy, latent = distribution.sample()
+    evaluated = distribution.log_prob_from_pre_tanh(latent)
+    assert torch.equal(sampled_log_probability, evaluated)
+
+
+def test_current_policy_entropy_uses_fresh_samples() -> None:
+    distribution = SquashedGaussian(torch.zeros(64, 2), torch.zeros(2))
+    torch.manual_seed(10)
+    first = distribution.current_policy_entropy()
+    torch.manual_seed(11)
+    second = distribution.current_policy_entropy()
+    assert not torch.equal(first, second)
+    assert torch.isfinite(first).all() and torch.isfinite(second).all()
+
+
 def test_boundary_log_probability_has_finite_gradients() -> None:
     mean = torch.zeros(2, 2, requires_grad=True)
     distribution = SquashedGaussian(mean, torch.zeros(2))

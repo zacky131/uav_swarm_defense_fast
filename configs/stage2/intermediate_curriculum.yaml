@@ -1,0 +1,65 @@
+schema_version: "1.0"
+arena:
+  x_min: -5.0
+  x_max: 60.0
+  y_min: -28.0
+  y_max: 28.0
+  defense_line_x: 0.0
+simulation:
+  dt: 0.2
+  max_steps: 300
+  strict_debug: false
+defenders:
+  max_count: 3
+  initial_active_count: 3
+  min_speed: 0.0
+  max_speed: 9.0
+  initial_speed: 4.5
+  max_acceleration: 2.5
+  max_turn_rate: 1.4
+  capture_radius: 3.5
+  capture_support_radius: 5.0
+  collision_radius: 0.75
+  reserve_x: 2.0
+attackers:
+  max_count: 6
+  episode_total: 6
+  min_speed: 3.2
+  max_speed: 4.0
+  max_turn_rate: 0.7
+  strategy: direct
+spawn:
+  mode: multi_wave
+  spawn_x_min: 34.0
+  spawn_x_max: 44.0
+  y_min: -22.0
+  y_max: 22.0
+  minimum_separation: 1.0
+  waves:
+    - {start_time: 0.0, count: 3, duration: 2.0, strategy: direct, group_count: 3}
+    - {start_time: 8.0, count: 3, duration: 2.0, strategy: direct, group_count: 3}
+sensor:
+  range: 100.0
+  field_of_view: 6.283185307179586
+  position_noise_std: 0.0
+  velocity_noise_std: 0.0
+  missed_detection_probability: 0.0
+communication:
+  mode: fully_connected
+  top_k: 2
+  delay_steps: 0
+  packet_loss_probability: 0.0
+reward:
+  intercept: 2.0
+  penetration: 2.0
+  time: 0.001
+  active_defender: 0.0
+  energy: 0.001
+  collision: 0.05
+  boundary: 0.05
+  team_share: 1.0
+action:
+  profile: motion
+  allow_activation: false
+  allow_return_to_reserve: false
+scenario: {name: stage26_intermediate_curriculum, seed: 42}

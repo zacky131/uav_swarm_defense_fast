@@ -70,6 +70,8 @@ class EvaluationConfig(LearningModel):
 
     evaluation_interval: int = Field(10_000, gt=0)
     evaluation_episodes: int = Field(20, gt=0)
+    validation_seed_file: str | None = None
+    final_test_seed_file: str | None = None
 
 
 class LoggingConfig(LearningModel):

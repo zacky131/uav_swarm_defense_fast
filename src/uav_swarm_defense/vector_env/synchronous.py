@@ -61,7 +61,7 @@ class SynchronousVectorEnv:
         self._next_seeds = [0] * num_envs
 
     def _active(self, env: UAVSwarmDefenseParallelEnv) -> NDArray[np.float32]:
-        return env._state.defenders.active_mask.astype(np.float32)
+        return env.active_defender_mask().astype(np.float32)
 
     def reset(self, seeds: list[int] | None = None) -> BatchedReset:
         """Reset every environment with independent explicit seeds."""

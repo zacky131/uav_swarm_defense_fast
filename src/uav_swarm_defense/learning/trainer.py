@@ -23,10 +23,13 @@ from uav_swarm_defense.learning.checkpointing import (
     make_checkpoint,
     save_checkpoint,
 )
+from uav_swarm_defense.learning.compatibility import validate_checkpoint_environment
 from uav_swarm_defense.learning.config import TrainingConfig
 from uav_swarm_defense.learning.device import select_device
 from uav_swarm_defense.learning.logging import RunLogger
+from uav_swarm_defense.learning.scheduling import TrainingSchedule
 from uav_swarm_defense.learning.seeding import seed_everything
+from uav_swarm_defense.learning.seeds import load_seed_file, validate_seed_partitions
 from uav_swarm_defense.vector_env.synchronous import SynchronousVectorEnv
 from uav_swarm_defense.version import __version__
 
@@ -63,12 +66,28 @@ class Trainer:
         environment_config: EnvironmentConfig,
         run_name: str,
         resume: str | Path | None = None,
+        overwrite: bool = False,
     ) -> None:
         validate_learning_environment(environment_config)
+        if Path(run_name).name != run_name or run_name in {"", ".", ".."}:
+            raise ValueError("run_name must be one safe path component")
+        if resume is not None and overwrite:
+            raise ValueError("resume and overwrite are mutually exclusive")
         self.config = learning_config
         self.environment_config = environment_config
         self.run_name = run_name
         self.run_directory = Path(learning_config.run_root) / run_name
+        self._prepare_run_directory(resume, overwrite)
+        if learning_config.validation_seed_file is None:
+            raise ValueError("validation_seed_file is required for training")
+        if learning_config.final_test_seed_file is None:
+            raise ValueError("final_test_seed_file is required for training")
+        self.validation_seeds = load_seed_file(
+            learning_config.validation_seed_file,
+            learning_config.evaluation_episodes,
+        )[: learning_config.evaluation_episodes]
+        final_test_seeds = load_seed_file(learning_config.final_test_seed_file)
+        validate_seed_partitions(self.validation_seeds, final_test_seeds)
         self.device = select_device(learning_config.device)
         seed_everything(
             learning_config.seed,
@@ -93,18 +112,34 @@ class Trainer:
             self.ego_dim,
             self.device,
         )
-        self.logger = RunLogger(self.run_directory, learning_config.tensorboard)
+        self.logger = RunLogger(
+            self.run_directory, learning_config.tensorboard, resume=resume is not None
+        )
         self.global_step = 0
         self.best_evaluation_metric = float("-inf")
+        self.schedule = TrainingSchedule.fresh(
+            learning_config.evaluation_interval,
+            learning_config.checkpoint_interval,
+        )
         if resume is not None:
             checkpoint = load_checkpoint(resume, self.device)
             if checkpoint["algorithm"] != learning_config.algorithm:
                 raise ValueError("resume checkpoint algorithm is incompatible")
-            if checkpoint["observation_layout"]["flat_dim"] != self.vector.adapter.flat_dim:
-                raise ValueError("resume checkpoint observation dimension is incompatible")
+            validate_checkpoint_environment(
+                checkpoint,
+                environment_config,
+                self.vector.adapter,
+                self.vector.envs[0].action_space(self.vector.agents[0]),
+            )
             self.algorithm.load_state_dicts(checkpoint)
             self.global_step = int(checkpoint["global_step"])
             self.best_evaluation_metric = float(checkpoint["best_evaluation_metric"])
+            self.schedule = TrainingSchedule.restore(
+                checkpoint.get("training_state"),
+                self.global_step,
+                learning_config.evaluation_interval,
+                learning_config.checkpoint_interval,
+            )
             rng_states = checkpoint["rng_states"]
             random.setstate(rng_states["python"])
             np.random.set_state(rng_states["numpy"])
@@ -112,6 +147,17 @@ class Trainer:
             if torch.cuda.is_available() and rng_states["cuda"]:
                 torch.cuda.set_rng_state_all([state.cpu() for state in rng_states["cuda"]])
         self._write_run_files()
+
+    def _prepare_run_directory(self, resume: str | Path | None, overwrite: bool) -> None:
+        """Refuse accidental run mixing; overwrite only on explicit request."""
+        exists_with_content = self.run_directory.exists() and any(self.run_directory.iterdir())
+        if exists_with_content and resume is None and not overwrite:
+            raise FileExistsError(
+                f"run directory already contains artifacts: {self.run_directory}; "
+                "choose a new run name or pass --overwrite"
+            )
+        if self.run_directory.exists() and overwrite:
+            shutil.rmtree(self.run_directory)
 
     def _write_run_files(self) -> None:
         self.run_directory.mkdir(parents=True, exist_ok=True)
@@ -129,7 +175,7 @@ class Trainer:
         )
         self.logger.save_manifest(
             {
-                "schema_version": "2.0",
+                "schema_version": "2.1",
                 "package_version": __version__,
                 "algorithm": self.config.algorithm,
                 "seed": self.config.seed,
@@ -139,6 +185,9 @@ class Trainer:
                 "observation_dim": self.vector.adapter.flat_dim,
                 "state_dim": self.state_dim,
                 "ego_dim": self.ego_dim,
+                "validation_seed_file": self.config.validation_seed_file,
+                "final_test_seed_file": self.config.final_test_seed_file,
+                "validation_seeds": self.validation_seeds,
             }
         )
 
@@ -150,14 +199,15 @@ class Trainer:
             self.environment_config,
             self.vector.adapter.layout.to_dict(),
             self.best_evaluation_metric,
+            self.schedule.to_dict(),
         )
         path = self.run_directory / "checkpoints" / name
         save_checkpoint(path, checkpoint)
         return path
 
-    def _collect(self) -> tuple[RolloutBuffer, list[dict[str, Any]], float]:
+    def _collect(self, rollout_steps: int) -> tuple[RolloutBuffer, list[dict[str, Any]], float]:
         buffer = RolloutBuffer(
-            self.config.rollout_steps,
+            rollout_steps,
             self.config.num_envs,
             self.vector.num_agents,
             self.vector.adapter.flat_dim,
@@ -167,7 +217,7 @@ class Trainer:
         )
         completed: list[dict[str, Any]] = []
         start = time.perf_counter()
-        for _ in range(self.config.rollout_steps):
+        for _ in range(rollout_steps):
             observations = torch.from_numpy(self.observations)
             states = torch.from_numpy(self.states)
             active = torch.from_numpy(self.active_masks)
@@ -235,7 +285,7 @@ class Trainer:
             "penetrations": float(np.mean(penetrations)) if penetrations else 0.0,
             "completed_episodes": float(len(completed)),
             "throughput_env_steps_per_second": (
-                self.config.rollout_steps * self.config.num_envs / max(duration, 1e-9)
+                buffer.shape[0] * self.config.num_envs / max(duration, 1e-9)
             ),
             "mean_action": float(actions.mean()) if actions.numel() else 0.0,
             "action_saturation_fraction": float((actions.abs() > 0.98).float().mean())
@@ -250,7 +300,6 @@ class Trainer:
     def train(self) -> dict[str, Any]:
         """Run until the configured global environment-step budget."""
         last_evaluation = -1
-        update_index = 0
         try:
             while self.global_step < self.config.total_environment_steps:
                 if self.config.anneal_learning_rate:
@@ -263,40 +312,44 @@ class Trainer:
                     self.algorithm.critic_optimizer.param_groups[0]["lr"] = (
                         fraction * self.config.critic_learning_rate
                     )
-                buffer, completed, duration = self._collect()
-                update_metrics = self.algorithm.update(buffer, update_index)
-                update_index += 1
+                remaining = self.config.total_environment_steps - self.global_step
+                rollout_steps = min(
+                    self.config.rollout_steps,
+                    max(1, (remaining + self.config.num_envs - 1) // self.config.num_envs),
+                )
+                buffer, completed, duration = self._collect(rollout_steps)
+                update_metrics = self.algorithm.update(buffer, self.schedule.update_index)
+                self.schedule.update_index += 1
                 self.logger.log_training(
                     self.global_step,
                     self._training_metrics(buffer, completed, duration, update_metrics),
                 )
-                self._checkpoint("latest.pt")
-                if self.global_step % self.config.checkpoint_interval == 0:
-                    step_path = self._checkpoint(f"step_{self.global_step}.pt")
-                    del step_path
-                evaluate_now = (
-                    self.global_step % self.config.evaluation_interval == 0
-                    or self.global_step >= self.config.total_environment_steps
+                checkpoint_due = self.schedule.checkpoint_due(
+                    self.global_step, self.config.checkpoint_interval
+                )
+                if checkpoint_due:
+                    self._checkpoint(f"step_{self.global_step}.pt")
+                periodic_evaluation_due = self.schedule.evaluation_due(
+                    self.global_step, self.config.evaluation_interval
+                )
+                evaluate_now = periodic_evaluation_due or (
+                    self.global_step >= self.config.total_environment_steps
+                    and self.global_step != last_evaluation
                 )
                 if evaluate_now and self.global_step != last_evaluation:
                     evaluation = evaluate_algorithm(
                         self.algorithm,
                         self.environment_config,
-                        list(
-                            range(
-                                10_000 + self.config.seed,
-                                10_000 + self.config.seed + self.config.evaluation_episodes,
-                            )
-                        ),
+                        self.validation_seeds,
                         self.device,
                     )
                     self.logger.log_evaluation(self.global_step, evaluation)
                     metric = evaluation["mean_interception_rate"]
                     if metric >= self.best_evaluation_metric:
                         self.best_evaluation_metric = metric
-                        latest = self._checkpoint("latest.pt")
-                        shutil.copy2(latest, self.run_directory / "checkpoints" / "best.pt")
+                        self._checkpoint("best.pt")
                     last_evaluation = self.global_step
+                self._checkpoint("latest.pt")
         except (KeyboardInterrupt, FloatingPointError):
             self._checkpoint("interrupt.pt")
             raise
@@ -304,6 +357,7 @@ class Trainer:
             self.vector.close()
             self.logger.close()
         summary = {
+            "requested_environment_steps": self.config.total_environment_steps,
             "global_step": self.global_step,
             "best_evaluation_interception_rate": self.best_evaluation_metric,
             "run_directory": str(self.run_directory),
@@ -311,7 +365,8 @@ class Trainer:
         (self.run_directory / "reports" / "run_summary.md").write_text(
             "# Run summary\n\n"
             f"- Algorithm: {self.config.algorithm}\n"
-            f"- Global environment steps: {self.global_step}\n"
+            f"- Requested environment steps: {self.config.total_environment_steps}\n"
+            f"- Completed environment steps: {self.global_step}\n"
             f"- Best mean interception rate: {self.best_evaluation_metric:.6f}\n",
             encoding="utf-8",
         )

@@ -1,8 +1,13 @@
 # Stage 2 Implementation Report
 
+> Historical note: the original Stage 2 smoke evidence below is retained for
+> provenance. Stage 2.6 corrections and six seeded curriculum experiments
+> supersede its scientific-readiness conclusions; see
+> `reports/stage2_6_hardening_report.md`.
+
 ## Outcome
 
-Package version `0.2.0` implements reproducible parameter-shared IPPO and
+Package version `0.2.1` implements reproducible parameter-shared IPPO and
 MAPPO baselines for continuous defender motion. Stage 1.5 was frozen at Git
 tag `stage1-v0.1.1` before the learning stack was added.
 
@@ -109,13 +114,13 @@ TensorBoard events, latest/best/periodic checkpoints, and a Markdown summary.
 
 ## Verification
 
-- Tests: 81 passed, 0 failed.
+- Tests: 93 passed, 0 failed after Stage 2.6 hardening.
 - Coverage: 76% overall.
 - Ruff lint: passed.
 - Ruff format check: passed.
 - MyPy: passed across 112 source files.
 - PettingZoo/environment validation: passed.
-- Package import reports `0.2.0`.
+- Package import reports `0.2.1`.
 
 ## Smoke training
 

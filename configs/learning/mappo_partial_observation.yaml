@@ -8,4 +8,6 @@ num_minibatches: 8
 hidden_sizes: [256, 256]
 evaluation_interval: 10000
 evaluation_episodes: 20
+validation_seed_file: configs/evaluation/partial_validation_seeds.json
+final_test_seed_file: configs/evaluation/partial_test_seeds.json
 checkpoint_interval: 25000

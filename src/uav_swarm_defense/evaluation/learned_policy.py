@@ -31,7 +31,7 @@ def evaluate_algorithm(
         while env.agents:
             flat = adapter.flatten_agents(observations, env.possible_agents)
             actions = algorithm.actor.deterministic(torch.from_numpy(flat).to(device)).cpu().numpy()
-            actions[~env._state.defenders.active_mask] = 0.0
+            actions[~env.active_defender_mask()] = 0.0
             observations, rewards, _, _, _ = env.step(
                 {
                     agent: actions[index].astype(np.float32)

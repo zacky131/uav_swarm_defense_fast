@@ -22,10 +22,11 @@ def make_checkpoint(
     environment_config: EnvironmentConfig,
     observation_layout: dict[str, Any],
     best_evaluation_metric: float,
+    training_state: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Build the complete portable checkpoint mapping."""
     result: dict[str, Any] = {
-        "schema_version": "2.0",
+        "schema_version": "2.1",
         "package_version": __version__,
         "algorithm": algorithm.algorithm,
         "global_step": global_step,
@@ -41,6 +42,7 @@ def make_checkpoint(
         },
         "normalization_state": {},
         "best_evaluation_metric": best_evaluation_metric,
+        "training_state": training_state,
     }
     result.update(algorithm.state_dicts())
     return result
@@ -58,6 +60,9 @@ def save_checkpoint(path: str | Path, checkpoint: dict[str, Any]) -> None:
 def load_checkpoint(path: str | Path, device: torch.device | str = "cpu") -> dict[str, Any]:
     """Load a trusted project checkpoint with a clear schema check."""
     checkpoint = torch.load(Path(path), map_location=device, weights_only=False)
-    if not isinstance(checkpoint, dict) or checkpoint.get("schema_version") != "2.0":
+    if not isinstance(checkpoint, dict) or checkpoint.get("schema_version") not in {
+        "2.0",
+        "2.1",
+    }:
         raise ValueError("unsupported or malformed Stage 2 checkpoint")
     return checkpoint

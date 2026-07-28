@@ -32,6 +32,8 @@ torch_deterministic: false
 cuda_benchmark: false
 evaluation_interval: 10240
 evaluation_episodes: 5
+validation_seed_file: configs/evaluation/easy_validation_seeds.json
+final_test_seed_file: configs/evaluation/easy_test_seeds.json
 checkpoint_interval: 10240
 run_root: runs
 tensorboard: true

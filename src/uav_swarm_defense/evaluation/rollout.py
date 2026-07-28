@@ -20,19 +20,14 @@ def run_episode(
     observations, _ = env.reset(seed=seed)
     rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(1)[0])
     trajectory: list[dict[str, Any]] = []
+    episode_return = 0.0
     while env.agents:
         actions = policy.act(env, observations, rng)
-        observations, _, _, _, _ = env.step(actions)
+        observations, rewards, _, _, _ = env.step(actions)
+        episode_return += float(np.mean(list(rewards.values())))
         if capture_trajectory:
-            trajectory.append(
-                {
-                    "step": env._state.current_step,
-                    "time": env._state.simulation_time,
-                    "defender_positions": env._state.defenders.positions.tolist(),
-                    "attacker_positions": env._state.attackers.positions.tolist(),
-                    "attacker_active": env._state.attackers.active_mask.tolist(),
-                }
-            )
+            trajectory.append(env.trajectory_state())
     metrics = env.get_metrics()
     metrics["episode_seed"] = seed
+    metrics["deterministic_policy_return"] = episode_return
     return metrics, trajectory

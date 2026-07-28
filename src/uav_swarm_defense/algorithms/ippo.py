@@ -162,11 +162,12 @@ class IPPO:
             )
             for batch in batches:
                 observations = batch.observations.to(self.device)
-                actions = batch.actions.to(self.device)
+                pre_tanh_actions = batch.pre_tanh_actions.to(self.device)
                 old_log_probs = batch.old_log_probs.to(self.device)
                 advantages = batch.advantages.to(self.device)
                 masks = batch.active_masks.to(self.device)
-                new_log_probs, entropy_values = self.actor.evaluate_actions(observations, actions)
+                new_log_probs = self.actor.evaluate_pre_tanh(observations, pre_tanh_actions)
+                entropy_values = self.actor.current_policy_entropy(observations)
                 actor_loss, approx_kl, old_approx_kl, clip_fraction = policy_loss(
                     new_log_probs,
                     old_log_probs,

@@ -21,6 +21,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--device")
     parser.add_argument("--num-envs", type=int)
     parser.add_argument("--resume")
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="replace an existing run directory; cannot be combined with --resume",
+    )
     return parser
 
 
@@ -37,7 +42,13 @@ def main() -> int:
         if value is not None:
             setattr(learning, field, value)
     environment = load_config(args.env_config)
-    result = Trainer(learning, environment, args.run_name, resume=args.resume).train()
+    result = Trainer(
+        learning,
+        environment,
+        args.run_name,
+        resume=args.resume,
+        overwrite=args.overwrite,
+    ).train()
     print(json.dumps(result, indent=2, allow_nan=False))
     return 0
 

@@ -44,3 +44,20 @@ def test_observation_adapter_rejects_nan_and_shape() -> None:
     broken["ego"] = np.zeros(2)
     with pytest.raises(ValueError, match="shape"):
         adapter.flatten(broken)
+
+
+def test_fixed_layout_curriculum_is_transfer_compatible() -> None:
+    curriculum = UAVSwarmDefenseParallelEnv(
+        load_config("configs/stage2/fixed_layout_curriculum.yaml")
+    )
+    fixed_team = UAVSwarmDefenseParallelEnv(
+        load_config("configs/stage2/fixed_team_multi_wave.yaml")
+    )
+    curriculum_layout = ObservationAdapter(
+        curriculum.observation_space(curriculum.possible_agents[0])
+    ).layout
+    fixed_layout = ObservationAdapter(
+        fixed_team.observation_space(fixed_team.possible_agents[0])
+    ).layout
+    assert curriculum_layout == fixed_layout
+    assert curriculum.state().shape == fixed_team.state().shape

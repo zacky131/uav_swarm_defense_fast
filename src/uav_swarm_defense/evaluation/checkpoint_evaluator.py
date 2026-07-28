@@ -15,6 +15,7 @@ from uav_swarm_defense.algorithms.mappo import MAPPO
 from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
 from uav_swarm_defense.learning.checkpointing import load_checkpoint
+from uav_swarm_defense.learning.compatibility import validate_checkpoint_environment
 from uav_swarm_defense.learning.config import TrainingConfig
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 
@@ -30,6 +31,15 @@ def restore_algorithm(
     ego_dim = int(layout["ego_dim"])
     environment = EnvironmentConfig.model_validate(checkpoint["environment_config"])
     dimension_env = UAVSwarmDefenseParallelEnv(environment)
+    dimension_adapter = ObservationAdapter(
+        dimension_env.observation_space(dimension_env.possible_agents[0])
+    )
+    validate_checkpoint_environment(
+        checkpoint,
+        environment,
+        dimension_adapter,
+        dimension_env.action_space(dimension_env.possible_agents[0]),
+    )
     state_dim = dimension_env.state().shape[0]
     dimension_env.close()
     if checkpoint["algorithm"] == "ippo":
@@ -56,8 +66,12 @@ def evaluate_checkpoint(
     algorithm, checkpoint = restore_algorithm(checkpoint_path, device)
     env = UAVSwarmDefenseParallelEnv(environment_config)
     adapter = ObservationAdapter(env.observation_space(env.possible_agents[0]))
-    if adapter.flat_dim != checkpoint["observation_layout"]["flat_dim"]:
-        raise ValueError("evaluation observation dimension is checkpoint-incompatible")
+    validate_checkpoint_environment(
+        checkpoint,
+        environment_config,
+        adapter,
+        env.action_space(env.possible_agents[0]),
+    )
     rows: list[dict[str, Any]] = []
     for seed in seeds:
         observations, _ = env.reset(seed=seed)
@@ -65,7 +79,7 @@ def evaluate_checkpoint(
         while env.agents:
             flat = adapter.flatten_agents(observations, env.possible_agents)
             actions = algorithm.actor.deterministic(torch.from_numpy(flat).to(device)).cpu().numpy()
-            actions[~env._state.defenders.active_mask] = 0
+            actions[~env.active_defender_mask()] = 0
             observations, rewards, _, _, _ = env.step(
                 {
                     agent: actions[index].astype(np.float32)
@@ -79,12 +93,21 @@ def evaluate_checkpoint(
         rows.append(metrics)
     env.close()
     rates = np.asarray([row["interception_rate"] for row in rows], dtype=float)
+    standard_error = rates.std(ddof=1) / np.sqrt(len(rates)) if len(rates) > 1 else 0.0
     summary = {
         "episodes": float(len(rows)),
         "mean_interception_rate": float(rates.mean()),
         "std_interception_rate": float(rates.std()),
+        "interception_rate_ci95_half_width": float(1.96 * standard_error),
         "perfect_defense_rate": float(np.mean([row["perfect_defense"] for row in rows])),
         "mean_penetrations": float(np.mean([row["penetrations"] for row in rows])),
+        "mean_episode_duration": float(np.mean([row["episode_duration"] for row in rows])),
+        "mean_collisions": float(np.mean([row["collision_count"] for row in rows])),
+        "mean_energy_consumption": float(np.mean([row["total_energy_consumed"] for row in rows])),
+        "mean_active_defender_time": float(np.mean([row["active_defender_time"] for row in rows])),
+        "mean_target_conflicts": float(
+            np.mean([row["target_assignment_conflicts"] for row in rows])
+        ),
         "mean_deterministic_policy_return": float(
             np.mean([row["deterministic_policy_return"] for row in rows])
         ),

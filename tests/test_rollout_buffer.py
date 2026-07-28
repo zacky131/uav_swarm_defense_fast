@@ -25,5 +25,6 @@ def test_rollout_buffer_insertion_and_active_flattening() -> None:
     batches = buffer.minibatches(1, 4)
     assert buffer.position == 2
     assert batches[0].observations.shape == (2, 3)
+    assert batches[0].pre_tanh_actions.shape == (2, 2)
     assert torch.all(batches[0].active_masks == 1)
     assert buffer.diagnostics()["active_fraction"] == 0.5

@@ -11,7 +11,9 @@ from typing import Any
 class RunLogger:
     """Write stable per-run metrics and optional TensorBoard scalars."""
 
-    def __init__(self, run_directory: str | Path, tensorboard: bool = True) -> None:
+    def __init__(
+        self, run_directory: str | Path, tensorboard: bool = True, resume: bool = False
+    ) -> None:
         self.run_directory = Path(run_directory)
         self.run_directory.mkdir(parents=True, exist_ok=True)
         (self.run_directory / "checkpoints").mkdir(exist_ok=True)
@@ -20,6 +22,9 @@ class RunLogger:
         self.evaluation_path = self.run_directory / "evaluation_metrics.csv"
         self._training_fields: list[str] | None = None
         self._evaluation_fields: list[str] | None = None
+        if resume:
+            self._training_fields = self._read_header(self.training_path)
+            self._evaluation_fields = self._read_header(self.evaluation_path)
         self.writer: Any = None
         if tensorboard:
             try:
@@ -29,6 +34,14 @@ class RunLogger:
                     "TensorBoard logging requested but tensorboard is not installed"
                 ) from error
             self.writer = SummaryWriter(self.run_directory / "tensorboard")
+
+    @staticmethod
+    def _read_header(path: Path) -> list[str] | None:
+        """Read an existing CSV schema before appending a resumed run."""
+        if not path.exists() or path.stat().st_size == 0:
+            return None
+        with path.open(newline="", encoding="utf-8") as stream:
+            return next(csv.reader(stream), None)
 
     def save_manifest(self, manifest: dict[str, Any]) -> None:
         """Write the run manifest as finite formatted JSON."""
@@ -44,6 +57,8 @@ class RunLogger:
                 self._training_fields = fields
             else:
                 self._evaluation_fields = fields
+        elif set(fields) != set(row):
+            raise ValueError(f"metric schema changed while appending {path}")
         with path.open("a", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=fields)
             if stream.tell() == 0:

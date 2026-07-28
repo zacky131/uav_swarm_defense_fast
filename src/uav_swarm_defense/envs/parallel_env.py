@@ -449,6 +449,24 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         """Return the deterministic normalized centralized state."""
         return build_centralized_state(self._state, self.config)
 
+    def active_defender_mask(self) -> NDArray[np.bool_]:
+        """Return a defensive copy of the current active-defender mask."""
+        return self._state.defenders.active_mask.copy()
+
+    def current_step(self) -> int:
+        """Return the current episode transition count."""
+        return self._state.current_step
+
+    def trajectory_state(self) -> dict[str, Any]:
+        """Return JSON-safe physical state for diagnostics and video capture."""
+        return {
+            "step": self._state.current_step,
+            "time": self._state.simulation_time,
+            "defender_positions": self._state.defenders.positions.tolist(),
+            "attacker_positions": self._state.attackers.positions.tolist(),
+            "attacker_active": self._state.attackers.active_mask.tolist(),
+        }
+
     def graph(self) -> HeterogeneousGraphData:
         """Return the latest reachability-aware heterogeneous graph."""
         if self._last_graph is None:

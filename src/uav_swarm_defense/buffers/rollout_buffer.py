@@ -19,6 +19,7 @@ class RolloutBatch:
     ego_features: Tensor
     centralized_states: Tensor
     actions: Tensor
+    pre_tanh_actions: Tensor
     old_log_probs: Tensor
     old_values: Tensor
     advantages: Tensor
@@ -156,6 +157,7 @@ class RolloutBuffer:
                 ego_features=flat(self.ego_features)[batch],
                 centralized_states=states[batch],
                 actions=flat(self.actions)[batch],
+                pre_tanh_actions=flat(self.pre_tanh_actions)[batch],
                 old_log_probs=self.old_log_probs.reshape(-1)[batch],
                 old_values=self.value_predictions.reshape(-1)[batch],
                 advantages=self.advantages.reshape(-1)[batch],

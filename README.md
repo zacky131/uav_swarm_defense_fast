@@ -95,6 +95,12 @@ observations; only MAPPO's critic receives centralized state plus local ego
 features. Training artifacts are written below `runs/` and intentionally
 excluded from Git.
 
+Stage 2.6 requires disjoint validation and final-test seed files. Validation
+seeds select checkpoints during training; final-test seeds are only consumed
+by explicit evaluation commands. A run name is also single-use: training
+refuses to append to an existing run directory unless `--resume` or the
+explicitly destructive `--overwrite` flag is supplied.
+
 ## Configuration and reproducibility
 
 `configs/default.yaml` contains every physical and experimental default.
