@@ -1,0 +1,4 @@
+?? reports/stage2_conda_list.txt
+?? reports/stage2_file_hashes.sha256
+?? reports/stage2_git_status.txt
+?? reports/stage2_pip_freeze.txt
