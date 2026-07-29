@@ -19,6 +19,11 @@ from uav_swarm_defense.algorithms.mappo import MAPPO
 from uav_swarm_defense.buffers.rollout_buffer import RolloutBuffer
 from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.evaluation.learned_policy import evaluate_algorithm
+from uav_swarm_defense.graph_learning.checkpoint_schema import (
+    graph_checkpoint_schema,
+    uses_graph_schema,
+    validate_graph_feature_schema,
+)
 from uav_swarm_defense.learning.checkpointing import (
     load_checkpoint,
     make_checkpoint,
@@ -59,6 +64,40 @@ def validation_mission_score(evaluation: dict[str, float], config: TrainingConfi
     )
 
 
+def constrained_selection_rank(
+    evaluation: dict[str, float],
+    config: TrainingConfig,
+    global_step: int,
+) -> tuple[float, ...]:
+    """Rank validation rows by feasibility, primary metric, and safety ties."""
+    selection = config.checkpoint_selection
+    collision_excess = max(
+        0.0,
+        evaluation["mean_collision_contact_fraction"]
+        - selection.maximum_collision_contact_fraction,
+    )
+    boundary_excess = max(
+        0.0,
+        evaluation["mean_boundary_contact_fraction"] - selection.maximum_boundary_contact_fraction,
+    )
+    feasible = collision_excess == 0.0 and boundary_excess == 0.0
+    rank: list[float] = [
+        float(feasible),
+        (
+            evaluation[selection.primary_metric]
+            if feasible
+            else -(collision_excess + boundary_excess)
+        ),
+    ]
+    values = {
+        "mean_unique_collision_events": evaluation["mean_unique_collision_events"],
+        "mean_boundary_entry_events": evaluation["mean_boundary_entry_events"],
+        "earlier_global_step": float(global_step),
+    }
+    rank.extend(-values[name] for name in selection.tie_breakers)
+    return tuple(rank)
+
+
 def build_algorithm(
     config: TrainingConfig,
     observation_dim: int,
@@ -67,10 +106,11 @@ def build_algorithm(
     device: torch.device,
     max_defenders: int | None = None,
     max_attackers: int | None = None,
+    environment_config: EnvironmentConfig | None = None,
 ) -> IPPO:
     """Construct the selected parameter-shared algorithm."""
     if config.algorithm == "ippo":
-        return IPPO(observation_dim, 2, config, device)
+        return IPPO(observation_dim, 2, config, device, environment_config)
     return MAPPO(
         observation_dim,
         2,
@@ -80,6 +120,7 @@ def build_algorithm(
         device,
         max_defenders,
         max_attackers,
+        environment_config,
     )
 
 
@@ -147,6 +188,7 @@ class Trainer:
             self.device,
             environment_config.defenders.max_count,
             environment_config.attackers.max_count,
+            environment_config,
         )
         self.transfer_metadata: dict[str, Any] = {
             "mode": "none",
@@ -162,6 +204,13 @@ class Trainer:
                 self.vector.adapter,
                 self.vector.envs[0].action_space(self.vector.agents[0]),
             )
+            if checkpoint.get("graph_schema") is not None:
+                if not uses_graph_schema(learning_config):
+                    raise ValueError("graph checkpoint cannot initialize a flat target")
+                validate_graph_feature_schema(
+                    checkpoint["graph_schema"],
+                    graph_checkpoint_schema(learning_config, environment_config),
+                )
             self.transfer_metadata = {
                 **initialize_algorithm(self.algorithm, checkpoint, transfer_mode),
                 "parent_checkpoint": str(parent_path),
@@ -177,6 +226,7 @@ class Trainer:
         self.global_step = 0
         self.best_evaluation_metric = float("-inf")
         self.best_mission_score = float("-inf")
+        self.best_selection_rank: tuple[float, ...] | None = None
         self.schedule = TrainingSchedule.fresh(
             learning_config.evaluation_interval,
             learning_config.checkpoint_interval,
@@ -197,6 +247,12 @@ class Trainer:
             best_metrics = checkpoint.get("best_evaluation_metrics") or {}
             self.best_mission_score = float(
                 best_metrics.get("mission_score", self.best_evaluation_metric)
+            )
+            stored_rank = best_metrics.get("selection_rank")
+            self.best_selection_rank = (
+                tuple(float(value) for value in stored_rank)
+                if isinstance(stored_rank, list)
+                else None
             )
             self.transfer_metadata = checkpoint.get("transfer_metadata") or self.transfer_metadata
             self.schedule = TrainingSchedule.restore(
@@ -240,7 +296,7 @@ class Trainer:
         )
         self.logger.save_manifest(
             {
-                "schema_version": "2.2",
+                "schema_version": ("3.0" if uses_graph_schema(self.config) else "2.2"),
                 "package_version": __version__,
                 "algorithm": self.config.algorithm,
                 "seed": self.config.seed,
@@ -254,6 +310,11 @@ class Trainer:
                 "final_test_seed_file": self.config.final_test_seed_file,
                 "validation_seeds": self.validation_seeds,
                 "critic_variant": self.config.critic_variant,
+                "actor_encoder": self.config.actor_encoder,
+                "critic_encoder": self.config.critic_encoder,
+                "graph_schema": graph_checkpoint_schema(self.config, self.environment_config)
+                if uses_graph_schema(self.config)
+                else None,
                 "critic_parameter_count": sum(
                     parameter.numel() for parameter in self.algorithm.critic.parameters()
                 ),
@@ -288,6 +349,9 @@ class Trainer:
             {
                 "interception_rate": self.best_evaluation_metric,
                 "mission_score": self.best_mission_score,
+                "selection_rank": list(self.best_selection_rank)
+                if self.best_selection_rank is not None
+                else None,
             },
             self.transfer_metadata,
         )
@@ -451,19 +515,34 @@ class Trainer:
                     )
                     mission_score = validation_mission_score(evaluation, self.config)
                     evaluation["mission_score"] = mission_score
+                    selection_rank = constrained_selection_rank(
+                        evaluation, self.config, self.global_step
+                    )
+                    evaluation["selection_feasible"] = selection_rank[0]
                     self.logger.log_evaluation(self.global_step, evaluation)
                     metric = evaluation["mean_interception_rate"]
                     interception_improved = metric >= self.best_evaluation_metric
                     mission_improved = mission_score >= self.best_mission_score
+                    if self.config.checkpoint_selection.mode == "constrained":
+                        selected_improved = (
+                            self.best_selection_rank is None
+                            or selection_rank > self.best_selection_rank
+                        )
+                    else:
+                        selected_improved = mission_improved
                     if interception_improved:
                         self.best_evaluation_metric = metric
                     if mission_improved:
                         self.best_mission_score = mission_score
+                    if selected_improved:
+                        self.best_selection_rank = selection_rank
                     if interception_improved:
                         self._checkpoint("best_interception.pt")
                         self._checkpoint("best.pt")
-                    if mission_improved:
+                    if selected_improved:
                         self._checkpoint("best_mission.pt")
+                        if self.config.checkpoint_selection.mode == "constrained":
+                            self._checkpoint("best_constrained.pt")
                     last_evaluation = self.global_step
                 self._checkpoint("latest.pt")
         except (KeyboardInterrupt, FloatingPointError):

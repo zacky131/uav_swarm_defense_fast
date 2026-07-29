@@ -20,6 +20,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--total-steps", type=int)
     parser.add_argument("--device")
     parser.add_argument("--num-envs", type=int)
+    parser.add_argument(
+        "--actor-encoder",
+        choices=(
+            "flat",
+            "deepsets",
+            "relation_full",
+            "relation_distance",
+            "attention",
+            "relation_reachability",
+            "relation_reachability_topk",
+        ),
+    )
+    parser.add_argument(
+        "--critic-encoder",
+        choices=(
+            "local_flat",
+            "m1_agent_conditioned",
+            "m2_team_value",
+            "graph_team_value",
+        ),
+    )
     parser.add_argument("--resume")
     parser.add_argument(
         "--initialize-from",
@@ -47,6 +68,8 @@ def main() -> int:
         ("total_environment_steps", args.total_steps),
         ("device", args.device),
         ("num_envs", args.num_envs),
+        ("actor_encoder", args.actor_encoder),
+        ("critic_encoder", args.critic_encoder),
     ):
         if value is not None:
             setattr(learning, field, value)

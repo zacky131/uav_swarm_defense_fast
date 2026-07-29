@@ -1,0 +1,88 @@
+"""Relation-specific local graph actor encoder."""
+
+from __future__ import annotations
+
+from torch import Tensor, nn
+
+from uav_swarm_defense.graph_learning.local_edges import build_local_actor_graph
+from uav_swarm_defense.graph_learning.local_entities import (
+    structured_actor_batch_from_flat,
+)
+from uav_swarm_defense.graph_learning.schema import GraphFeatureSpec
+from uav_swarm_defense.networks.entity_encoders import EntityEncoder
+from uav_swarm_defense.networks.graph_blocks import RelationUpdateBlock
+
+
+class RelationActorEncoder(nn.Module):
+    """Message passing from observed teammates, attackers, and asset to ego."""
+
+    def __init__(
+        self,
+        max_defenders: int,
+        max_attackers: int,
+        feature_spec: GraphFeatureSpec,
+        relation: str,
+        top_k: int | None,
+        embedding_dim: int = 64,
+        layers: int = 2,
+        activation: str = "tanh",
+        orthogonal: bool = True,
+        edge_embedding_dim: int = 32,
+    ) -> None:
+        super().__init__()
+        self.max_defenders = max_defenders
+        self.max_attackers = max_attackers
+        self.feature_spec = feature_spec
+        self.relation = relation
+        self.top_k = top_k
+        self.output_dim = embedding_dim
+        self.ego_encoder = EntityEncoder(14, embedding_dim, activation, orthogonal)
+        self.defender_encoder = EntityEncoder(12, embedding_dim, activation, orthogonal)
+        self.attacker_encoder = EntityEncoder(14, embedding_dim, activation, orthogonal)
+        self.asset_encoder = EntityEncoder(6, embedding_dim, activation, orthogonal)
+        da_edge_dim = (
+            feature_spec.reachability_da_edge_dim
+            if "reachability" in relation
+            else feature_spec.generic_da_edge_dim
+        )
+        self.layers = nn.ModuleList(
+            [
+                RelationUpdateBlock(
+                    embedding_dim,
+                    feature_spec.dd_edge_dim,
+                    da_edge_dim,
+                    edge_embedding_dim,
+                    activation,
+                    orthogonal,
+                )
+                for _ in range(layers)
+            ]
+        )
+
+    def forward(self, observations: Tensor) -> Tensor:
+        """Encode one local graph with deterministic optional pruning."""
+        structured = structured_actor_batch_from_flat(
+            observations, self.max_defenders, self.max_attackers
+        )
+        graph = build_local_actor_graph(
+            structured,
+            self.feature_spec,
+            self.relation,
+            self.top_k,
+        )
+        ego = self.ego_encoder(graph.ego_features)
+        defenders = self.defender_encoder(graph.defender_features, graph.defender_mask)
+        attackers = self.attacker_encoder(graph.attacker_features, graph.attacker_mask)
+        asset = self.asset_encoder(graph.asset_features)
+        for layer in self.layers:
+            ego = layer(
+                ego,
+                defenders,
+                graph.dd_edge_mask,
+                attackers,
+                graph.da_edge_mask,
+                asset,
+                graph.dd_edge_features,
+                graph.da_edge_features,
+            )
+        return ego

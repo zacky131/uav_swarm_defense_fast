@@ -51,6 +51,12 @@ def evaluate_algorithm(
     energy = np.asarray([row["total_energy_consumed"] for row in rows], dtype=float)
     active_time = np.asarray([row["active_defender_time"] for row in rows], dtype=float)
     conflicts = np.asarray([row["target_assignment_conflicts"] for row in rows], dtype=float)
+    unique_collisions = np.asarray([row["unique_collision_events"] for row in rows], dtype=float)
+    collision_fractions = np.asarray(
+        [row["collision_contact_fraction"] for row in rows], dtype=float
+    )
+    boundary_entries = np.asarray([row["boundary_entry_events"] for row in rows], dtype=float)
+    boundary_fractions = np.asarray([row["boundary_contact_fraction"] for row in rows], dtype=float)
     standard_error = rates.std(ddof=1) / np.sqrt(len(rates)) if len(rates) > 1 else 0.0
     return {
         "episodes": float(len(rows)),
@@ -61,6 +67,17 @@ def evaluate_algorithm(
         "mean_penetrations": float(penetrations.mean()),
         "mean_episode_duration": float(lengths.mean()),
         "mean_collisions": float(collisions.mean()),
+        "mean_unique_collision_events": float(unique_collisions.mean()),
+        "mean_collision_pair_steps": float(collisions.mean()),
+        "mean_collision_contact_fraction": float(collision_fractions.mean()),
+        "episodes_with_collision_rate": float(
+            np.mean([row["episodes_with_collision"] for row in rows])
+        ),
+        "mean_boundary_entry_events": float(boundary_entries.mean()),
+        "mean_boundary_violation_steps": float(
+            np.mean([row["boundary_violation_steps"] for row in rows])
+        ),
+        "mean_boundary_contact_fraction": float(boundary_fractions.mean()),
         "mean_energy_consumption": float(energy.mean()),
         "mean_active_defender_time": float(active_time.mean()),
         "mean_target_conflicts": float(conflicts.mean()),

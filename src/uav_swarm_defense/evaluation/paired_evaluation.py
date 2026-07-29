@@ -109,6 +109,33 @@ def compare_policies(
                     np.mean([row["perfect_defense"] for row in selected])
                 ),
                 "mean_collisions": float(np.mean([row["collisions"] for row in selected])),
+                "mean_unique_collision_events": float(
+                    np.mean([row["unique_collision_events"] for row in selected])
+                ),
+                "mean_collision_pair_steps": float(
+                    np.mean([row["collision_pair_steps"] for row in selected])
+                ),
+                "mean_collision_contact_time_seconds": float(
+                    np.mean([row["collision_contact_time_seconds"] for row in selected])
+                ),
+                "episodes_with_collision_rate": float(
+                    np.mean([row["episodes_with_collision"] for row in selected])
+                ),
+                "mean_collision_contact_fraction": float(
+                    np.mean([row["collision_contact_fraction"] for row in selected])
+                ),
+                "mean_boundary_entry_events": float(
+                    np.mean([row["boundary_entry_events"] for row in selected])
+                ),
+                "mean_boundary_violation_steps": float(
+                    np.mean([row["boundary_violation_steps"] for row in selected])
+                ),
+                "mean_boundary_contact_time_seconds": float(
+                    np.mean([row["boundary_contact_time_seconds"] for row in selected])
+                ),
+                "mean_boundary_contact_fraction": float(
+                    np.mean([row["boundary_contact_fraction"] for row in selected])
+                ),
                 "mean_energy_consumption": float(
                     np.mean([row["energy_consumption"] for row in selected])
                 ),

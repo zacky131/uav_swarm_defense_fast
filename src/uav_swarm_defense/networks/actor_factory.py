@@ -1,0 +1,86 @@
+"""Construct flat, set, relation, attention, and reachability actors."""
+
+from __future__ import annotations
+
+from torch import nn
+
+from uav_swarm_defense.config.models import EnvironmentConfig
+from uav_swarm_defense.graph_learning.schema import GraphFeatureSpec
+from uav_swarm_defense.learning.config import TrainingConfig
+from uav_swarm_defense.networks.actor import SharedActor
+from uav_swarm_defense.networks.attention_actor import AttentionActorEncoder
+from uav_swarm_defense.networks.deepsets_actor import DeepSetsActorEncoder
+from uav_swarm_defense.networks.encoded_actor import EncodedActor
+from uav_swarm_defense.networks.relation_actor import RelationActorEncoder
+
+
+def build_actor(
+    observation_dim: int,
+    action_dim: int,
+    config: TrainingConfig,
+    environment: EnvironmentConfig | None,
+) -> nn.Module:
+    """Build the configured actor while preserving the frozen flat implementation."""
+    if config.actor_encoder == "flat":
+        return SharedActor(
+            observation_dim,
+            action_dim,
+            config.hidden_sizes,
+            config.activation,
+            config.orthogonal_initialization,
+            config.actor_output_gain,
+            config.log_std_min,
+            config.log_std_max,
+        )
+    if environment is None:
+        raise ValueError("structured actor encoders require an environment configuration")
+    common = (
+        environment.defenders.max_count,
+        environment.attackers.max_count,
+        config.graph_embedding_dim,
+        config.activation,
+        config.orthogonal_initialization,
+    )
+    if config.actor_encoder == "deepsets":
+        encoder: nn.Module = DeepSetsActorEncoder(*common)
+        output_dim = config.graph_embedding_dim * 4
+    elif config.actor_encoder == "attention":
+        encoder = AttentionActorEncoder(
+            environment.defenders.max_count,
+            environment.attackers.max_count,
+            config.graph_embedding_dim,
+            config.graph_attention_heads,
+            config.activation,
+            config.orthogonal_initialization,
+        )
+        output_dim = config.graph_embedding_dim
+    else:
+        top_k = (
+            config.graph_top_k
+            if config.actor_encoder in {"relation_distance", "relation_reachability_topk"}
+            else None
+        )
+        encoder = RelationActorEncoder(
+            environment.defenders.max_count,
+            environment.attackers.max_count,
+            GraphFeatureSpec.from_environment(environment),
+            config.actor_encoder,
+            top_k,
+            config.graph_embedding_dim,
+            config.graph_message_layers,
+            config.activation,
+            config.orthogonal_initialization,
+            config.graph_edge_embedding_dim,
+        )
+        output_dim = config.graph_embedding_dim
+    return EncodedActor(
+        encoder,
+        output_dim,
+        action_dim,
+        config.actor_head_hidden_sizes,
+        config.activation,
+        config.orthogonal_initialization,
+        config.actor_output_gain,
+        config.log_std_min,
+        config.log_std_max,
+    )

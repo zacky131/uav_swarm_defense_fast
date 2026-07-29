@@ -28,6 +28,11 @@ def main() -> int:
     parser.add_argument("--seed-file")
     parser.add_argument("--output", required=True)
     parser.add_argument("--device", default="auto")
+    parser.add_argument(
+        "--actor-top-k",
+        type=int,
+        help="relation-actor edge override; use 0 for full",
+    )
     args = parser.parse_args()
     if args.seed_file:
         seeds = json.loads(Path(args.seed_file).read_text(encoding="utf-8"))
@@ -45,6 +50,7 @@ def main() -> int:
         seeds,
         args.output,
         select_device(args.device),
+        args.actor_top_k,
     )
     print(json.dumps(summary, indent=2, allow_nan=False))
     return 0

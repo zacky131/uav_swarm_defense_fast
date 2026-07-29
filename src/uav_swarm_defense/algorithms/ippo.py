@@ -15,8 +15,9 @@ from uav_swarm_defense.algorithms.ppo_losses import (
     policy_loss,
 )
 from uav_swarm_defense.buffers.rollout_buffer import RolloutBatch, RolloutBuffer
+from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.learning.config import TrainingConfig
-from uav_swarm_defense.networks.actor import SharedActor
+from uav_swarm_defense.networks.actor_factory import build_actor
 from uav_swarm_defense.networks.local_critic import LocalCritic
 
 
@@ -54,21 +55,15 @@ class IPPO:
         action_dim: int,
         config: TrainingConfig,
         device: torch.device,
+        environment_config: EnvironmentConfig | None = None,
     ) -> None:
         self.config = config
         self.device = device
         self.observation_dim = observation_dim
         self.action_dim = action_dim
-        self.actor = SharedActor(
-            observation_dim,
-            action_dim,
-            config.hidden_sizes,
-            config.activation,
-            config.orthogonal_initialization,
-            config.actor_output_gain,
-            config.log_std_min,
-            config.log_std_max,
-        ).to(device)
+        self.actor: Any = build_actor(observation_dim, action_dim, config, environment_config).to(
+            device
+        )
         self.critic: nn.Module = LocalCritic(
             observation_dim,
             config.hidden_sizes,

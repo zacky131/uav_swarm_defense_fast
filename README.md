@@ -3,8 +3,9 @@
 This package provides a fast, reproducible PettingZoo Parallel
 environment for multi-wave defense of the vertical line `x = 0`. Attackers
 spawn at positive `x`; active defenders intercept them within a configurable
-capture radius before they penetrate the protected line. It includes
-non-graph IPPO/MAPPO baselines but does not implement MPC.
+capture radius before they penetrate the protected line. It includes flat,
+structured-set, and graph-encoded IPPO/MAPPO baselines but does not implement
+MPC.
 
 ## Install and validate
 
@@ -59,9 +60,10 @@ print(env.get_metrics())
 
 Each local observation is a fixed Gymnasium `Dict` containing 14 ego features,
 `[max_defenders, 12]` defender features, `[max_attackers, 14]` attacker
-features, entity masks, a target-action mask, and a six-value base summary.
-Unseen attackers remain zero-masked. `env.state()` is a deterministic,
-noise-free flat CTDE state.
+features, entity masks, and a six-value base summary. Hidden or packet-dropped
+entities remain zero-masked, and actor-side derived features use only observed
+tracks. `env.state()` is a deterministic, noise-free CTDE state available only
+to centralized critics.
 
 The motion action is `[acceleration, turn_rate]` in `[-1, 1]^2`. The optional
 hybrid profile adds deployment (`maintain`, `activate`,
@@ -129,6 +131,52 @@ collisions with configurable weights. The sealed Stage 2.7 freeze seeds are
 never loaded by the trainer and are used only by explicit deterministic
 evaluation.
 
+## Stage 3 structured and graph baselines
+
+Stage 3 keeps the Stage 2.7 PPO, GAE, masking, scheduling, and transfer
+implementation fixed while replacing the actor encoder with DeepSets,
+relation-message, attention, or observed-reachability relation encoders. A
+capacity-independent graph team critic is available as a controlled CTDE
+ablation. Sparse edges are deterministic policy-side computation and are not
+described as learned communication.
+
+Run and inspect a reachability actor with:
+
+```bash
+conda run -n zacks python -m uav_swarm_defense.cli.train \
+  --learning-config configs/learning/stage3_reachability_graph.yaml \
+  --env-config configs/stage2/fixed_layout_mixed_curriculum.yaml \
+  --run-name stage3_reachability_phaseb_seed0 --seed 0
+
+conda run -n zacks python -m uav_swarm_defense.cli.inspect_graph_checkpoint \
+  runs/stage3_reachability_phaseb_seed0/checkpoints/best_mission.pt
+```
+
+Graph actor checkpoints declare node/edge feature dimensions, relation names,
+normalization, embedding sizes, pruning, and action schema. Their deployed
+actors can be evaluated at different entity capacities when that feature
+schema remains compatible. Flat Stage 2 checkpoints continue to require exact
+layout equality.
+
+Stage 3 safety reporting separates collision-start events, persistent
+pair-steps, and contact time; boundary entries are likewise distinct from
+occupied steps. New checkpoints maximize validation interception subject to
+explicit collision- and boundary-contact limits. CPU/CUDA actor and critic
+latency can be reproduced with:
+
+```bash
+conda run -n zacks python -m \
+  uav_swarm_defense.cli.benchmark_policy_inference \
+  RUN/checkpoints/best_mission.pt --iterations 200 --cpu-threads 1 \
+  --output outputs/stage3/inference/RUN.json
+```
+
+The controlled screen, actor/critic ablation, sealed comparison,
+generalization matrix, sparsity intervention, and isolated benchmark are
+documented in the corresponding `reports/stage3_*.md` files. The implementation
+report separates engineering, in-distribution, OOD, safety, computational, and
+negative results.
+
 ## Configuration and reproducibility
 
 `configs/default.yaml` contains every physical and experimental default.
@@ -156,8 +204,9 @@ metrics are available through `env.get_metrics()` and are JSON serializable.
 
 Add a scripted attacker by implementing the `AttackerStrategy` protocol and
 registering it in `attackers/registry.py`; the complete procedure is in
-[adding_attacker_strategy.md](docs/adding_attacker_strategy.md). Future graph
-MAPPO can consume structured observations, `env.state()`, and `env.graph()`.
+[adding_attacker_strategy.md](docs/adding_attacker_strategy.md). New actor
+encoders can implement the policy-encoder interface; centralized critics can
+consume `env.state()` without changing the decentralized actor boundary.
 Future MPC can replace `KinematicGuidanceController` through the same
 controller protocol without changing physics.
 

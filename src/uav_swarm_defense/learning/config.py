@@ -15,6 +15,22 @@ class LearningModel(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
 
+SelectionTieBreaker = Literal[
+    "mean_unique_collision_events",
+    "mean_boundary_entry_events",
+    "earlier_global_step",
+]
+
+
+def default_selection_tie_breakers() -> list[SelectionTieBreaker]:
+    """Return deterministic constrained-selection tie breakers."""
+    return [
+        "mean_unique_collision_events",
+        "mean_boundary_entry_events",
+        "earlier_global_step",
+    ]
+
+
 class AlgorithmConfig(LearningModel):
     """Algorithm selection."""
 
@@ -38,6 +54,31 @@ class NetworkConfig(LearningModel):
         "entity_pooled",
     ] = "agent_conditioned"
     critic_normalization_clip: float = Field(10.0, gt=0)
+    actor_encoder: Literal[
+        "flat",
+        "deepsets",
+        "relation_full",
+        "relation_distance",
+        "attention",
+        "relation_reachability",
+        "relation_reachability_topk",
+    ] = "flat"
+    critic_encoder: (
+        Literal[
+            "local_flat",
+            "m1_agent_conditioned",
+            "m2_team_value",
+            "graph_team_value",
+        ]
+        | None
+    ) = None
+    graph_embedding_dim: int = Field(64, gt=0)
+    graph_edge_embedding_dim: int = Field(32, gt=0)
+    graph_message_layers: int = Field(2, gt=0)
+    graph_attention_heads: int = Field(4, gt=0)
+    graph_top_k: int = Field(2, gt=0)
+    graph_aggregation: Literal["masked_mean"] = "masked_mean"
+    actor_head_hidden_sizes: list[int] = Field(default_factory=lambda: [128], min_length=1)
 
 
 class RolloutConfig(LearningModel):
@@ -77,9 +118,14 @@ class OptimizerConfig(LearningModel):
 class CheckpointSelectionConfig(LearningModel):
     """Collision-aware validation checkpoint selection."""
 
+    mode: Literal["legacy_score", "constrained"] = "legacy_score"
     metric: Literal["mission_score"] = "mission_score"
+    primary_metric: Literal["mean_interception_rate"] = "mean_interception_rate"
     penetration_weight: float = Field(0.05, ge=0)
     collision_weight: float = Field(0.02, ge=0)
+    maximum_collision_contact_fraction: float = Field(0.02, ge=0, le=1)
+    maximum_boundary_contact_fraction: float = Field(0.05, ge=0, le=1)
+    tie_breakers: list[SelectionTieBreaker] = Field(default_factory=default_selection_tie_breakers)
 
 
 class EvaluationConfig(LearningModel):
@@ -143,6 +189,8 @@ class TrainingConfig(
             raise ValueError("log_std_min must be smaller than log_std_max")
         if self.minimum_learning_rate > min(self.actor_learning_rate, self.critic_learning_rate):
             raise ValueError("minimum_learning_rate cannot exceed either initial learning rate")
+        if self.graph_embedding_dim % self.graph_attention_heads:
+            raise ValueError("graph_embedding_dim must be divisible by graph_attention_heads")
         return self
 
 

@@ -18,7 +18,8 @@ from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.core.enums import DefenderRole
 from uav_swarm_defense.envs.attacker_dynamics import update_attackers
 from uav_swarm_defense.envs.communication import CommunicationChannel
-from uav_swarm_defense.envs.dynamics import update_defenders
+from uav_swarm_defense.envs.contact_metrics import ContactTracker
+from uav_swarm_defense.envs.dynamics import update_defenders_with_boundary_mask
 from uav_swarm_defense.envs.events import process_events
 from uav_swarm_defense.envs.metrics import EpisodeMetrics, count_target_conflicts
 from uav_swarm_defense.envs.rendering import Renderer
@@ -82,6 +83,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         )
         self._messages_received = np.zeros(self.config.defenders.max_count, np.int32)
         self._metrics = EpisodeMetrics()
+        self._contact_tracker = ContactTracker()
         self._last_graph: HeterogeneousGraphData | None = None
         self._rng_stream_seeds: dict[str, int] = {}
         self._initial_snapshot: dict[str, Any] = {}
@@ -158,6 +160,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             attackers, self._schedule, 0, self._state.simulation_time
         )
         self._communication.reset()
+        self._contact_tracker.reset()
         self._track_age.fill(0)
         self._metrics = EpisodeMetrics(
             total_attackers_scheduled=self.config.attackers.episode_total,
@@ -274,7 +277,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         parsed = parse_actions(actions, active_agents, self.config, self._state)
         self._apply_deployment(parsed)
         before_position = self._state.defenders.positions.copy()
-        energy_used, boundary = update_defenders(
+        energy_used, boundary_mask = update_defenders_with_boundary_mask(
             self._state.defenders,
             parsed.motion,
             self.config.defenders,
@@ -300,6 +303,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         captured = events.captured_attacker_indices
         penetrated = events.penetrated_attacker_indices
         collisions = events.collision_count
+        contact_counts = self._contact_tracker.observe(events.collision_pairs, boundary_mask)
         active_defenders = int(np.count_nonzero(self._state.defenders.active_mask))
         components = compute_team_reward(
             self.config,
@@ -308,7 +312,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             active_defenders,
             energy_used,
             collisions,
-            boundary,
+            contact_counts.boundary_violation_steps,
             int(np.count_nonzero(parsed.corrected)),
         )
         self._state.cumulative_energy += energy_used
@@ -317,8 +321,22 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._metrics.interceptions += int(captured.size)
         self._metrics.interception_time_sum += int(captured.size) * self._state.simulation_time
         self._metrics.penetrations += int(penetrated.size)
-        self._metrics.collision_count += collisions
-        self._metrics.boundary_violations += boundary
+        self._metrics.unique_collision_events += contact_counts.unique_collision_events
+        self._metrics.collision_pair_steps += contact_counts.collision_pair_steps
+        self._metrics.collision_contact_time_seconds += (
+            contact_counts.collision_pair_steps * self.config.simulation.dt
+        )
+        self._metrics.episodes_with_collision = int(
+            self._metrics.episodes_with_collision > 0 or contact_counts.collision_pair_steps > 0
+        )
+        self._metrics.boundary_entry_events += contact_counts.boundary_entry_events
+        self._metrics.boundary_violation_steps += contact_counts.boundary_violation_steps
+        self._metrics.boundary_contact_time_seconds += (
+            contact_counts.boundary_violation_steps * self.config.simulation.dt
+        )
+        # Stage 2 compatibility: these aliases counted occupied pair/entity steps.
+        self._metrics.collision_count += contact_counts.collision_pair_steps
+        self._metrics.boundary_violations += contact_counts.boundary_violation_steps
         for capturer in events.capturing_defender_indices:
             self._metrics.interceptions_by_defender[int(capturer)] += 1
         for supporters in events.capture_supporters:

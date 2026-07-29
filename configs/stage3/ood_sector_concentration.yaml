@@ -1,0 +1,11 @@
+defenders: {max_count: 4, initial_active_count: 4}
+attackers: {max_count: 20, episode_total: 12}
+spawn:
+  mode: multi_wave
+  y_min: 15.0
+  y_max: 28.0
+  waves:
+    - {start_time: 0.0, count: 6, duration: 4.0, strategy: coordinated_split, group_count: 1}
+    - {start_time: 18.0, count: 6, duration: 4.0, strategy: reactive, group_count: 1}
+action: {profile: motion, allow_activation: false, allow_return_to_reserve: false}
+scenario: {name: stage3_ood_sector_concentration, seed: 42}

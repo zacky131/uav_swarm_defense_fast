@@ -31,3 +31,20 @@ def test_stage27_freeze_test_partition_is_disjoint() -> None:
     validate_seed_partitions(exposed_test, freeze_test)
     assert len(validation) >= 30
     assert len(freeze_test) >= 50
+
+
+def test_stage3_partitions_are_new_unique_and_pairwise_disjoint() -> None:
+    paths = [
+        "configs/evaluation/stage3_development_seeds.json",
+        "configs/evaluation/stage3_validation_seeds.json",
+        "configs/evaluation/stage3_sealed_test_seeds.json",
+        "configs/evaluation/stage3_ood_test_seeds.json",
+    ]
+    partitions = [load_seed_file(path) for path in paths]
+    assert [len(values) for values in partitions] == [30, 50, 100, 100]
+    for first_index, first in enumerate(partitions):
+        for second in partitions[first_index + 1 :]:
+            validate_seed_partitions(first, second)
+    observed_stage27 = load_seed_file("configs/evaluation/fixed_team_freeze_test_seeds.json")
+    for partition in partitions:
+        validate_seed_partitions(observed_stage27, partition)

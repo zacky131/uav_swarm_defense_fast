@@ -62,7 +62,7 @@ class ObservationBuilder:
         ego[8] = float(defenders.active_mask[index])
         ego[9] = abs(defenders.positions[index, 0] - config.arena.defense_line_x) / x_span
         ego[10] = 1.0 - state.current_step / config.simulation.max_steps
-        ego[11] = np.mean(defenders.active_mask)
+        ego[11] = float(defenders.active_mask[index])
         assigned = defenders.assigned_target[index]
         ego[12] = float(assigned >= 0 and attackers.active_mask[assigned])
         ego[13] = defenders.role[index]
@@ -77,6 +77,11 @@ class ObservationBuilder:
         ) & defenders.alive_mask
         if not config.observation.include_ego_in_defenders:
             visible_defenders[index] = False
+        locally_known_defenders = np.flatnonzero(visible_defenders)
+        ego[11] = (
+            float(defenders.active_mask[index])
+            + float(np.sum(defenders.active_mask[locally_known_defenders]))
+        ) / max(1 + locally_known_defenders.size, 1)
         for other in np.flatnonzero(visible_defenders):
             bearing = float(
                 wrap_angle(np.arctan2(rel[other, 1], rel[other, 0]) - defenders.headings[index])
@@ -101,15 +106,17 @@ class ObservationBuilder:
         attacker_features = np.zeros((config.attackers.max_count, 14), np.float32)
         attacker_mask = sensing.visibility[index].astype(np.int8)
         visible_indexes = np.flatnonzero(sensing.visibility[index])
-        time_pen = estimate_time_to_penetration(
-            attackers.positions,
-            attackers.velocities,
-            config.arena.defense_line_x,
-            config.graph.max_time,
-        )
         for attacker in visible_indexes:
             relative = sensing.relative_position[index, attacker]
             velocity = sensing.relative_velocity[index, attacker]
+            observed_position = defenders.positions[index] + relative
+            observed_velocity = defenders.velocities[index] + velocity
+            time_pen = estimate_time_to_penetration(
+                observed_position[None, :],
+                observed_velocity[None, :],
+                config.arena.defense_line_x,
+                config.graph.max_time,
+            )[0]
             distance_value = float(np.linalg.norm(relative))
             bearing = float(
                 wrap_angle(np.arctan2(relative[1], relative[0]) - defenders.headings[index])
@@ -119,15 +126,15 @@ class ObservationBuilder:
                 defenders.headings[index : index + 1],
                 defenders.active_mask[index : index + 1],
                 defenders.energy[index : index + 1],
-                attackers.positions[attacker : attacker + 1],
-                attackers.velocities[attacker : attacker + 1],
+                observed_position[None, :],
+                observed_velocity[None, :],
                 config.defenders.max_speed,
                 config.defenders.capture_radius,
                 config.defenders.max_turn_rate,
                 config.graph.turn_delay_weight,
                 config.graph.max_time,
             )[0, 0]
-            rho = time_pen[attacker] - intercept
+            rho = time_pen - intercept
             attacker_features[attacker] = (
                 relative[0] / x_span,
                 relative[1] / y_span,
@@ -136,18 +143,22 @@ class ObservationBuilder:
                 distance_value / self.diagonal,
                 np.sin(bearing),
                 np.cos(bearing),
-                time_pen[attacker] / config.graph.max_time,
-                1.0 - time_pen[attacker] / config.graph.max_time,
+                time_pen / config.graph.max_time,
+                1.0 - time_pen / config.graph.max_time,
                 rho / config.graph.max_time,
                 sensing.confidence[index, attacker],
                 sensing.age[index, attacker] / max(config.sensor.max_track_age, 1),
                 attackers.group_id[attacker] / 10.0,
                 1.0,
             )
-        active_count = int(np.count_nonzero(attackers.active_mask))
+        active_count = int(visible_indexes.size)
         nearest_line = (
             np.min(
-                np.abs(attackers.positions[attackers.active_mask, 0] - config.arena.defense_line_x)
+                np.abs(
+                    defenders.positions[index, 0]
+                    + sensing.relative_position[index, visible_indexes, 0]
+                    - config.arena.defense_line_x
+                )
             )
             if active_count
             else x_span
