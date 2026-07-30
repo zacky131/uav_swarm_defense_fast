@@ -56,6 +56,14 @@ def _teacher_probability(config: dict[str, Any], update: int) -> float:
     return start + fraction * (end - start)
 
 
+def _entropy_coefficient(config: dict[str, Any], update: int) -> float:
+    start = float(config["entropy_coefficient_start"])
+    end = float(config["entropy_coefficient_end"])
+    updates = max(int(config["updates"]) - 1, 1)
+    fraction = min(update / updates, 1.0)
+    return start + fraction * (end - start)
+
+
 def _urgent_attackers(env: UAVSwarmDefenseParallelEnv) -> np.ndarray:
     threshold = 0.5 * (env.config.arena.x_max + env.config.arena.defense_line_x)
     return env._state.attackers.active_mask & (env._state.attackers.positions[:, 0] <= threshold)
@@ -412,10 +420,16 @@ def main() -> int:
             float(values["gae_lambda"]),
             bool(values["normalize_advantages"]),
         )
-        diagnostics = algorithm.update(buffer, update)
+        entropy_coefficient = _entropy_coefficient(values, update)
+        diagnostics = algorithm.update(
+            buffer,
+            update,
+            entropy_coefficient,
+        )
         diagnostics.update(
             {
                 "update": float(update),
+                "entropy_coefficient": entropy_coefficient,
                 "teacher_probability": _teacher_probability(values, update),
                 "teacher_provenance_frequency": counters["teacher_decisions"]
                 / max(counters["active_decisions"], 1),

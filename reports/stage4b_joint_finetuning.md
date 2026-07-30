@@ -23,3 +23,14 @@ The predeclared middle ratio `0.10` is frozen before validation; it is not
 selected as an interception improvement. The development result suggests a
 possible safety trade-off, but that inference requires validation and cannot
 override the failed upstream teacher and H3 mission gates.
+
+On the untouched validation partition, the frozen 0.10 variant reaches 0.9433
+interception versus 0.9683 for H0, perfect-defense 0.62 versus 0.72, and
+collision contact 0.856 versus 0.680 seconds. Boundary contact improves from
+1.124 to 0.864 seconds, but that isolated change does not offset the mission
+and collision regressions. Its no-target frequency is 0.3811, teacher
+agreement 0.5219, duplicate assignments 278.74, urgent-unassigned steps 57.62,
+and assignment compliance 0.6821.
+
+Gate decision: H4 fails. Seeds 1–4 and the Stage 4B sealed/OOD studies are not
+opened.

@@ -33,6 +33,25 @@ reaches 0.569 teacher agreement and 0.685 assignment compliance, but produces
 321.36 duplicate assignments per episode.
 
 Gate decision: numerical stability and anti-collapse controls pass for the
-verified seed, but the scientific performance gate does not. Additional
-training seeds are retained only to measure stability, not to select a
-positive result. The Stage 4B sealed and OOD partitions remain unopened.
+verified seed, but the scientific performance gate does not.
+
+Seeds 1 and 2 were then run only to measure required development stability:
+
+| Training seed | Paired H0 interception | H3 interception | H3 collision contact | No-target frequency | Valid action | Duplicate assignments | Compliance |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.9683 | 0.9550 | 0.836 | 0.3139 | 1.000 | 321.36 | 0.685 |
+| 1 | 0.9133 | 0.9017 | 0.544 | 0.2752 | 1.000 | 363.10 | 0.707 |
+| 2 | 0.9650 | 0.9683 | 0.700 | 0.3992 | 1.000 | 273.98 | 0.717 |
+
+All three optimization runs remain finite and anneal teacher provenance to
+zero, but two of three lose paired interception and seed 1 is weak in absolute
+mission performance. Mean H3 interception is 0.9417 versus paired H0 0.9489.
+The mean paired effect is -0.00722.
+
+The seed-0 no-coordination-shaping ablation reaches 0.9611 interception,
+0.780 seconds collision contact, and 0.880 seconds boundary contact on the
+development partition. It does not provide a validation-based reason to
+discard the frozen shaping configuration.
+
+Final H3 decision: fail the scientific performance gate. The Stage 4B sealed
+and OOD partitions remain unopened.

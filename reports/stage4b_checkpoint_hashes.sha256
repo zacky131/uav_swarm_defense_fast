@@ -9,3 +9,8 @@ b5e63c4410e04d9b3165175e89f16ea6a4be54ee263331651f8626c118c00da5  runs/stage4b_t
 03594eeb74a6d58c3d8a5dc5ec6a838b7a005765604edb5924206ac00bb0c128  runs/stage4b_target_ppo_seed2/checkpoints/best_mission.pt
 df8c0c49d2f664f37afd629e90d6a3dd64b4ca64ec8926fcf5811cb34438648c  runs/stage4b_joint_ratio010_seed0/checkpoints/best_mission.pt
 a86f7dd050920ae84a352e0c4b572cb22033d5d5e3885a18ba34f846312f0452  artifacts/stage4b_assignment_dataset/dataset.npz
+# Retained raw evaluation files are covered by the SHA-256 of their
+# lexicographically sorted `sha256sum` records:
+# df7e7f2b9208acf95284436010ace9355a2c9305f86157c64d70fe695524078e
+# Benchmark/statistics JSON records use the same construction:
+# 08ba71d19d735ca09f77955c63773226544e8b1bf69bb8d1abf244136f1a09c9

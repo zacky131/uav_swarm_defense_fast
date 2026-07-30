@@ -19,3 +19,12 @@ def test_stage4b_remaining_launcher_stops_at_failed_gate() -> None:
     )
     assert result.returncode != 0
     assert "scientific gate is closed" in result.stderr
+
+
+def test_frozen_stage4_ood_launcher_preflights_every_output() -> None:
+    script = Path("scripts/run_stage46_remaining.sh").read_text(encoding="utf-8")
+    preflight_end = script.index("pids=()")
+    launch = script.index("evaluate_variable_resources")
+    assert preflight_end < launch
+    assert '[[ -e "${output}" || -e "${receipt}" ]]' in script[:preflight_end]
+    assert "exit 1" in script[:preflight_end]

@@ -8,6 +8,12 @@ for seed in 1 2 3 4; do
     echo "Refusing to overwrite Stage 4.6 seed ${seed}"
     exit 1
   fi
+done
+
+pids=()
+for seed in 1 2 3 4; do
+  output="outputs/stage4/variable_resources_ood_seed${seed}"
+  receipt="reports/stage46_ood_access_seed${seed}.json"
   conda run -n zacks python -m \
     uav_swarm_defense.cli.evaluate_variable_resources \
     --checkpoint "runs/stage4_da_penalty_low_final_seed${seed}/checkpoints/best_mission.pt" \
@@ -17,5 +23,14 @@ for seed in 1 2 3 4; do
     --architecture-freeze reports/stage4_architecture_freeze.json \
     --output "${output}" \
     --receipt "${receipt}" \
-    --device auto
+    --device auto &
+  pids+=("$!")
 done
+
+status=0
+for pid in "${pids[@]}"; do
+  if ! wait "${pid}"; then
+    status=1
+  fi
+done
+exit "${status}"

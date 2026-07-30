@@ -6,6 +6,8 @@ gae_lambda: 0.95
 normalize_advantages: true
 teacher_probability_start: 0.50
 teacher_probability_end: 0.0
+entropy_coefficient_start: 0.01
+entropy_coefficient_end: 0.01
 no_target_curriculum_updates: 2
 minimum_dwell_steps: 10
 target_blend: 0.02

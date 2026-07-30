@@ -74,8 +74,14 @@ class HierarchicalTargetPPO:
         self,
         buffer: TargetOptionRolloutBuffer,
         update_index: int,
+        entropy_coefficient: float | None = None,
     ) -> dict[str, float]:
         """Run masked categorical PPO over policy-provenance samples."""
+        entropy_weight = (
+            self.config.entropy_coefficient if entropy_coefficient is None else entropy_coefficient
+        )
+        if entropy_weight < 0.0:
+            raise ValueError("entropy coefficient cannot be negative")
         totals = {
             "policy_loss": 0.0,
             "value_loss": 0.0,
@@ -110,7 +116,7 @@ class HierarchicalTargetPPO:
                     self.config.clip_coefficient,
                 )
                 entropy = masked_mean(entropy_values, masks)
-                actor_objective = actor_loss - self.config.entropy_coefficient * entropy
+                actor_objective = actor_loss - entropy_weight * entropy
                 if not torch.isfinite(actor_objective):
                     raise FloatingPointError("non-finite target PPO actor loss")
                 self.actor_optimizer.zero_grad(set_to_none=True)
