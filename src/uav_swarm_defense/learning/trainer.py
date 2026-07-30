@@ -539,6 +539,7 @@ class Trainer:
                         self.environment_config,
                         self.validation_seeds,
                         self.device,
+                        oracle_reachability_features=(self.config.oracle_reachability_features),
                     )
                     mission_score = validation_mission_score(evaluation, self.config)
                     evaluation["mission_score"] = mission_score

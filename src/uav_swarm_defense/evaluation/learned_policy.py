@@ -10,6 +10,9 @@ import torch
 from uav_swarm_defense.algorithms.ippo import IPPO
 from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
+from uav_swarm_defense.graph_learning.oracle_features import (
+    inject_oracle_reachability_features,
+)
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 
 
@@ -19,6 +22,8 @@ def evaluate_algorithm(
     config: EnvironmentConfig,
     seeds: list[int],
     device: torch.device,
+    *,
+    oracle_reachability_features: bool = False,
 ) -> dict[str, float]:
     """Evaluate deterministic actor actions on identical explicit seeds."""
     env = UAVSwarmDefenseParallelEnv(config)
@@ -30,6 +35,8 @@ def evaluate_algorithm(
         episode_return = 0.0
         while env.agents:
             flat = adapter.flatten_agents(observations, env.possible_agents)
+            if oracle_reachability_features:
+                flat = inject_oracle_reachability_features(flat, env, adapter)
             actions = algorithm.actor.deterministic(torch.from_numpy(flat).to(device)).cpu().numpy()
             actions[~env.active_defender_mask()] = 0.0
             observations, rewards, _, _, _ = env.step(

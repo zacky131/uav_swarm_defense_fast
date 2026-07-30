@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
 import torch
 
 from uav_swarm_defense.config.loader import load_config
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
+from uav_swarm_defense.evaluation.learned_policy import evaluate_algorithm
 from uav_swarm_defense.graph_learning.local_entities import (
     structured_actor_batch_from_flat,
 )
@@ -123,6 +126,33 @@ def test_oracle_injection_preserves_masks_and_hidden_slots() -> None:
         torch.from_numpy(injected[:, mask_offset:]),
     )
     env.close()
+
+
+def test_oracle_evaluation_injects_truth_on_every_actor_step() -> None:
+    config = load_config("configs/stage2/easy_motion.yaml")
+    env = UAVSwarmDefenseParallelEnv(config)
+    adapter = ObservationAdapter(env.observation_space(env.possible_agents[0]))
+    learning = TrainingConfig(
+        algorithm="ippo",
+        num_envs=1,
+        rollout_steps=1,
+        num_minibatches=1,
+        hidden_sizes=[8],
+    )
+    from uav_swarm_defense.algorithms.ippo import IPPO
+
+    algorithm = IPPO(adapter.flat_dim, 2, learning, torch.device("cpu"))
+    env.close()
+    target = "uav_swarm_defense.evaluation.learned_policy.inject_oracle_reachability_features"
+    with patch(target, wraps=inject_oracle_reachability_features) as injection:
+        evaluate_algorithm(
+            algorithm,
+            config,
+            [9],
+            torch.device("cpu"),
+            oracle_reachability_features=True,
+        )
+    assert injection.call_count > 0
 
 
 def test_stage42_actor_keeps_distance_topk_pruning() -> None:

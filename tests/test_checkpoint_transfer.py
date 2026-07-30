@@ -140,9 +140,22 @@ def test_transfer_manifest_hash_lr_restart_and_selection_checkpoints(
     evaluated_seeds: list[int] = []
     original_evaluate = trainer_module.evaluate_algorithm
 
-    def record_evaluation(algorithm, environment_config, seeds, device):
+    def record_evaluation(
+        algorithm,
+        environment_config,
+        seeds,
+        device,
+        *,
+        oracle_reachability_features=False,
+    ):
         evaluated_seeds.extend(seeds)
-        return original_evaluate(algorithm, environment_config, seeds, device)
+        return original_evaluate(
+            algorithm,
+            environment_config,
+            seeds,
+            device,
+            oracle_reachability_features=oracle_reachability_features,
+        )
 
     monkeypatch.setattr(trainer_module, "evaluate_algorithm", record_evaluation)
     result = Trainer(
