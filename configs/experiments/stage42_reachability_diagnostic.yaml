@@ -1,0 +1,15 @@
+environment: configs/stage2/fixed_team_multi_wave.yaml
+seed_file: configs/evaluation/stage4_development_seeds.json
+episodes: 30
+deployment_mode: false
+variants:
+  - distance
+  - observed
+  - oracle
+  - t_pen
+  - t_int
+  - rho
+  - t_pen_t_int
+  - confidence_age
+  - reliability_gated
+output: outputs/stage4/reachability_diagnostic

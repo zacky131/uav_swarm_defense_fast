@@ -4,6 +4,44 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Literal
+
+Stage4PartitionRole = Literal[
+    "development",
+    "validation",
+    "confirmation_test",
+    "safety_test",
+    "ood_test",
+]
+
+_STAGE4_PARTITIONS: dict[str, Stage4PartitionRole] = {
+    "stage4_development_seeds.json": "development",
+    "stage4_validation_seeds.json": "validation",
+    "stage4_confirmation_test_seeds.json": "confirmation_test",
+    "stage4_safety_test_seeds.json": "safety_test",
+    "stage4_ood_test_seeds.json": "ood_test",
+}
+
+
+def stage4_partition_role(path: str | Path) -> Stage4PartitionRole | None:
+    """Return the sealed Stage 4 role encoded by an exact seed filename."""
+    return _STAGE4_PARTITIONS.get(Path(path).name)
+
+
+def require_checkpoint_selection_partition(path: str | Path) -> None:
+    """Prevent test partitions from entering training/checkpoint selection."""
+    role = stage4_partition_role(path)
+    if role is not None and role != "validation":
+        raise ValueError(
+            f"checkpoint selection requires the Stage 4 validation partition, got {role}"
+        )
+
+
+def reject_stage4_test_partition(path: str | Path, consumer: str) -> None:
+    """Block accidental trainer access to every sealed Stage 4 test partition."""
+    role = stage4_partition_role(path)
+    if role in {"confirmation_test", "safety_test", "ood_test"}:
+        raise ValueError(f"{consumer} cannot access sealed Stage 4 {role} seeds")
 
 
 def load_seed_file(path: str | Path, minimum_count: int = 1) -> list[int]:

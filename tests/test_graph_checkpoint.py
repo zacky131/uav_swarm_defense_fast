@@ -193,6 +193,26 @@ def test_stage3_prerelease_checkpoint_is_accepted_by_release(
     env.close()
 
 
+def test_frozen_stage3_checkpoint_is_accepted_by_stage4(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = _checkpoint(tmp_path)
+    checkpoint = torch.load(path, weights_only=False)
+    checkpoint["package_version"] = "0.3.0"
+    monkeypatch.setattr(compatibility_module, "__version__", "0.4.0")
+    environment = load_config("configs/stage2/fixed_team_multi_wave.yaml")
+    env = UAVSwarmDefenseParallelEnv(environment)
+    adapter = ObservationAdapter(env.observation_space(env.possible_agents[0]))
+    validate_checkpoint_environment(
+        checkpoint,
+        environment,
+        adapter,
+        env.action_space(env.possible_agents[0]),
+    )
+    env.close()
+
+
 def test_global_graph_critic_can_use_full_state_but_actor_interface_cannot() -> None:
     environment = load_config("configs/stage2/fixed_team_multi_wave.yaml")
     env = UAVSwarmDefenseParallelEnv(environment)

@@ -35,7 +35,12 @@ from uav_swarm_defense.learning.device import select_device
 from uav_swarm_defense.learning.logging import RunLogger
 from uav_swarm_defense.learning.scheduling import TrainingSchedule
 from uav_swarm_defense.learning.seeding import seed_everything
-from uav_swarm_defense.learning.seeds import load_seed_file, validate_seed_partitions
+from uav_swarm_defense.learning.seeds import (
+    load_seed_file,
+    reject_stage4_test_partition,
+    require_checkpoint_selection_partition,
+    validate_seed_partitions,
+)
 from uav_swarm_defense.learning.transfer import (
     TransferMode,
     initialize_algorithm,
@@ -155,14 +160,22 @@ class Trainer:
         self._prepare_run_directory(resume, overwrite)
         if learning_config.validation_seed_file is None:
             raise ValueError("validation_seed_file is required for training")
-        if learning_config.final_test_seed_file is None:
-            raise ValueError("final_test_seed_file is required for training")
+        require_checkpoint_selection_partition(learning_config.validation_seed_file)
         self.validation_seeds = load_seed_file(
             learning_config.validation_seed_file,
             learning_config.evaluation_episodes,
         )[: learning_config.evaluation_episodes]
-        final_test_seeds = load_seed_file(learning_config.final_test_seed_file)
-        validate_seed_partitions(self.validation_seeds, final_test_seeds)
+        # Legacy Stage 2/3 configurations declared an exposed final-test path so
+        # the trainer could check disjointness. Stage 4 deliberately removes
+        # that read: its sealed test files are accepted only by explicit
+        # post-freeze evaluation CLIs.
+        if learning_config.final_test_seed_file is not None:
+            reject_stage4_test_partition(
+                learning_config.final_test_seed_file,
+                "trainer",
+            )
+            final_test_seeds = load_seed_file(learning_config.final_test_seed_file)
+            validate_seed_partitions(self.validation_seeds, final_test_seeds)
         self.device = select_device(learning_config.device)
         seed_everything(
             learning_config.seed,
