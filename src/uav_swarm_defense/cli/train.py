@@ -76,6 +76,10 @@ def main() -> int:
     """Load configs, apply explicit CLI overrides, and train."""
     args = build_parser().parse_args()
     learning = load_training_config(args.learning_config)
+    if learning.oracle_reachability_features:
+        raise ValueError(
+            "oracle reachability is diagnostic-only; use train_oracle_reachability_diagnostic"
+        )
     for field, value in (
         ("seed", args.seed),
         ("total_environment_steps", args.total_steps),

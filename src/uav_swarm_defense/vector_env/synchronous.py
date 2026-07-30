@@ -11,6 +11,9 @@ from numpy.typing import NDArray
 
 from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
+from uav_swarm_defense.graph_learning.oracle_features import (
+    inject_oracle_reachability_features,
+)
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 from uav_swarm_defense.vector_env.batch_adapter import action_array_to_dict
 
@@ -49,16 +52,28 @@ class SynchronousVectorEnv:
         config: EnvironmentConfig | str | Path,
         num_envs: int,
         auto_reset: bool = True,
+        oracle_reachability_features: bool = False,
     ) -> None:
         if num_envs <= 0:
             raise ValueError("num_envs must be positive")
         self.envs = [UAVSwarmDefenseParallelEnv(config) for _ in range(num_envs)]
         self.num_envs = num_envs
         self.auto_reset = auto_reset
+        self.oracle_reachability_features = oracle_reachability_features
         self.agents = self.envs[0].possible_agents
         self.num_agents = len(self.agents)
         self.adapter = ObservationAdapter(self.envs[0].observation_space(self.agents[0]))
         self._next_seeds = [0] * num_envs
+
+    def _flatten(
+        self,
+        env: UAVSwarmDefenseParallelEnv,
+        observations: dict[str, dict[str, Any]],
+    ) -> NDArray[np.float32]:
+        flat = self.adapter.flatten_agents(observations, self.agents)
+        if self.oracle_reachability_features:
+            flat = inject_oracle_reachability_features(flat, env, self.adapter)
+        return flat
 
     def _active(self, env: UAVSwarmDefenseParallelEnv) -> NDArray[np.float32]:
         return env.active_defender_mask().astype(np.float32)
@@ -77,7 +92,12 @@ class SynchronousVectorEnv:
             infos.append(info)
             self._next_seeds[index] = int(seed) + 1_000_003
         return BatchedReset(
-            self.adapter.flatten_environments(observations, self.agents),
+            np.stack(
+                [
+                    self._flatten(env, observation)
+                    for env, observation in zip(self.envs, observations, strict=True)
+                ]
+            ),
             np.stack([env.state() for env in self.envs]).astype(np.float32),
             np.stack([self._active(env) for env in self.envs]),
             infos,
@@ -103,7 +123,7 @@ class SynchronousVectorEnv:
             obs, reward, term, trunc, info = env.step(
                 action_array_to_dict(array[index], self.agents)
             )
-            final_observations[index] = self.adapter.flatten_agents(obs, self.agents)
+            final_observations[index] = self._flatten(env, obs)
             final_states.append(env.state())
             rewards[index] = [reward[agent] for agent in self.agents]
             terminated[index] = [term[agent] for agent in self.agents]
@@ -117,7 +137,12 @@ class SynchronousVectorEnv:
             next_observations.append(obs)
             infos.append(info)
         return BatchedStep(
-            self.adapter.flatten_environments(next_observations, self.agents),
+            np.stack(
+                [
+                    self._flatten(env, observation)
+                    for env, observation in zip(self.envs, next_observations, strict=True)
+                ]
+            ),
             np.stack([env.state() for env in self.envs]).astype(np.float32),
             rewards,
             terminated,

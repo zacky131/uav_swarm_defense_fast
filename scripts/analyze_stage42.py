@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Render the observed/oracle reachability diagnostic report."""
+"""Render the complete observed-versus-oracle reachability diagnostic report."""
 
 from __future__ import annotations
 
@@ -12,34 +12,48 @@ from run_stage42_training import VARIANTS
 def main() -> int:
     comparison_path = Path("outputs/stage4/stage42_validation/comparison_summary.json")
     diagnostic_path = Path("outputs/stage4/reachability_diagnostic/diagnostic_manifest.json")
-    if not comparison_path.is_file() or not diagnostic_path.is_file():
+    screen_path = Path("outputs/stage4/stage42_bridge_validation/comparison_summary.json")
+    freeze_path = Path("reports/stage42_retention_freeze.json")
+    if not all(
+        path.is_file() for path in (comparison_path, diagnostic_path, screen_path, freeze_path)
+    ):
         raise FileNotFoundError("Stage 4.2 validation and feature diagnostics are required")
     comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
+    screen = json.loads(screen_path.read_text(encoding="utf-8"))
+    freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
     diagnostic = json.loads(diagnostic_path.read_text(encoding="utf-8"))
     by_policy = {row["policy"]: row for row in comparison}
-    names = {
-        "distance": "stage3_relation_distance_final_seed0__best_mission",
-        **{variant: f"stage4_reach_{variant}_final_seed0__best_mission" for variant in VARIANTS},
+    screen_by_policy = {row["policy"]: row for row in screen}
+    screen_names = {
+        "distance": "stage3_p1_relation_distance_phaseb_seed0__best_mission",
+        **{variant: f"stage4_reach_{variant}_bridge_seed0__best_mission" for variant in VARIANTS},
     }
-    results = {name: by_policy[policy] for name, policy in names.items()}
-    ranked = sorted(
-        VARIANTS,
-        key=lambda variant: results[variant]["mean_interception_rate"],
-        reverse=True,
-    )
-    retained = ranked[:2]
+    screen_results = {name: screen_by_policy[policy] for name, policy in screen_names.items()}
+    retained = list(freeze["retained_observed_variants"])
+    final_seed_results = {
+        "distance": [
+            by_policy[f"stage3_relation_distance_final_seed{seed}__best_mission"]
+            for seed in range(3)
+        ],
+        **{
+            variant: [
+                by_policy[f"stage4_reach_{variant}_final_seed{seed}__best_mission"]
+                for seed in range(3)
+            ]
+            for variant in retained
+        },
+        "oracle": [by_policy["stage4_reach_oracle_final_seed0__best_mission"]],
+    }
     output = {
         "selection_partition": "stage4_validation_seeds",
-        "seed0_results": results,
+        "bridge_seed0_screen": screen_results,
         "retained_observed_variants": retained,
+        "fixed_team_final_seed_results": final_seed_results,
         "oracle_diagnostic": next(
             item for item in diagnostic["manifests"] if item["variant"] == "oracle"
         ),
-        "oracle_policy_performance_available": False,
-        "decision_status": (
-            "observed ablations complete; oracle policy experiment remains "
-            "diagnostic-only and incomplete"
-        ),
+        "oracle_policy_performance_available": True,
+        "decision_status": "observed-versus-oracle policy diagnostic complete",
     }
     Path("outputs/stage4/stage42_statistics.json").write_text(
         json.dumps(output, indent=2, allow_nan=False) + "\n",
@@ -57,7 +71,7 @@ def main() -> int:
         "|---|---:|---:|---:|",
     ]
     for variant in ("distance", *VARIANTS):
-        result = results[variant]
+        result = screen_results[variant]
         lines.append(
             f"| {variant} | {result['mean_interception_rate']:.3f} | "
             f"{result['mean_collision_contact_time_seconds']:.3f} | "
@@ -71,13 +85,13 @@ def main() -> int:
             "",
             "## Oracle boundary and conclusion",
             "",
-            "The oracle computation path is verified and its manifest records "
+            "The oracle computation and policy paths are verified. Their manifests record "
             "`oracle_features: true`, `deployment_allowed: false`, and "
-            "`ground_truth_simulator_state`. A policy-performance oracle experiment "
-            "is not reported because the deployed actor interface intentionally cannot "
-            "receive simulator truth. Therefore Stage 4 cannot conclude whether oracle "
-            "reachability would rescue the prior, and no reachability-superiority claim "
-            "is made.",
+            "`ground_truth_simulator_state`. The oracle actor receives truth-derived "
+            "T_pen, T_int, and rho only for attacker slots already visible in its local "
+            "observation; it remains a non-deployable diagnostic. Fixed-team validation "
+            "results for the oracle and retained observed variants are archived in "
+            "`outputs/stage4/stage42_statistics.json`.",
             "",
             "Negative or unstable observed results are retained rather than hidden.",
         ]

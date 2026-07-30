@@ -141,6 +141,7 @@ class Trainer:
         overwrite: bool = False,
         initialize_from: str | Path | None = None,
         transfer_mode: TransferMode = "none",
+        allow_oracle_diagnostic: bool = False,
     ) -> None:
         validate_learning_environment(environment_config)
         if Path(run_name).name != run_name or run_name in {"", ".", ".."}:
@@ -153,6 +154,10 @@ class Trainer:
             raise ValueError("--transfer-mode requires --initialize-from")
         if initialize_from is not None and transfer_mode == "none":
             raise ValueError("--initialize-from requires an explicit transfer mode")
+        if learning_config.oracle_reachability_features and not allow_oracle_diagnostic:
+            raise ValueError(
+                "oracle reachability is blocked from the deployment training entry point"
+            )
         self.config = learning_config
         self.environment_config = environment_config
         self.run_name = run_name
@@ -183,7 +188,10 @@ class Trainer:
             learning_config.cuda_benchmark,
         )
         self.vector = SynchronousVectorEnv(
-            environment_config, learning_config.num_envs, auto_reset=True
+            environment_config,
+            learning_config.num_envs,
+            auto_reset=True,
+            oracle_reachability_features=learning_config.oracle_reachability_features,
         )
         initial = self.vector.reset(
             [learning_config.seed + index * 1009 for index in range(learning_config.num_envs)]
@@ -336,6 +344,12 @@ class Trainer:
                 ),
                 "transfer": self.transfer_metadata,
                 "git_commit": self._git_commit(),
+                "deployment_allowed": not self.config.oracle_reachability_features,
+                "diagnostic_information_source": (
+                    "ground_truth_simulator_state"
+                    if self.config.oracle_reachability_features
+                    else "decentralized_local_track"
+                ),
             }
         )
 

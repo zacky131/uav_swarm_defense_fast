@@ -82,6 +82,7 @@ class NetworkConfig(LearningModel):
     actor_head_hidden_sizes: list[int] = Field(default_factory=lambda: [128], min_length=1)
     reachability_variant: Literal[
         "observed",
+        "oracle",
         "t_pen",
         "t_int",
         "rho",
@@ -202,9 +203,9 @@ class TrainingConfig(
             raise ValueError("minimum_learning_rate cannot exceed either initial learning rate")
         if self.graph_embedding_dim % self.graph_attention_heads:
             raise ValueError("graph_embedding_dim must be divisible by graph_attention_heads")
-        if self.oracle_reachability_features:
+        if self.oracle_reachability_features != (self.reachability_variant == "oracle"):
             raise ValueError(
-                "oracle reachability features are diagnostic-only and blocked from PPO deployment"
+                "oracle_reachability_features must be true exactly for the oracle variant"
             )
         return self
 

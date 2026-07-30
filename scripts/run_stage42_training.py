@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Guarded observed-reachability ablation training; oracle is intentionally absent."""
+"""Guarded Stage 4.2 observed and non-deployable oracle diagnostic training."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from pathlib import Path
 
 VARIANTS = (
     "observed",
+    "oracle",
     "t_pen",
     "t_int",
     "rho",
@@ -32,7 +33,21 @@ def main() -> int:
     jobs: list[tuple[str, list[str]]] = []
     for variant in args.variants:
         for seed in args.seeds:
+            if args.phase == "final" and variant != "oracle":
+                marker = Path("reports/stage42_retention_freeze.json")
+                if not marker.is_file():
+                    raise FileNotFoundError(
+                        "freeze the validation-selected reachability variants before final runs"
+                    )
+                import json
+
+                retained = json.loads(marker.read_text(encoding="utf-8"))[
+                    "retained_observed_variants"
+                ]
+                if variant not in retained:
+                    raise ValueError(f"{variant} was not retained on validation")
             run_name = f"stage4_reach_{variant}_{args.phase}_seed{seed}"
+            oracle = variant == "oracle"
             command = [
                 "conda",
                 "run",
@@ -40,9 +55,17 @@ def main() -> int:
                 "zacks",
                 "python",
                 "-m",
-                "uav_swarm_defense.cli.train",
+                (
+                    "uav_swarm_defense.cli.train_oracle_reachability_diagnostic"
+                    if oracle
+                    else "uav_swarm_defense.cli.train"
+                ),
                 "--learning-config",
-                "configs/learning/stage4_reachability_m2.yaml",
+                (
+                    "configs/learning/stage4_oracle_reachability_m2.yaml"
+                    if oracle
+                    else "configs/learning/stage4_reachability_m2.yaml"
+                ),
                 "--env-config",
                 (
                     "configs/stage2/fixed_layout_mixed_curriculum.yaml"
@@ -55,9 +78,9 @@ def main() -> int:
                 str(seed),
                 "--total-steps",
                 "200000" if args.phase == "bridge" else "500000",
-                "--reachability-variant",
-                variant,
             ]
+            if not oracle:
+                command.extend(["--reachability-variant", variant])
             if args.phase == "final":
                 parent = Path(
                     f"runs/stage4_reach_{variant}_bridge_seed{seed}/checkpoints/best_mission.pt"

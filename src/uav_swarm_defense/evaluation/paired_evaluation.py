@@ -36,6 +36,8 @@ def compare_policies(
     checkpoints: list[str],
     output: str | Path,
     device: torch.device,
+    *,
+    allow_oracle_diagnostic: bool = False,
 ) -> list[dict[str, Any]]:
     """Evaluate every policy on the exact same scenario seeds."""
     target = Path(output)
@@ -64,7 +66,12 @@ def compare_policies(
     for checkpoint, identifier in zip(checkpoints, checkpoint_identifiers, strict=True):
         checkpoint_target = target / identifier
         checkpoint_rows, _summary = evaluate_checkpoint(
-            checkpoint, config, seeds, checkpoint_target, device
+            checkpoint,
+            config,
+            seeds,
+            checkpoint_target,
+            device,
+            allow_oracle_diagnostic=allow_oracle_diagnostic,
         )
         label = identifier
         rows.extend(

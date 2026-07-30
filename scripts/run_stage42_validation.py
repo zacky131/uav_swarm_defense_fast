@@ -1,25 +1,33 @@
 #!/usr/bin/env python
-"""Compare all seed-0 observed reachability ablations on validation only."""
+"""Compare frozen Stage 4.2 finalists and the oracle diagnostic on validation."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
-
-from run_stage42_training import VARIANTS
 
 
 def main() -> int:
     output = Path("outputs/stage4/stage42_validation")
     if output.exists():
         raise FileExistsError(f"refusing to overwrite reachability validation: {output}")
+    marker = Path("reports/stage42_retention_freeze.json")
+    if not marker.is_file():
+        raise FileNotFoundError("Stage 4.2 retention must be frozen before final validation")
+    retained = json.loads(marker.read_text(encoding="utf-8"))["retained_observed_variants"]
     checkpoints = [
-        "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
         *[
-            f"runs/stage4_reach_{variant}_final_seed0/checkpoints/best_mission.pt"
-            for variant in VARIANTS
+            f"runs/stage3_relation_distance_final_seed{seed}/checkpoints/best_mission.pt"
+            for seed in range(3)
         ],
+        *[
+            f"runs/stage4_reach_{variant}_final_seed{seed}/checkpoints/best_mission.pt"
+            for variant in retained
+            for seed in range(3)
+        ],
+        "runs/stage4_reach_oracle_final_seed0/checkpoints/best_mission.pt",
     ]
     missing = [path for path in checkpoints if not Path(path).is_file()]
     if missing:
@@ -38,6 +46,7 @@ def main() -> int:
         output.as_posix(),
         "--device",
         "cuda",
+        "--allow-oracle-diagnostic",
     ]
     return subprocess.run(command, check=False).returncode
 

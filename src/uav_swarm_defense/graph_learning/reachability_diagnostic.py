@@ -68,12 +68,10 @@ class ReliabilityGate(nn.Module):
 
 
 class ObservedReachabilityAblation(nn.Module):
-    """Produce fixed-width controlled edge features from local actor tracks only."""
+    """Produce fixed-width controlled edge features for the diagnostic variants."""
 
     def __init__(self, spec: GraphFeatureSpec, variant: ReachabilityVariant) -> None:
         super().__init__()
-        if variant == "oracle":
-            raise ValueError("oracle features require the separate diagnostic context")
         self.spec = spec
         self.variant = variant
         self.gate = ReliabilityGate() if variant == "reliability_gated" else None
@@ -81,10 +79,23 @@ class ObservedReachabilityAblation(nn.Module):
     def forward(self, batch: StructuredActorBatch) -> Tensor:
         """Return 12 edge channels while zeroing excluded analytical features."""
         full = observed_reachability_edge_features(batch, self.spec)
+        if self.variant == "oracle":
+            # A dedicated diagnostic vector wrapper replaces channels 7:10 with
+            # truth-derived T_pen, T_int, and rho. Masks and all geometric
+            # channels remain the decentralized local observation.
+            full = torch.cat(
+                (
+                    full[..., :7],
+                    batch.attacker_features[..., 7:10],
+                    full[..., 10:],
+                ),
+                dim=-1,
+            )
         # Analytical slots are T_pen=7, T_int=8, rho=9; metadata is 10:12.
         keep: dict[str, set[int]] = {
             "distance": set(),
             "observed": {7, 8, 9, 10, 11},
+            "oracle": {7, 8, 9},
             "t_pen": {7},
             "t_int": {8},
             "rho": {9},

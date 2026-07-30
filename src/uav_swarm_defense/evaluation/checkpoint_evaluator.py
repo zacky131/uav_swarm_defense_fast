@@ -15,6 +15,9 @@ from uav_swarm_defense.algorithms.ippo import IPPO
 from uav_swarm_defense.algorithms.mappo import MAPPO
 from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
+from uav_swarm_defense.graph_learning.oracle_features import (
+    inject_oracle_reachability_features,
+)
 from uav_swarm_defense.learning.checkpointing import load_checkpoint
 from uav_swarm_defense.learning.compatibility import validate_checkpoint_environment
 from uav_swarm_defense.learning.config import TrainingConfig
@@ -80,6 +83,8 @@ def evaluate_checkpoint(
     output: str | Path,
     device: torch.device,
     actor_top_k: int | None = None,
+    *,
+    allow_oracle_diagnostic: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """Evaluate a learned actor and save paired per-episode metrics."""
     algorithm, checkpoint = restore_algorithm(
@@ -88,6 +93,12 @@ def evaluate_checkpoint(
         environment_config,
         actor_only=True,
     )
+    oracle = bool(checkpoint["learning_config"].get("oracle_reachability_features", False))
+    if oracle and not allow_oracle_diagnostic:
+        raise ValueError(
+            "oracle checkpoint is blocked from ordinary evaluation; "
+            "explicit diagnostic authorization is required"
+        )
     if actor_top_k is not None:
         encoder = getattr(algorithm.actor, "encoder", None)
         if encoder is None or not hasattr(encoder, "top_k"):
@@ -109,6 +120,8 @@ def evaluate_checkpoint(
         inference_calls = 0
         while env.agents:
             flat = adapter.flatten_agents(observations, env.possible_agents)
+            if oracle:
+                flat = inject_oracle_reachability_features(flat, env, adapter)
             inference_start = time.perf_counter()
             actions = algorithm.actor.deterministic(torch.from_numpy(flat).to(device)).cpu().numpy()
             if device.type == "cuda":
@@ -192,6 +205,8 @@ def evaluate_checkpoint(
             np.mean([row["redundant_pursuit_time"] for row in rows])
         ),
         "actor_top_k_override": float(actor_top_k) if actor_top_k is not None else -1.0,
+        "oracle_features": oracle,
+        "deployment_allowed": not oracle,
     }
     target = Path(output)
     target.mkdir(parents=True, exist_ok=True)
