@@ -77,6 +77,7 @@ def conditioned_actions(
     device: torch.device,
     assignment_age: NDArray[np.float32] | None = None,
     time_since_change: NDArray[np.float32] | None = None,
+    target_blend: float = 1.0,
 ) -> tuple[NDArray[np.float32], AssignmentContext]:
     """Execute the learned conditioner with local observations only."""
     flat = torch.from_numpy(adapter.flatten_agents(observations, agents)).to(device)
@@ -102,7 +103,13 @@ def conditioned_actions(
         changes,
     )
     base = base_actor.deterministic(flat)
-    return policy(flat, context, base).cpu().numpy().astype(np.float32), context
+    conditioned = policy(flat, context, base)
+    blended = torch.where(
+        context.target_valid.unsqueeze(-1),
+        (1.0 - target_blend) * base + target_blend * conditioned,
+        base,
+    ).clamp(-1.0, 1.0)
+    return blended.cpu().numpy().astype(np.float32), context
 
 
 def target_policy_checkpoint(

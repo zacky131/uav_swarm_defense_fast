@@ -21,6 +21,10 @@ from uav_swarm_defense.hierarchy.target_low_level import (
     observed_guidance_actions,
     target_policy_checkpoint,
 )
+from uav_swarm_defense.hierarchy.teacher_assignment import (
+    HungarianTeacherConfig,
+    ObservableHungarianTeacher,
+)
 from uav_swarm_defense.learning.device import select_device
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 from uav_swarm_defense.learning.seeding import seed_everything
@@ -51,6 +55,7 @@ def main() -> int:
     parser.add_argument("--seed-file", required=True)
     parser.add_argument("--run-name", required=True)
     parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument("--teacher-config")
     parser.add_argument("--device", default="auto")
     args = parser.parse_args()
     reject_stage4_test_partition(args.seed_file, "target-conditioned trainer")
@@ -58,6 +63,10 @@ def main() -> int:
     if run.exists():
         raise FileExistsError(f"refusing to overwrite target-conditioned run: {run}")
     settings = yaml.safe_load(Path(args.learning_config).read_text(encoding="utf-8"))
+    teacher_controller = None
+    if args.teacher_config:
+        teacher_values = yaml.safe_load(Path(args.teacher_config).read_text(encoding="utf-8"))
+        teacher_controller = ObservableHungarianTeacher(HungarianTeacherConfig(**teacher_values))
     environment = load_config(args.env_config)
     seeds = load_seed_file(args.seed_file)
     device = select_device(args.device)
@@ -77,12 +86,23 @@ def main() -> int:
     maximum_samples = int(settings["maximum_samples"])
     for episode_index, episode_seed in enumerate(seeds):
         observations, _ = env.reset(seed=episode_seed)
+        previous = np.full(environment.defenders.max_count, -1, np.int32)
+        dwell = np.zeros(environment.defenders.max_count, np.int32)
         while env.agents and sum(value.shape[0] for value in observations_store) < maximum_samples:
-            target_array = _select_targets(env, episode_index)
+            target_array = (
+                _select_targets(env, episode_index)
+                if teacher_controller is None
+                else teacher_controller.select_targets(env, previous, dwell)
+            )
+            changed = target_array != previous
+            dwell = np.where(changed, 0, dwell + 1).astype(np.int32)
+            previous = target_array.copy()
             flat = torch.from_numpy(adapter.flatten_agents(observations, env.possible_agents))
             with torch.no_grad():
                 base_actions = base.actor.deterministic(flat.to(device)).cpu()
-            teacher = torch.from_numpy(observed_guidance_actions(env, observations, target_array))
+            teacher_actions = torch.from_numpy(
+                observed_guidance_actions(env, observations, target_array)
+            )
             slots = torch.from_numpy(
                 np.where(
                     target_array >= 0,
@@ -101,9 +121,9 @@ def main() -> int:
                 observations_store.append(flat[valid])
                 targets_store.append(slots[valid])
                 base_store.append(base_actions[valid])
-                teacher_store.append(teacher[valid])
+                teacher_store.append(teacher_actions[valid])
             actions = {
-                agent: teacher[index].numpy().astype(np.float32)
+                agent: teacher_actions[index].numpy().astype(np.float32)
                 for index, agent in enumerate(env.possible_agents)
             }
             observations, _, _, _, _ = env.step(actions)

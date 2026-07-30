@@ -1,0 +1,4 @@
+maximum_samples: 12000
+epochs: 80
+batch_size: 512
+learning_rate: 0.001
