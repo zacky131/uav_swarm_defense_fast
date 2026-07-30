@@ -213,6 +213,24 @@ The complete evidence and limitations are in
 validated release because the learned hierarchy failed its retention gate and
 the full five-training-seed OOD matrix is incomplete.
 
+## Stage 4B target curriculum
+
+Stage 4B adds an actor-safe assignment context, target-conditioned motion,
+observable Hungarian teacher, reproducible demonstration dataset,
+capacity-compatible target pointer, balanced behavior cloning, target-only
+option PPO, teacher provenance, no-target curriculum, minimum dwell, and
+retention-controlled joint fine-tuning. Roles and learned deployment remain
+out of scope.
+
+The curriculum fixes the original trivial no-target collapse: three BC seeds
+reach 0.863–0.867 held-out teacher agreement, and three PPO seeds retain
+nontrivial target distributions with no invalid selections. It does not,
+however, recover mission performance consistently. The teacher, H2, H3, and
+H4 gates all fail against their paired H0 baselines. Consequently the Stage 4B
+sealed/OOD partitions remain unopened, the guarded continuation launcher
+refuses to run, and no validated tag is created. See
+`reports/stage4b_implementation_and_results.md`.
+
 ## Configuration and reproducibility
 
 `configs/default.yaml` contains every physical and experimental default.

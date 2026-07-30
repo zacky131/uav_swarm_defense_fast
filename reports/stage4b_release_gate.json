@@ -1,0 +1,14 @@
+{
+  "proceed_to_sealed": false,
+  "proceed_to_stage4b_ood": false,
+  "create_release_tag": false,
+  "reasons": [
+    "teacher-conditioned mean validation interception 0.937 was below H0 0.949",
+    "H3 validation interception was 0.955, 0.902, and 0.968 versus paired H0 0.968, 0.913, and 0.965",
+    "frozen H4 seed-0 validation interception 0.943 was below paired H0 0.968",
+    "five target-hierarchy training seeds were not completed"
+  ],
+  "stage4b_sealed_test_opened": false,
+  "stage4b_ood_opened": false,
+  "tag_decision": "no-tag"
+}
