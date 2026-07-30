@@ -73,6 +73,154 @@ class TargetActor(nn.Module):
         return torch.cat((attacker_logits, no_target), dim=-1)
 
 
+class TargetOnlyActor(nn.Module):
+    """Capacity-compatible target pointer conditioned on assignment history."""
+
+    def __init__(
+        self,
+        max_defenders: int,
+        max_attackers: int,
+        embedding_dim: int = 64,
+        no_target_bias: float = -2.0,
+    ) -> None:
+        super().__init__()
+        self.max_defenders = max_defenders
+        self.max_attackers = max_attackers
+        self.embedding_dim = embedding_dim
+        self.no_target_bias = no_target_bias
+        self.ego_encoder = EntityEncoder(14, embedding_dim, "tanh", True)
+        self.attacker_encoder = EntityEncoder(14, embedding_dim, "tanh", True)
+        self.target_score = build_mlp(
+            2 * embedding_dim + 2,
+            [embedding_dim],
+            1,
+            "tanh",
+            0.01,
+            True,
+        )
+        self.no_target_score = build_mlp(
+            embedding_dim + 2,
+            [embedding_dim],
+            1,
+            "tanh",
+            0.01,
+            True,
+        )
+        output = self.no_target_score[-1]
+        if not isinstance(output, nn.Linear):
+            raise TypeError("no-target score must end in a linear layer")
+        nn.init.constant_(output.bias, no_target_bias)
+
+    def forward(
+        self,
+        observations: Tensor,
+        target_masks: Tensor,
+        previous_targets: Tensor,
+        assignment_age: Tensor,
+    ) -> Tensor:
+        """Score only actor-visible, externally valid target actions."""
+        batch = observations.shape[0]
+        expected = (batch, self.max_attackers + 1)
+        if tuple(target_masks.shape) != expected:
+            raise ValueError(f"target mask shape must be {expected}")
+        if tuple(previous_targets.shape) != (batch,):
+            raise ValueError("previous targets must have shape [batch]")
+        if tuple(assignment_age.shape) != (batch,):
+            raise ValueError("assignment age must have shape [batch]")
+        masks = target_masks.bool()
+        if not torch.all(masks.any(dim=-1)):
+            raise ValueError("every target mask needs at least one valid action")
+        structured = structured_actor_batch_from_flat(
+            observations,
+            self.max_defenders,
+            self.max_attackers,
+        )
+        visible = structured.attacker_mask.bool() & masks[:, :-1]
+        ego = self.ego_encoder(structured.ego_features)
+        attackers = self.attacker_encoder(structured.attacker_features, visible)
+        previous_indicator = (
+            torch.arange(self.max_attackers, device=observations.device)[None, :]
+            == previous_targets[:, None]
+        ).to(observations.dtype)
+        ages = assignment_age[:, None].expand(-1, self.max_attackers)
+        attacker_features = torch.cat(
+            (
+                ego[:, None, :].expand(-1, self.max_attackers, -1),
+                attackers,
+                previous_indicator[..., None],
+                ages[..., None],
+            ),
+            dim=-1,
+        )
+        attacker_logits = self.target_score(attacker_features).squeeze(-1)
+        attacker_logits = attacker_logits.masked_fill(~visible, -torch.inf)
+        previous_none = (previous_targets == self.max_attackers).to(observations.dtype)
+        no_target_features = torch.cat(
+            (ego, previous_none[:, None], assignment_age[:, None]),
+            dim=-1,
+        )
+        no_target = self.no_target_score(no_target_features).squeeze(-1)
+        no_target = no_target.masked_fill(~masks[:, -1], -torch.inf)
+        return torch.cat((attacker_logits, no_target[:, None]), dim=-1)
+
+    def distribution(
+        self,
+        observations: Tensor,
+        target_masks: Tensor,
+        previous_targets: Tensor,
+        assignment_age: Tensor,
+    ) -> Categorical:
+        """Construct the masked categorical target distribution."""
+        return Categorical(
+            logits=self(
+                observations,
+                target_masks,
+                previous_targets,
+                assignment_age,
+            )
+        )
+
+    def act(
+        self,
+        observations: Tensor,
+        target_masks: Tensor,
+        previous_targets: Tensor,
+        assignment_age: Tensor,
+        *,
+        deterministic: bool = False,
+    ) -> tuple[Tensor, Tensor, Tensor]:
+        """Select target actions and return log probabilities and entropy."""
+        distribution = self.distribution(
+            observations,
+            target_masks,
+            previous_targets,
+            assignment_age,
+        )
+        targets = distribution.logits.argmax(dim=-1) if deterministic else distribution.sample()
+        return (
+            targets,
+            distribution.log_prob(targets),
+            distribution.entropy(),
+        )
+
+    def evaluate(
+        self,
+        observations: Tensor,
+        target_masks: Tensor,
+        previous_targets: Tensor,
+        assignment_age: Tensor,
+        targets: Tensor,
+    ) -> tuple[Tensor, Tensor]:
+        """Evaluate stored categorical actions for imitation or PPO."""
+        distribution = self.distribution(
+            observations,
+            target_masks,
+            previous_targets,
+            assignment_age,
+        )
+        return distribution.log_prob(targets), distribution.entropy()
+
+
 class RoleActor(nn.Module):
     """Condition explicit role logits on ego state and selected local target."""
 
