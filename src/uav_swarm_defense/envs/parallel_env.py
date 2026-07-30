@@ -487,6 +487,54 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         """Return a defensive copy of the current active-defender mask."""
         return self._state.defenders.active_mask.copy()
 
+    def fail_defender(self, index: int) -> bool:
+        """Inject a deterministic defender failure for robustness evaluation."""
+        if not 0 <= index < self.config.defenders.max_count:
+            raise IndexError(f"defender index outside stable capacity: {index}")
+        defenders = self._state.defenders
+        if not defenders.alive_mask[index]:
+            return False
+        defenders.alive_mask[index] = False
+        defenders.active_mask[index] = False
+        defenders.assigned_target[index] = -1
+        defenders.role[index] = int(DefenderRole.RESERVE)
+        defenders.activation_timer[index] = 0
+        defenders.speeds[index] = 0.0
+        defenders.velocities[index] = 0.0
+        if self.agents:
+            self._refresh_perception()
+        return True
+
+    def activate_reserve_for_scenario(self, index: int) -> bool:
+        """Activate one living reserve as an exogenous evaluation event."""
+        if not 0 <= index < self.config.defenders.max_count:
+            raise IndexError(f"defender index outside stable capacity: {index}")
+        defenders = self._state.defenders
+        if not defenders.alive_mask[index] or defenders.active_mask[index]:
+            return False
+        defenders.active_mask[index] = True
+        defenders.role[index] = int(DefenderRole.INTERCEPTOR)
+        defenders.speeds[index] = self.config.defenders.initial_speed
+        defenders.velocities[index] = np.asarray(
+            [
+                defenders.speeds[index] * np.cos(defenders.headings[index]),
+                defenders.speeds[index] * np.sin(defenders.headings[index]),
+            ],
+            np.float32,
+        )
+        self._metrics.activation_events += 1
+        if self.agents:
+            self._refresh_perception()
+        return True
+
+    def observe(self) -> dict[str, Any]:
+        """Return current structured observations after an exogenous event."""
+        return self._observation_builder.build_all(
+            self._state,
+            self._last_sensing,
+            self._adjacency,
+        )
+
     def current_step(self) -> int:
         """Return the current episode transition count."""
         return self._state.current_step
