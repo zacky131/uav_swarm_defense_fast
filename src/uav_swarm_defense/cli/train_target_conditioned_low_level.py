@@ -10,12 +10,18 @@ import numpy as np
 import torch
 import yaml
 
+from uav_swarm_defense.allocation.hungarian_observable import (
+    ObservableHungarianAllocator,
+    ObservableHungarianConfig,
+)
+from uav_swarm_defense.allocation.observable_tracks import fuse_observable_tracks
 from uav_swarm_defense.config.loader import load_config
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
 from uav_swarm_defense.evaluation.checkpoint_evaluator import restore_algorithm
 from uav_swarm_defense.hierarchy.assignment_context import build_assignment_context
 from uav_swarm_defense.hierarchy.target_conditioning import (
     TargetConditionedMotionPolicy,
+    TargetRelationMotionPolicy,
 )
 from uav_swarm_defense.hierarchy.target_low_level import (
     observed_guidance_actions,
@@ -56,8 +62,16 @@ def main() -> int:
     parser.add_argument("--run-name", required=True)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--teacher-config")
+    parser.add_argument("--allocation-config")
+    parser.add_argument(
+        "--policy-type",
+        choices=("output_blend", "relation_indicator", "relation_latent"),
+        default="output_blend",
+    )
     parser.add_argument("--device", default="auto")
     args = parser.parse_args()
+    if args.teacher_config and args.allocation_config:
+        raise ValueError("choose either the legacy teacher or observable Stage 4C allocator")
     reject_stage4_test_partition(args.seed_file, "target-conditioned trainer")
     run = Path("runs") / args.run_name
     if run.exists():
@@ -67,6 +81,11 @@ def main() -> int:
     if args.teacher_config:
         teacher_values = yaml.safe_load(Path(args.teacher_config).read_text(encoding="utf-8"))
         teacher_controller = ObservableHungarianTeacher(HungarianTeacherConfig(**teacher_values))
+    allocation_values = (
+        None
+        if args.allocation_config is None
+        else yaml.safe_load(Path(args.allocation_config).read_text(encoding="utf-8"))
+    )
     environment = load_config(args.env_config)
     seeds = load_seed_file(args.seed_file)
     device = select_device(args.device)
@@ -86,14 +105,30 @@ def main() -> int:
     maximum_samples = int(settings["maximum_samples"])
     for episode_index, episode_seed in enumerate(seeds):
         observations, _ = env.reset(seed=episode_seed)
+        observable_allocator = (
+            None
+            if allocation_values is None
+            else ObservableHungarianAllocator(ObservableHungarianConfig(**allocation_values))
+        )
         previous = np.full(environment.defenders.max_count, -1, np.int32)
         dwell = np.zeros(environment.defenders.max_count, np.int32)
+        step = 0
         while env.agents and sum(value.shape[0] for value in observations_store) < maximum_samples:
-            target_array = (
-                _select_targets(env, episode_index)
-                if teacher_controller is None
-                else teacher_controller.select_targets(env, previous, dwell)
-            )
+            if observable_allocator is not None:
+                observable = fuse_observable_tracks(
+                    observations,
+                    env.possible_agents,
+                    environment,
+                    previous_assignment=previous,
+                    assignment_age=dwell.astype(np.float32),
+                )
+                target_array = (
+                    observable_allocator.select(observable, step).targets.numpy().astype(np.int32)
+                )
+            elif teacher_controller is not None:
+                target_array = teacher_controller.select_targets(env, previous, dwell)
+            else:
+                target_array = _select_targets(env, episode_index)
             changed = target_array != previous
             dwell = np.where(changed, 0, dwell + 1).astype(np.int32)
             previous = target_array.copy()
@@ -127,6 +162,7 @@ def main() -> int:
                 for index, agent in enumerate(env.possible_agents)
             }
             observations, _, _, _, _ = env.step(actions)
+            step += 1
         if sum(value.shape[0] for value in observations_store) >= maximum_samples:
             break
     env.close()
@@ -136,12 +172,30 @@ def main() -> int:
     slot_samples = torch.cat(targets_store)[:maximum_samples].to(device)
     base_samples = torch.cat(base_store)[:maximum_samples].to(device)
     teacher_samples = torch.cat(teacher_store)[:maximum_samples].to(device)
-    policy = TargetConditionedMotionPolicy().to(device)
+    if args.policy_type == "output_blend":
+        policy: TargetConditionedMotionPolicy | TargetRelationMotionPolicy = (
+            TargetConditionedMotionPolicy().to(device)
+        )
+    else:
+        policy = TargetRelationMotionPolicy(
+            environment.defenders.max_count,
+            environment.attackers.max_count,
+            int(settings.get("hidden_size", 64)),
+            use_target_latent=args.policy_type == "relation_latent",
+        ).to(device)
     optimizer = torch.optim.Adam(policy.parameters(), lr=float(settings["learning_rate"]))
     generator = torch.Generator().manual_seed(args.seed)
     final_loss = 0.0
+    final_behavior_loss = 0.0
+    final_alignment_loss = 0.0
     maximum_gradient_norm = 0.0
-    for _epoch in range(int(settings["epochs"])):
+    epochs = int(settings["epochs"])
+    maximum_alignment = float(settings.get("alignment_coefficient", 0.0))
+    for epoch in range(epochs):
+        alignment_coefficient = maximum_alignment * min(
+            1.0,
+            (epoch + 1) / max(int(settings.get("alignment_anneal_epochs", epochs)), 1),
+        )
         permutation = torch.randperm(flat_samples.shape[0], generator=generator)
         for indexes in permutation.split(int(settings["batch_size"])):
             batch_observations = flat_samples[indexes]
@@ -156,12 +210,24 @@ def main() -> int:
                 context,
                 base_samples[indexes],
             )
-            loss = (predicted - teacher_samples[indexes]).square().mean()
+            behavior_loss = (predicted - teacher_samples[indexes]).square().mean()
+            alignment_loss = (
+                policy.alignment_loss(
+                    batch_observations,
+                    context,
+                    base_samples[indexes],
+                )
+                if isinstance(policy, TargetRelationMotionPolicy)
+                else behavior_loss.new_zeros(())
+            )
+            loss = behavior_loss + alignment_coefficient * alignment_loss
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             gradient = torch.nn.utils.clip_grad_norm_(policy.parameters(), 1.0)
             optimizer.step()
             final_loss = float(loss.detach())
+            final_behavior_loss = float(behavior_loss.detach())
+            final_alignment_loss = float(alignment_loss.detach())
             maximum_gradient_norm = max(maximum_gradient_norm, float(gradient))
     with torch.no_grad():
         full_context = build_assignment_context(
@@ -178,6 +244,9 @@ def main() -> int:
     metrics = {
         "samples": float(flat_samples.shape[0]),
         "final_minibatch_loss": final_loss,
+        "final_behavior_loss": final_behavior_loss,
+        "final_alignment_loss": final_alignment_loss,
+        "maximum_alignment_coefficient": maximum_alignment,
         "full_dataset_mse": mse,
         "turn_direction_agreement": agreement,
         "maximum_gradient_norm": maximum_gradient_norm,

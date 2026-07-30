@@ -20,6 +20,9 @@ from uav_swarm_defense.allocation.projection import (
 )
 from uav_swarm_defense.config.loader import load_config
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
+from uav_swarm_defense.hierarchy.assignment_context import build_assignment_context
+from uav_swarm_defense.hierarchy.target_conditioning import TargetRelationMotionPolicy
+from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 
 
 def _observations():
@@ -144,4 +147,30 @@ def test_hungarian_minimum_dwell_and_hysteresis() -> None:
     first = allocator.select(state, 0)
     repeated = allocator.select(state, 10)
     assert torch.equal(first.targets, repeated.targets)
+    env.close()
+
+
+def test_target_conditioned_relation_integration() -> None:
+    env = UAVSwarmDefenseParallelEnv("configs/stage4b/target_compliance_multi.yaml")
+    observations, _ = env.reset(seed=9)
+    adapter = ObservationAdapter(env.observation_space("defender_0"))
+    flat = torch.from_numpy(adapter.flatten_agents(observations, env.possible_agents))
+    context = build_assignment_context(flat, torch.tensor([0]), 1, 6)
+    for use_target_latent in (False, True):
+        policy = TargetRelationMotionPolicy(
+            1,
+            6,
+            hidden_size=16,
+            use_target_latent=use_target_latent,
+        )
+        base = torch.zeros(1, 2)
+        action = policy(flat, context, base)
+        direction = policy.desired_direction(flat, context, base)
+        loss = policy.alignment_loss(flat, context, base)
+        assert action.shape == (1, 2)
+        assert direction.shape == (1, 2)
+        assert torch.isfinite(action).all()
+        assert torch.isfinite(direction).all()
+        assert torch.isfinite(loss)
+        assert float(loss.detach()) >= 0.0
     env.close()

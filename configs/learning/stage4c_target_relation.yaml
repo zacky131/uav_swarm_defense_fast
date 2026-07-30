@@ -1,0 +1,7 @@
+maximum_samples: 12000
+epochs: 80
+batch_size: 512
+learning_rate: 0.001
+hidden_size: 64
+alignment_coefficient: 0.1
+alignment_anneal_epochs: 40

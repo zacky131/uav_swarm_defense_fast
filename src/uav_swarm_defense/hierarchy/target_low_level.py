@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 import torch
@@ -18,6 +18,7 @@ from uav_swarm_defense.hierarchy.assignment_context import (
 )
 from uav_swarm_defense.hierarchy.target_conditioning import (
     TargetConditionedMotionPolicy,
+    TargetRelationMotionPolicy,
 )
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 
@@ -64,9 +65,20 @@ def observed_guidance_actions(
     return result
 
 
+class TargetMotionPolicy(Protocol):
+    """Execution interface shared by Stage 4B and Stage 4C conditioners."""
+
+    def __call__(
+        self,
+        observations: torch.Tensor,
+        context: AssignmentContext,
+        base_actions: torch.Tensor,
+    ) -> torch.Tensor: ...
+
+
 @torch.no_grad()
 def conditioned_actions(
-    policy: TargetConditionedMotionPolicy,
+    policy: TargetMotionPolicy,
     base_actor: Any,
     adapter: ObservationAdapter,
     observations: dict[str, dict[str, Any]],
@@ -113,7 +125,7 @@ def conditioned_actions(
 
 
 def target_policy_checkpoint(
-    policy: TargetConditionedMotionPolicy,
+    policy: TargetConditionedMotionPolicy | TargetRelationMotionPolicy,
     base_checkpoint: str | Path,
     environment: dict[str, Any],
     seed: int,
@@ -121,8 +133,16 @@ def target_policy_checkpoint(
 ) -> dict[str, Any]:
     """Return a self-describing target-conditioned motion checkpoint."""
     base_path = Path(base_checkpoint)
+    policy_type = "relation" if isinstance(policy, TargetRelationMotionPolicy) else "output_blend"
     return {
         "stage4b_schema_version": "1.0",
+        "stage4c_policy_type": policy_type,
+        "policy_configuration": {
+            "max_defenders": getattr(policy, "max_defenders", None),
+            "max_attackers": getattr(policy, "max_attackers", None),
+            "hidden_size": getattr(policy, "hidden_size", None),
+            "use_target_latent": getattr(policy, "use_target_latent", None),
+        },
         "component": "target_conditioned_low_level",
         "seed": seed,
         "base_checkpoint": base_path.as_posix(),
@@ -137,12 +157,22 @@ def target_policy_checkpoint(
 def restore_target_policy(
     path: str | Path,
     device: torch.device,
-) -> tuple[TargetConditionedMotionPolicy, dict[str, Any]]:
-    """Restore a Stage 4B target-conditioned motion policy."""
+) -> tuple[TargetConditionedMotionPolicy | TargetRelationMotionPolicy, dict[str, Any]]:
+    """Restore a backward-compatible Stage 4B or Stage 4C motion policy."""
     payload = torch.load(Path(path), map_location=device, weights_only=False)
     if payload.get("stage4b_schema_version") != "1.0":
         raise ValueError("unsupported target-conditioned checkpoint schema")
-    policy = TargetConditionedMotionPolicy().to(device)
+    policy: TargetConditionedMotionPolicy | TargetRelationMotionPolicy
+    if payload.get("stage4c_policy_type", "output_blend") == "relation":
+        configuration = payload["policy_configuration"]
+        policy = TargetRelationMotionPolicy(
+            int(configuration["max_defenders"]),
+            int(configuration["max_attackers"]),
+            int(configuration["hidden_size"]),
+            use_target_latent=bool(configuration["use_target_latent"]),
+        ).to(device)
+    else:
+        policy = TargetConditionedMotionPolicy().to(device)
     policy.load_state_dict(payload["policy_state_dict"])
     policy.eval()
     return policy, payload
