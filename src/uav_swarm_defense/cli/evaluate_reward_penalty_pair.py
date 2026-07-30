@@ -52,6 +52,9 @@ def main() -> int:
     )
     training_environment = checkpoint["environment_config"]
     configured_reward = training_environment["reward"]
+    declared_penalty = load_config(args.penalty_config)
+    if declared_penalty.reward.model_dump(mode="json") != configured_reward:
+        raise ValueError("declared penalty config does not match the checkpoint training reward")
     raw_rows: list[dict[str, Any]] = []
     intervention_rows: list[dict[str, Any]] = []
     for seed in seeds:
