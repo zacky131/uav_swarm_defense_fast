@@ -61,6 +61,17 @@ def test_reliability_gating_remains_finite() -> None:
     assert torch.isfinite(result).all()
 
 
+def test_reliability_gating_backward_has_no_inplace_version_error() -> None:
+    gate = ReliabilityGate()
+    confidence = torch.rand(2, 3)
+    age = torch.rand(2, 3)
+    message = torch.rand(2, 3, 1, requires_grad=True)
+    result = gate(confidence, age, message)
+    result.square().mean().backward()
+    assert message.grad is not None
+    assert torch.isfinite(message.grad).all()
+
+
 def test_oracle_feature_flag_is_blocked_from_training_manifest() -> None:
     with pytest.raises(ValueError, match="diagnostic-only"):
         TrainingConfig(oracle_reachability_features=True)

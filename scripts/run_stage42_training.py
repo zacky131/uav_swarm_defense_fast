@@ -4,7 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
+import time
+from io import BufferedWriter
 from pathlib import Path
 
 VARIANTS = (
@@ -23,8 +26,10 @@ def main() -> int:
     parser.add_argument("phase", choices=("bridge", "final"))
     parser.add_argument("--variants", nargs="+", choices=VARIANTS, default=VARIANTS)
     parser.add_argument("--seeds", nargs="+", type=int, default=(0,))
+    parser.add_argument("--max-parallel", type=int, default=5)
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args()
+    jobs: list[tuple[str, list[str]]] = []
     for variant in args.variants:
         for seed in args.seeds:
             run_name = f"stage4_reach_{variant}_{args.phase}_seed{seed}"
@@ -73,9 +78,45 @@ def main() -> int:
             if not args.execute:
                 print(" ".join(command))
                 continue
-            status = subprocess.run(command, check=False).returncode
+            jobs.append((run_name, command))
+    if not args.execute:
+        return 0
+    logs = Path("outputs/stage4/logs")
+    logs.mkdir(parents=True, exist_ok=True)
+    environment = os.environ.copy()
+    environment.update(
+        OMP_NUM_THREADS="1",
+        MKL_NUM_THREADS="1",
+        OPENBLAS_NUM_THREADS="1",
+    )
+    pending = jobs.copy()
+    active: list[tuple[str, subprocess.Popen[bytes], BufferedWriter]] = []
+    failures: list[str] = []
+    while pending or active:
+        while pending and len(active) < args.max_parallel:
+            name, command = pending.pop(0)
+            log = (logs / f"{name}.log").open("wb")
+            process = subprocess.Popen(
+                command,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                env=environment,
+            )
+            active.append((name, process, log))
+            print(f"started {name}", flush=True)
+        time.sleep(1)
+        for item in active.copy():
+            name, process, log = item
+            status = process.poll()
+            if status is None:
+                continue
+            log.close()
+            active.remove(item)
+            print(f"finished {name}: {status}", flush=True)
             if status:
-                return status
+                failures.append(name)
+    if failures:
+        raise RuntimeError(f"Stage 4.2 jobs failed: {failures}")
     return 0
 
 

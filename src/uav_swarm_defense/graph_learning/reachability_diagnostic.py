@@ -81,7 +81,6 @@ class ObservedReachabilityAblation(nn.Module):
     def forward(self, batch: StructuredActorBatch) -> Tensor:
         """Return 12 edge channels while zeroing excluded analytical features."""
         full = observed_reachability_edge_features(batch, self.spec)
-        result = full.clone()
         # Analytical slots are T_pen=7, T_int=8, rho=9; metadata is 10:12.
         keep: dict[str, set[int]] = {
             "distance": set(),
@@ -94,14 +93,19 @@ class ObservedReachabilityAblation(nn.Module):
             "reliability_gated": {9, 10, 11},
         }
         selected = keep[self.variant]
-        for index in range(7, 12):
-            if index not in selected:
-                result[..., index] = 0.0
+        channel_mask = full.new_tensor(
+            [1.0] * 7 + [float(index in selected) for index in range(7, 12)]
+        )
+        result = full * channel_mask
         if self.gate is not None:
-            result[..., 9:10] = self.gate(
-                result[..., 10],
-                result[..., 11],
-                result[..., 9:10],
+            gated_rho = self.gate(
+                full[..., 10],
+                full[..., 11],
+                full[..., 9:10],
+            )
+            result = torch.cat(
+                (result[..., :9], gated_rho, result[..., 10:]),
+                dim=-1,
             )
         mask = batch.attacker_mask.bool().unsqueeze(-1)
         return torch.where(mask, result, torch.zeros_like(result))
