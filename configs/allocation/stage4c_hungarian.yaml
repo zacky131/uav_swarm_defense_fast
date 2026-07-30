@@ -1,0 +1,15 @@
+distance_weight: 1.0
+relative_velocity_weight: 0.10
+urgency_weight: 0.80
+switching_weight: 0.20
+pursuit_weight: 0.15
+collision_weight: 0.10
+boundary_weight: 0.10
+dummy_cost: 1.25
+minimum_dwell_steps: 10
+maximum_dwell_steps: 60
+urgency_override: 0.30
+hysteresis: 0.10
+grace_steps: 10
+periodic_steps: 30
+mode: event
