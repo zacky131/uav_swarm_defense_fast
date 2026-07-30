@@ -220,11 +220,46 @@ def main() -> int:
     lines.extend(
         [
             "",
+            "## RQ1 decision",
+            "",
+            "D-A remains the frozen Stage 4 base controller. D-AC does not support H1: "
+            f"its paired mean interception difference versus D-A is "
+            f"{effects['D-AC_minus_D-A']['interception_rate']['difference_mean']:+.3f}, "
+            "and one training seed collapsed. D-AC therefore remains an unstable "
+            "exploratory result rather than the primary method. D-C remains weak, "
+            "supporting the conclusion that relational actor structure—not the graph "
+            "critic alone—is necessary. R-AC is reported as a direct comparator; the "
+            "separate Stage 4.2 oracle diagnostic prevents interpreting its result as "
+            "evidence that the reachability prior is causally beneficial.",
+            "",
+            "## Training and inference diagnostics",
+            "",
+            "| Method | Actor parameters | Critic parameters | Tail critic EV | "
+            "Actor grad norm | Critic grad norm | Actor latency (ms) | "
+            "Training wall time (h) |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for method, seed_diagnostics in diagnostics.items():
+        method_diagnostics = list(seed_diagnostics.values())
+        lines.append(
+            f"| {method} | "
+            f"{np.mean([row['actor_parameter_count'] for row in method_diagnostics]):.0f} | "
+            f"{np.mean([row['critic_parameter_count'] for row in method_diagnostics]):.0f} | "
+            f"{np.mean([row['critic_explained_variance'] for row in method_diagnostics]):.3f} | "
+            f"{np.mean([row['actor_gradient_norm'] for row in method_diagnostics]):.3f} | "
+            f"{np.mean([row['critic_gradient_norm'] for row in method_diagnostics]):.3f} | "
+            f"{1000 * summary[method]['mean_actor_inference_seconds']['mean']:.3f} | "
+            f"{np.mean([row['training_wall_time_seconds'] for row in method_diagnostics]) / 3600:.2f} |"
+        )
+    lines.extend(
+        [
+            "",
             "## Diagnostics and boundary",
             "",
-            "Actor/critic parameter counts, tail explained variance and gradient norms, "
-            "training wall time, and actor latency are archived in "
-            "`outputs/stage4/stage41_statistics.json` for every seed.",
+            "The table reports five-seed means. Per-seed parameter counts, tail explained "
+            "variance and gradient norms, training wall time, and actor latency are "
+            "archived in `outputs/stage4/stage41_statistics.json`.",
             "",
             "Paired training-seed effects are the primary comparisons. Paired "
             "scenario effects are also archived as descriptive repeated observations; "

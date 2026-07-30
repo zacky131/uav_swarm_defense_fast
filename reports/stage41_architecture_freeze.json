@@ -89,7 +89,8 @@
       }
     ]
   },
-  "confirmation_partition_opened": false,
+  "confirmation_output": "outputs/stage4/stage41_confirmation",
+  "confirmation_partition_opened": true,
   "git_commit": "a7b69978d387d8788d20e705c4cdd7a65c72b14a",
   "selected_candidate": "D-A",
   "selection_partition": "stage4_validation_seeds",
