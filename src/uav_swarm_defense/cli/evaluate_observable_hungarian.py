@@ -21,6 +21,7 @@ from uav_swarm_defense.allocation.hungarian_observable import (
 from uav_swarm_defense.allocation.observable_tracks import fuse_observable_tracks
 from uav_swarm_defense.allocation.pairwise_score import PairwiseScoreNetwork
 from uav_swarm_defense.allocation.projection import allocation_mask, hard_project
+from uav_swarm_defense.allocation.reassignment import partial_repair
 from uav_swarm_defense.allocation.sinkhorn import masked_sinkhorn
 from uav_swarm_defense.config.loader import load_config
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
@@ -45,6 +46,7 @@ METHODS = {
     "periodic_hungarian",
     "switching_hungarian",
     "sinkhorn_target",
+    "partial_sinkhorn_target",
 }
 
 
@@ -84,6 +86,8 @@ def _evaluate_method(
     target_blend: float,
     option_interval: int,
     allocator_checkpoint: str | None,
+    failure_count: int,
+    failure_step: int,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     policy, payload = restore_target_policy(checkpoint, device)
     base, _ = restore_algorithm(
@@ -96,7 +100,7 @@ def _evaluate_method(
     adapter = ObservationAdapter(env.observation_space(env.possible_agents[0]))
     score_model = None
     sinkhorn_config = None
-    if method == "sinkhorn_target":
+    if method in {"sinkhorn_target", "partial_sinkhorn_target"}:
         if allocator_checkpoint is None:
             raise ValueError("sinkhorn_target requires --allocator-checkpoint")
         allocator_payload = torch.load(
@@ -130,7 +134,14 @@ def _evaluate_method(
         episode_return = 0.0
         step = 0
         urgent = np.zeros(environment.attackers.max_count, bool)
+        failure_targets: list[int] = []
+        unaffected_reassignments = 0
         while env.agents:
+            if failure_count and step == failure_step:
+                failure_targets = targets[:failure_count].tolist()
+                for defender in range(failure_count):
+                    env.fail_defender(defender)
+                observations = env.observe()
             active = env.active_defender_mask()
             if method != "h0" and step % option_interval == 0:
                 started = time.perf_counter()
@@ -156,17 +167,27 @@ def _evaluate_method(
                         iterations=int(sinkhorn_config["iterations"]),
                         log_domain=bool(sinkhorn_config["log_domain"]),
                     )
-                    selected = hard_project(
-                        scores,
-                        mask,
-                        environment.attackers.max_count,
-                        soft_assignment=soft,
-                    )
+                    if method == "partial_sinkhorn_target" and step >= failure_step:
+                        selected = partial_repair(
+                            scores,
+                            mask,
+                            torch.from_numpy(targets.astype(np.int64)),
+                            environment.attackers.max_count,
+                        )
+                    else:
+                        selected = hard_project(
+                            scores,
+                            mask,
+                            environment.attackers.max_count,
+                            soft_assignment=soft,
+                        )
                     soft_hard_disagreement += selected.soft_hard_disagreement
                     duplicate_soft_preferences += selected.duplicate_soft_preferences
                 completed = time.perf_counter()
                 new_targets = selected.targets.numpy().astype(np.int32)
                 changed = new_targets != targets
+                if failure_targets:
+                    unaffected_reassignments += int(np.count_nonzero(changed[failure_count:]))
                 ages = np.where(
                     changed,
                     0.0,
@@ -185,7 +206,11 @@ def _evaluate_method(
                 fusion_seconds += fused - started
                 optimizer_seconds += completed - fused
                 allocation_calls += 1
-            if method in {"hungarian_target", "sinkhorn_target"}:
+            if method in {
+                "hungarian_target",
+                "sinkhorn_target",
+                "partial_sinkhorn_target",
+            }:
                 commands, _ = conditioned_actions(
                     policy,
                     base.actor,
@@ -233,6 +258,13 @@ def _evaluate_method(
                 "mean_soft_hard_disagreement": soft_hard_disagreement / max(allocation_calls, 1),
                 "mean_duplicate_soft_preferences": duplicate_soft_preferences
                 / max(allocation_calls, 1),
+                "failure_count": failure_count,
+                "failure_step": failure_step,
+                "unaffected_defenders_reassigned": unaffected_reassignments,
+                "failed_targets_recovered": sum(
+                    target >= 0 and np.any(targets[failure_count:] == target)
+                    for target in failure_targets
+                ),
             }
         )
         rows.append(row)
@@ -258,6 +290,8 @@ def main() -> int:
     parser.add_argument("--maximum-episodes", type=int)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--method-frozen", action="store_true")
+    parser.add_argument("--failure-count", type=int, default=0)
+    parser.add_argument("--failure-step", type=int, default=60)
     args = parser.parse_args()
     unknown = set(args.methods) - METHODS
     if unknown:
@@ -273,6 +307,8 @@ def main() -> int:
     if destination.exists():
         raise FileExistsError(f"refusing to overwrite Hungarian evaluation: {destination}")
     environment = load_config(args.env_config)
+    if not 0 <= args.failure_count <= environment.defenders.max_count:
+        raise ValueError("failure count exceeds defender capacity")
     values = yaml.safe_load(Path(args.allocation_config).read_text(encoding="utf-8"))
     allocation_config = ObservableHungarianConfig(**values)
     seeds = load_seed_file(args.seed_file)
@@ -293,6 +329,8 @@ def main() -> int:
             args.target_blend,
             args.option_interval,
             args.allocator_checkpoint,
+            args.failure_count,
+            args.failure_step,
         )
         method_output = destination / method
         method_output.mkdir(parents=True)

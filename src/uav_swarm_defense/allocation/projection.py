@@ -21,8 +21,11 @@ def allocation_mask(state: ObservableAllocationState) -> Tensor:
         & state.threats.valid_mask.bool()[None, :]
         & state.threats.source_mask.bool().T
     )
-    dummy = torch.zeros(defenders, defenders, dtype=torch.bool)
-    dummy[torch.arange(defenders), torch.arange(defenders)] = True
+    dummy = torch.eye(
+        defenders,
+        dtype=torch.bool,
+        device=state.defenders.active_mask.device,
+    )
     return torch.cat((real, dummy), dim=-1)
 
 

@@ -38,7 +38,13 @@ def masked_sinkhorn(
                     keepdim=True,
                 )
                 excess = torch.clamp_min(column_log_mass, 0.0)
-                log_values[:, :real_target_count] -= excess
+                log_values = torch.cat(
+                    (
+                        log_values[:, :real_target_count] - excess,
+                        log_values[:, real_target_count:],
+                    ),
+                    dim=-1,
+                )
         values = torch.exp(log_values).masked_fill(~mask, 0.0)
     else:
         shifted = scores / temperature
@@ -51,14 +57,26 @@ def masked_sinkhorn(
             values = values / values.sum(dim=-1, keepdim=True).clamp_min(1e-12)
             if real_target_count:
                 column_mass = values[:, :real_target_count].sum(dim=0, keepdim=True)
-                values[:, :real_target_count] /= column_mass.clamp_min(1.0)
+                values = torch.cat(
+                    (
+                        values[:, :real_target_count] / column_mass.clamp_min(1.0),
+                        values[:, real_target_count:],
+                    ),
+                    dim=-1,
+                )
             values = values.masked_fill(~mask, 0.0)
     # Extra alternating projections make residuals negligible at evaluation.
     for _ in range(5):
         values = values / values.sum(dim=-1, keepdim=True).clamp_min(1e-12)
         if real_target_count:
             real = values[:, :real_target_count]
-            values[:, :real_target_count] = real / real.sum(dim=0, keepdim=True).clamp_min(1.0)
+            values = torch.cat(
+                (
+                    real / real.sum(dim=0, keepdim=True).clamp_min(1.0),
+                    values[:, real_target_count:],
+                ),
+                dim=-1,
+            )
     return values.masked_fill(~mask, 0.0)
 
 

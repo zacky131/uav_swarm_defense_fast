@@ -135,3 +135,26 @@ def test_matching_dataset_digest_is_deterministic_and_order_independent() -> Non
     assert canonical_dataset_digest(first) == canonical_dataset_digest(second)
     second["b"][0] = 8
     assert canonical_dataset_digest(first) != canonical_dataset_digest(second)
+
+
+@pytest.mark.parametrize(
+    ("defenders", "threats"),
+    [(3, 8), (4, 12), (5, 16), (6, 24), (8, 40)],
+)
+def test_pairwise_checkpoint_schema_is_capacity_invariant(
+    defenders: int,
+    threats: int,
+) -> None:
+    model = PairwiseScoreNetwork()
+    restored = PairwiseScoreNetwork(
+        **{
+            "defender_dim": int(model.schema()["defender_dim"]),
+            "threat_dim": int(model.schema()["threat_dim"]),
+            "hidden_size": int(model.schema()["hidden_size"]),
+        }
+    )
+    restored.load_state_dict(model.state_dict())
+    scores = restored(_state(defenders, threats))
+    assert scores.shape == (defenders, threats + defenders)
+    assert "max_defenders" not in restored.schema()
+    assert "max_attackers" not in restored.schema()

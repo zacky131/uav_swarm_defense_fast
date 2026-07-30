@@ -10,7 +10,10 @@ from torch import Tensor
 from uav_swarm_defense.hierarchy.assignment_context import AssignmentContext
 from uav_swarm_defense.hierarchy.target_conditioning import (
     TargetConditionedMotionPolicy,
+    TargetRelationMotionPolicy,
 )
+
+MotionPolicy = TargetConditionedMotionPolicy | TargetRelationMotionPolicy
 
 
 def low_level_learning_rate(
@@ -28,14 +31,14 @@ def low_level_learning_rate(
 class ComplianceRetention:
     """Frozen reference used to detect target-compliance forgetting."""
 
-    def __init__(self, policy: TargetConditionedMotionPolicy) -> None:
+    def __init__(self, policy: MotionPolicy) -> None:
         self.reference = copy.deepcopy(policy).eval()
         for parameter in self.reference.parameters():
             parameter.requires_grad_(False)
 
     def loss(
         self,
-        policy: TargetConditionedMotionPolicy,
+        policy: MotionPolicy,
         observations: Tensor,
         context: AssignmentContext,
         base_actions: Tensor,
