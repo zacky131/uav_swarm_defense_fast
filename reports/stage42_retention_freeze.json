@@ -1,0 +1,11 @@
+{
+  "oracle_final_diagnostic_required": true,
+  "retained_observed_variants": [
+    "observed",
+    "rho"
+  ],
+  "selection_partition": "stage4_validation_seeds",
+  "status": "observed_variants_frozen_on_validation",
+  "validation_summary_path": "outputs/stage4/stage42_bridge_validation/comparison_summary.json",
+  "validation_summary_sha256": "a91a11ea683a9b8a5021f8888f23b164eda1e0ecbeb564bfa7221be03420cfcd"
+}
