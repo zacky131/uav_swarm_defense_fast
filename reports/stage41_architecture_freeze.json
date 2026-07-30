@@ -1,0 +1,99 @@
+{
+  "checkpoints": {
+    "D-A": [
+      {
+        "path": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e"
+      },
+      {
+        "path": "runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "3d8fb0b5881111e2033a82c6361424e6c1660dc619db133607fb704ab58f260b"
+      },
+      {
+        "path": "runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "1e787d51eefffd2204e01ad2a8f7edf1d850131c89fd7ea68f8766fd2e008f45"
+      },
+      {
+        "path": "runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "a70ae7d5a7a9afe4cfe56522de2d07bedde7971c9e6876a45e25aa28a90074ae"
+      },
+      {
+        "path": "runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "e9711b9ffb726ad8344c5018ab85dcd01615ff47180cf71600e9c7047bb1fe4e"
+      }
+    ],
+    "D-AC": [
+      {
+        "path": "runs/stage4_dac_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "e2d5e3fb32877d66f86c4c543663818eb425cfd834eefa53713d73dde69bfdd1"
+      },
+      {
+        "path": "runs/stage4_dac_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "96455113c4a65cae0faeec22032d02624c371df7c37821bf0beaf76001bfcc93"
+      },
+      {
+        "path": "runs/stage4_dac_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "043403c9f257f68119d596a7b1bb4dc2c66a5ceab12c90cf41fb90d59b410eff"
+      },
+      {
+        "path": "runs/stage4_dac_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "9a4d506a57943ae49a92c7e62c9029d27276b0987f45e0b3789a36d6766b510e"
+      },
+      {
+        "path": "runs/stage4_dac_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "510f1a375d7dd1bd765af5402e4facf4fc6f1b270eb4dc81ca395d1060f5b681"
+      }
+    ],
+    "D-C": [
+      {
+        "path": "runs/stage3_flat_graph_critic_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "195bda1cc1c4db37e3f1087fc95ed50b2ab6ff336b7ad8ff9e31ce4b9722574c"
+      },
+      {
+        "path": "runs/stage3_flat_graph_critic_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "ccc8f9e1c0c0a98b82c60c728a35b15100c7d9edb43d684df28cfd0de4997ccc"
+      },
+      {
+        "path": "runs/stage3_flat_graph_critic_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "f67452ded62b853adba10bb8debc5c564ec8a1717def76cf1b51d70593053e06"
+      },
+      {
+        "path": "runs/stage4_dc_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "9708b9ace2d6356a93d333ca7fc05fbb9771ab3070ec585b4ac38fd784b24963"
+      },
+      {
+        "path": "runs/stage4_dc_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "d58eea73ce7c83d8415863e44a637cd97e2dcf65edf6b49a0b39e6371bfde247"
+      }
+    ],
+    "R-AC": [
+      {
+        "path": "runs/stage3_reachability_graph_critic_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "8448205159f30e3f419054695c35d7e71dffdcca4aea592d27a0b7faf0b8921c"
+      },
+      {
+        "path": "runs/stage3_reachability_graph_critic_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "c7b21bf5ab40720c52b984c4e3d2900a954729716a220aaf2c8b1e5d7731de9b"
+      },
+      {
+        "path": "runs/stage3_reachability_graph_critic_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "7eeeccff8904f44ff07d10929faf26419476309c2552271893ab467a6a5a18ce"
+      },
+      {
+        "path": "runs/stage4_rac_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "4ccae7ede8f22095116883f6c3eb68dc10bd38bb4287b7583df54eb8f5b1c9d0"
+      },
+      {
+        "path": "runs/stage4_rac_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "57ecee7b824cb6e95d747242849a78a7e1bd9a23c3ebb63c41937a36f76cf1e3"
+      }
+    ]
+  },
+  "confirmation_partition_opened": false,
+  "git_commit": "a7b69978d387d8788d20e705c4cdd7a65c72b14a",
+  "selected_candidate": "D-A",
+  "selection_partition": "stage4_validation_seeds",
+  "status": "architecture_frozen_before_confirmation_test",
+  "validation_summary_path": "outputs/stage4/stage41_validation/comparison_summary.json",
+  "validation_summary_sha256": "f1f291ae1effecea2eec329c00d07356abce19588b97e3ae468a93122954e40f"
+}
