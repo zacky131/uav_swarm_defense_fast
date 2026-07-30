@@ -1,0 +1,29 @@
+{
+  "architecture_freeze_path": "reports/stage41_architecture_freeze.json",
+  "architecture_freeze_sha256": "8570af52ecef509a410b2eea2a0c9c0c38448f48971b12ff017f51f89cc8edd9",
+  "base_architecture": "D-A",
+  "candidates": [
+    {
+      "config_path": "configs/stage2/stage4_penalty_low.yaml",
+      "config_sha256": "106d51fd6e70db41a0bf5b1cbc40f7aa9c0a45593e03c68c83d7660bc1b2fd01",
+      "intervention": "reward_low",
+      "method": "da",
+      "validation_rank": 1,
+      "validation_screen_path": "outputs/stage4/safety_screen/da_reward_low/aggregate_metrics.json",
+      "validation_screen_sha256": "a84d011554ff65db281bc25883190e3a68627ff661b0fc94e398156912bcf1c9"
+    },
+    {
+      "config_path": "configs/safety/cbf_default.yaml",
+      "config_sha256": "7dc6b8ca4dba428cd9dc7e89d6bde8b4447a79912861e14c14e0d6a6755ee2fb",
+      "intervention": "cbf",
+      "method": "da",
+      "validation_rank": 2,
+      "validation_screen_path": "outputs/stage4/safety_screen/da_cbf/aggregate_metrics.json",
+      "validation_screen_sha256": "ba099fef7b890ddc62a0b5c90e72b45ea695707ca2e6df900f5ca061fe359e84"
+    }
+  ],
+  "formal_guarantee": false,
+  "safety_test_opened": false,
+  "selection_partition": "stage4_validation_seeds",
+  "status": "two_safety_interventions_frozen_before_safety_test"
+}
