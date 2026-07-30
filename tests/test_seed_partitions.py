@@ -142,3 +142,37 @@ def test_stage4b_checkpoint_selection_requires_validation_partition() -> None:
     require_checkpoint_selection_partition("configs/evaluation/stage4b_validation_seeds.json")
     with pytest.raises(ValueError, match="requires the Stage 4 validation partition"):
         require_checkpoint_selection_partition("configs/evaluation/stage4b_sealed_test_seeds.json")
+
+
+def test_stage4c_partitions_are_unique_pairwise_disjoint_and_new() -> None:
+    paths = [
+        "configs/evaluation/stage4c_development_seeds.json",
+        "configs/evaluation/stage4c_validation_seeds.json",
+        "configs/evaluation/stage4c_sealed_test_seeds.json",
+        "configs/evaluation/stage4c_ood_seeds.json",
+    ]
+    partitions = [load_seed_file(path) for path in paths]
+    assert [len(values) for values in partitions] == [30, 50, 100, 100]
+    for index, left in enumerate(partitions):
+        for right in partitions[index + 1 :]:
+            assert not set(left) & set(right)
+    prior = set()
+    for path in Path("configs/evaluation").glob("stage[34]*_seeds.json"):
+        if path.as_posix() not in paths:
+            prior.update(load_seed_file(path))
+    assert not prior & set().union(*(set(values) for values in partitions))
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["stage4c_sealed_test_seeds.json", "stage4c_ood_seeds.json"],
+)
+def test_stage4c_trainer_cannot_access_test_partitions(name: str) -> None:
+    with pytest.raises(ValueError, match="cannot access sealed"):
+        reject_stage4_test_partition(Path("configs/evaluation") / name, "trainer")
+
+
+def test_stage4c_checkpoint_selection_requires_validation_partition() -> None:
+    require_checkpoint_selection_partition("configs/evaluation/stage4c_validation_seeds.json")
+    with pytest.raises(ValueError, match="requires"):
+        require_checkpoint_selection_partition("configs/evaluation/stage4c_sealed_test_seeds.json")

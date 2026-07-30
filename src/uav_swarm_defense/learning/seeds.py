@@ -25,6 +25,10 @@ _STAGE4_PARTITIONS: dict[str, Stage4PartitionRole] = {
     "stage4b_validation_seeds.json": "validation",
     "stage4b_sealed_test_seeds.json": "sealed_test",
     "stage4b_ood_seeds.json": "ood_test",
+    "stage4c_development_seeds.json": "development",
+    "stage4c_validation_seeds.json": "validation",
+    "stage4c_sealed_test_seeds.json": "sealed_test",
+    "stage4c_ood_seeds.json": "ood_test",
 }
 
 
