@@ -4,8 +4,8 @@ This package provides a fast, reproducible PettingZoo Parallel
 environment for multi-wave defense of the vertical line `x = 0`. Attackers
 spawn at positive `x`; active defenders intercept them within a configurable
 capture radius before they penetrate the protected line. It includes flat,
-structured-set, and graph-encoded IPPO/MAPPO baselines but does not implement
-MPC.
+structured-set, and graph-encoded IPPO/MAPPO baselines, plus experimental CBF
+and short-horizon MPC safety filters.
 
 ## Install and validate
 
@@ -177,6 +177,42 @@ documented in the corresponding `reports/stage3_*.md` files. The implementation
 report separates engineering, in-distribution, OOD, safety, computational, and
 negative results.
 
+## Stage 4 safety, hierarchy, and packed execution
+
+Stage 4 confirms the distance-relation actor as the stable primary controller.
+The graph-team critic did not improve it reliably, and observed/oracle
+reachability diagnostics did not justify retaining reachability in the primary
+method. Reward penalties and CBF projection expose measured safety trade-offs;
+neither provides a formal guarantee or met every safety target.
+
+The explicit factorized target/role allocator, option-level PPO buffers, and
+assignment-conditioned controller are implemented and tested. The learned
+allocator collapsed to the no-target action during development, so it is not
+retained. Switching-aware Hungarian assignment provides a strong explicit
+assignment diagnostic but reduces mission interception with the current
+low-level controller.
+
+Packed sparse relation execution is numerically equivalent to padded execution.
+It reduces exact tensor storage for top-k graphs but is slower in the current
+CPU implementation, so padded execution remains the default. The retained
+distance actor can be evaluated with fixed-capacity masks, injected defender
+failures, and reserve activation using:
+
+```bash
+conda run -n zacks python -m \
+  uav_swarm_defense.cli.evaluate_variable_resources \
+  --checkpoint runs/stage4_da_penalty_low_final_seed0/checkpoints/best_mission.pt \
+  --base-env-config configs/stage2/stage4_penalty_low.yaml \
+  --seed-file configs/evaluation/stage4_ood_test_seeds.json \
+  --architecture-freeze reports/stage4_architecture_freeze.json \
+  --output outputs/stage4/variable_resources_ood_seed0
+```
+
+The complete evidence and limitations are in
+`reports/stage4_implementation_and_results.md`. Stage 4 is not tagged as a
+validated release because the learned hierarchy failed its retention gate and
+the full five-training-seed OOD matrix is incomplete.
+
 ## Configuration and reproducibility
 
 `configs/default.yaml` contains every physical and experimental default.
@@ -207,8 +243,8 @@ registering it in `attackers/registry.py`; the complete procedure is in
 [adding_attacker_strategy.md](docs/adding_attacker_strategy.md). New actor
 encoders can implement the policy-encoder interface; centralized critics can
 consume `env.state()` without changing the decentralized actor boundary.
-Future MPC can replace `KinematicGuidanceController` through the same
-controller protocol without changing physics.
+Alternative safety controllers can use the safety-filter interface without
+changing physics.
 
 Known limitations: planar kinematics, approximate reachability, scripted
 communication, point/threshold event geometry, and Matplotlib rendering.
