@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Aggregate the frozen five-seed Stage 4 safety intervention."""
+"""Aggregate both frozen five-seed Stage 4 safety interventions."""
 
 from __future__ import annotations
 
@@ -23,18 +23,11 @@ METRICS = (
 )
 
 
-def main() -> int:
-    marker = Path("reports/stage43_safety_freeze.json")
-    if not marker.is_file():
-        raise FileNotFoundError(marker)
-    freeze = json.loads(marker.read_text(encoding="utf-8"))
-    method = freeze["method"]
-    intervention = freeze["intervention"]
+def _analyze_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
+    identity = f"{candidate['method']}_{candidate['intervention']}"
     rows: list[dict[str, Any]] = []
     for seed in range(5):
-        source = Path(
-            f"outputs/stage4/safety_test/{method}_{intervention}_seed{seed}/aggregate_metrics.json"
-        )
+        source = Path(f"outputs/stage4/safety_test/{identity}_seed{seed}/aggregate_metrics.json")
         if not source.is_file():
             raise FileNotFoundError(source)
         rows.append(json.loads(source.read_text(encoding="utf-8")))
@@ -64,28 +57,44 @@ def main() -> int:
     filtered_collision = statistics["filtered_collision_contact_time_seconds"]["mean"]
     raw_collision_episodes = statistics["raw_episodes_with_collision"]["mean"]
     filtered_collision_episodes = statistics["filtered_episodes_with_collision"]["mean"]
-    result = {
-        "method": method,
-        "intervention": intervention,
-        "partition": "stage4_safety_test_seeds",
-        "formal_guarantee": False,
+    targets = {
+        "collision_contact_reduction_fraction": (
+            (raw_collision - filtered_collision) / max(raw_collision, 1e-12)
+        ),
+        "episodes_with_collision_reduction_fraction": (
+            (raw_collision_episodes - filtered_collision_episodes)
+            / max(raw_collision_episodes, 1e-12)
+        ),
+        "mean_relative_interception_loss": statistics["relative_interception_loss"]["mean"],
+        "contact_target_met": filtered_collision <= 0.5 * raw_collision,
+        "collision_episode_target_met": (
+            filtered_collision_episodes <= 0.5 * raw_collision_episodes
+        ),
+        "interception_target_met": (statistics["relative_interception_loss"]["mean"] <= 0.10),
+    }
+    return {
+        **candidate,
         "seed_results": seed_results,
         "across_training_seed_statistics": statistics,
-        "engineering_targets": {
-            "collision_contact_reduction_fraction": (
-                (raw_collision - filtered_collision) / max(raw_collision, 1e-12)
-            ),
-            "episodes_with_collision_reduction_fraction": (
-                (raw_collision_episodes - filtered_collision_episodes)
-                / max(raw_collision_episodes, 1e-12)
-            ),
-            "mean_relative_interception_loss": statistics["relative_interception_loss"]["mean"],
-            "contact_target_met": filtered_collision <= 0.5 * raw_collision,
-            "collision_episode_target_met": (
-                filtered_collision_episodes <= 0.5 * raw_collision_episodes
-            ),
-            "interception_target_met": (statistics["relative_interception_loss"]["mean"] <= 0.10),
+        "engineering_targets": targets,
+    }
+
+
+def main() -> int:
+    marker = Path("reports/stage43_safety_freeze.json")
+    if not marker.is_file():
+        raise FileNotFoundError(marker)
+    freeze = json.loads(marker.read_text(encoding="utf-8"))
+    candidates = [_analyze_candidate(item) for item in freeze["candidates"]]
+    result = {
+        "partition": "stage4_safety_test_seeds",
+        "formal_guarantee": False,
+        "selection_partition": "stage4_validation_seeds",
+        "primary_candidate": {
+            "method": candidates[0]["method"],
+            "intervention": candidates[0]["intervention"],
         },
+        "candidates": candidates,
     }
     output = Path("outputs/stage4/stage43_statistics.json")
     output.write_text(
@@ -95,43 +104,54 @@ def main() -> int:
     lines = [
         "# Stage 4.3 Safety Intervention",
         "",
-        f"Validation selected `{method} + {intervention}` before the sealed "
-        "100-scenario safety partition was opened. The filter is an engineering "
-        "intervention and provides no formal safety guarantee.",
-        "",
-        "| Seed | Raw interception | Filtered interception | Raw collision contact (s) | "
-        "Filtered contact (s) | Raw boundary contact (s) | Filtered boundary contact (s) | "
-        "Activation | Fallback | p95 latency (ms) |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "Validation ranked and froze two interventions before the sealed "
+        "100-scenario safety partition was opened. Training seed is the replicate. "
+        "These are engineering interventions and provide no formal safety guarantee.",
     ]
-    for seed, values in seed_results.items():
-        lines.append(
-            f"| {seed} | {values['raw_interception_rate']:.3f} | "
-            f"{values['filtered_interception_rate']:.3f} | "
-            f"{values['raw_collision_contact_time_seconds']:.3f} | "
-            f"{values['filtered_collision_contact_time_seconds']:.3f} | "
-            f"{values['raw_boundary_contact_time_seconds']:.3f} | "
-            f"{values['filtered_boundary_contact_time_seconds']:.3f} | "
-            f"{values['shield_activation_fraction']:.3f} | "
-            f"{values['fallback_activation_rate']:.3f} | "
-            f"{1000 * values['p95_shield_latency_seconds']:.2f} |"
+    for candidate in candidates:
+        identity = f"{candidate['method']} + {candidate['intervention']}"
+        lines.extend(
+            [
+                "",
+                f"## {identity}",
+                "",
+                "| Seed | Raw interception | Intervention interception | "
+                "Raw collision contact (s) | Intervention contact (s) | "
+                "Raw boundary contact (s) | Intervention boundary contact (s) | "
+                "Activation | Fallback | p95 latency (ms) |",
+                "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ]
         )
-    targets = result["engineering_targets"]
+        for seed, values in candidate["seed_results"].items():
+            lines.append(
+                f"| {seed} | {values['raw_interception_rate']:.3f} | "
+                f"{values['filtered_interception_rate']:.3f} | "
+                f"{values['raw_collision_contact_time_seconds']:.3f} | "
+                f"{values['filtered_collision_contact_time_seconds']:.3f} | "
+                f"{values['raw_boundary_contact_time_seconds']:.3f} | "
+                f"{values['filtered_boundary_contact_time_seconds']:.3f} | "
+                f"{values['shield_activation_fraction']:.3f} | "
+                f"{values['fallback_activation_rate']:.3f} | "
+                f"{1000 * values['p95_shield_latency_seconds']:.2f} |"
+            )
+        targets = candidate["engineering_targets"]
+        lines.extend(
+            [
+                "",
+                f"Collision-contact reduction: "
+                f"{100 * targets['collision_contact_reduction_fraction']:.1f}%; "
+                f"episodes-with-collision reduction: "
+                f"{100 * targets['episodes_with_collision_reduction_fraction']:.1f}%; "
+                f"relative interception loss: "
+                f"{100 * targets['mean_relative_interception_loss']:.1f}%.",
+            ]
+        )
     lines.extend(
         [
             "",
-            "## Engineering targets",
-            "",
-            f"- Collision-contact reduction: "
-            f"{100 * targets['collision_contact_reduction_fraction']:.1f}%.",
-            f"- Episodes-with-collision reduction: "
-            f"{100 * targets['episodes_with_collision_reduction_fraction']:.1f}%.",
-            f"- Mean relative interception loss: "
-            f"{100 * targets['mean_relative_interception_loss']:.1f}%.",
-            "",
-            "Reward-penalty sensitivity and both unselected filters remain controls; "
-            "their validation outputs are retained under `outputs/stage4/safety_screen` "
-            "and are not described as guarantees.",
+            "Reward-penalty sensitivity was evaluated with the unmodified mission "
+            "reward. CBF and MPC report correction, infeasibility, fallback, and "
+            "latency metrics. Negative trade-offs are retained.",
         ]
     )
     Path("reports/stage43_safety_intervention.md").write_text(

@@ -141,3 +141,12 @@ def test_shield_correction_metrics() -> None:
     assert values["mean_action_correction_norm"] == 0.5
     assert values["infeasibility_rate"] == 1.0
     assert values["fallback_activation_rate"] == 1.0
+
+
+def test_reward_penalty_bridge_sensitivity_is_explicit_and_ordered() -> None:
+    weights = []
+    for name in ("low", "medium", "high"):
+        config = load_config(f"configs/stage2/stage4_penalty_{name}_bridge.yaml")
+        weights.append((config.reward.collision, config.reward.boundary))
+        assert config.reward.team_share == 1.0
+    assert weights == [(0.2, 0.1), (0.5, 0.25), (1.0, 0.5)]
