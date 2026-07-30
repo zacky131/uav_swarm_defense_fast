@@ -19,6 +19,9 @@ from uav_swarm_defense.allocation.hungarian_observable import (
     ObservableHungarianConfig,
 )
 from uav_swarm_defense.allocation.observable_tracks import fuse_observable_tracks
+from uav_swarm_defense.allocation.pairwise_score import PairwiseScoreNetwork
+from uav_swarm_defense.allocation.projection import allocation_mask, hard_project
+from uav_swarm_defense.allocation.sinkhorn import masked_sinkhorn
 from uav_swarm_defense.config.loader import load_config
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
 from uav_swarm_defense.evaluation.checkpoint_evaluator import restore_algorithm
@@ -41,6 +44,7 @@ METHODS = {
     "static_hungarian",
     "periodic_hungarian",
     "switching_hungarian",
+    "sinkhorn_target",
 }
 
 
@@ -79,6 +83,7 @@ def _evaluate_method(
     device: torch.device,
     target_blend: float,
     option_interval: int,
+    allocator_checkpoint: str | None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     policy, payload = restore_target_policy(checkpoint, device)
     base, _ = restore_algorithm(
@@ -89,6 +94,25 @@ def _evaluate_method(
     )
     env = UAVSwarmDefenseParallelEnv(environment)
     adapter = ObservationAdapter(env.observation_space(env.possible_agents[0]))
+    score_model = None
+    sinkhorn_config = None
+    if method == "sinkhorn_target":
+        if allocator_checkpoint is None:
+            raise ValueError("sinkhorn_target requires --allocator-checkpoint")
+        allocator_payload = torch.load(
+            allocator_checkpoint,
+            map_location="cpu",
+            weights_only=False,
+        )
+        schema = allocator_payload["model_schema"]
+        score_model = PairwiseScoreNetwork(
+            int(schema["defender_dim"]),
+            int(schema["threat_dim"]),
+            int(schema["hidden_size"]),
+        )
+        score_model.load_state_dict(allocator_payload["model_state_dict"])
+        score_model.eval()
+        sinkhorn_config = allocator_payload["sinkhorn_config"]
     rows: list[dict[str, Any]] = []
     for seed in seeds:
         observations, _ = env.reset(seed=seed)
@@ -101,6 +125,8 @@ def _evaluate_method(
         optimizer_seconds = 0.0
         fusion_seconds = 0.0
         allocation_calls = 0
+        soft_hard_disagreement = 0.0
+        duplicate_soft_preferences = 0
         episode_return = 0.0
         step = 0
         urgent = np.zeros(environment.attackers.max_count, bool)
@@ -116,7 +142,28 @@ def _evaluate_method(
                     assignment_age=ages,
                 )
                 fused = time.perf_counter()
-                selected = allocator.select(state, step)
+                if score_model is None:
+                    selected = allocator.select(state, step)
+                else:
+                    assert sinkhorn_config is not None
+                    scores = score_model(state)
+                    mask = allocation_mask(state)
+                    soft = masked_sinkhorn(
+                        scores,
+                        mask,
+                        environment.attackers.max_count,
+                        temperature=float(sinkhorn_config["temperature"]),
+                        iterations=int(sinkhorn_config["iterations"]),
+                        log_domain=bool(sinkhorn_config["log_domain"]),
+                    )
+                    selected = hard_project(
+                        scores,
+                        mask,
+                        environment.attackers.max_count,
+                        soft_assignment=soft,
+                    )
+                    soft_hard_disagreement += selected.soft_hard_disagreement
+                    duplicate_soft_preferences += selected.duplicate_soft_preferences
                 completed = time.perf_counter()
                 new_targets = selected.targets.numpy().astype(np.int32)
                 changed = new_targets != targets
@@ -138,7 +185,7 @@ def _evaluate_method(
                 fusion_seconds += fused - started
                 optimizer_seconds += completed - fused
                 allocation_calls += 1
-            if method == "hungarian_target":
+            if method in {"hungarian_target", "sinkhorn_target"}:
                 commands, _ = conditioned_actions(
                     policy,
                     base.actor,
@@ -183,6 +230,9 @@ def _evaluate_method(
                 "allocation_calls": allocation_calls,
                 "mean_track_fusion_latency_ms": 1000.0 * fusion_seconds / max(allocation_calls, 1),
                 "mean_optimizer_latency_ms": 1000.0 * optimizer_seconds / max(allocation_calls, 1),
+                "mean_soft_hard_disagreement": soft_hard_disagreement / max(allocation_calls, 1),
+                "mean_duplicate_soft_preferences": duplicate_soft_preferences
+                / max(allocation_calls, 1),
             }
         )
         rows.append(row)
@@ -195,6 +245,7 @@ def main() -> int:
     parser.add_argument("--env-config", required=True)
     parser.add_argument("--allocation-config", required=True)
     parser.add_argument("--low-level-checkpoint", required=True)
+    parser.add_argument("--allocator-checkpoint")
     parser.add_argument("--seed-file", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument(
@@ -241,6 +292,7 @@ def main() -> int:
             device,
             args.target_blend,
             args.option_interval,
+            args.allocator_checkpoint,
         )
         method_output = destination / method
         method_output.mkdir(parents=True)
