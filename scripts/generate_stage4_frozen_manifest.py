@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 STAGE3_TAG = "stage3-v0.3.0"
 STAGE3_COMMIT = "dd5873fe36a3f61fa0f42f1d4ffb8f26c3ccc5f5"
 
@@ -75,6 +77,9 @@ def main() -> int:
             if not checkpoint.is_file() or not manifest_path.is_file():
                 raise FileNotFoundError(f"missing frozen artifact: {checkpoint}")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            environment = yaml.safe_load(
+                (run / "resolved_environment_config.yaml").read_text(encoding="utf-8")
+            )
             checksum = sha256(checkpoint)
             hash_lines.append(f"{checksum}  {checkpoint.as_posix()}")
             learned.append(
@@ -85,7 +90,8 @@ def main() -> int:
                     "training_seed": seed,
                     "source_git_commit": manifest.get("git_commit"),
                     "frozen_by_tag": STAGE3_TAG,
-                    "environment_schema": manifest.get("schema_version"),
+                    "checkpoint_schema": manifest.get("schema_version"),
+                    "environment_schema": environment.get("schema_version"),
                     "observation_layout_path": (run / "observation_layout.json").as_posix(),
                     "graph_schema": manifest.get("graph_schema"),
                 }

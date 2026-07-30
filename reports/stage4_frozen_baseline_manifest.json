@@ -30,7 +30,8 @@
   "learned_baselines": [
     {
       "checkpoint_path": "runs/stage27_ippo_fixed_phaseb_full_seed0/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "F0 flat IPPO",
@@ -41,7 +42,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_ippo_fixed_phaseb_full_seed1/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "F0 flat IPPO",
@@ -52,7 +54,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_ippo_fixed_phaseb_full_seed2/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "F0 flat IPPO",
@@ -63,7 +66,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_ippo_fixed_phaseb_full_seed3/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "F0 flat IPPO",
@@ -74,7 +78,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_ippo_fixed_phaseb_full_seed4/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "F0 flat IPPO",
@@ -85,7 +90,8 @@
     },
     {
       "checkpoint_path": "runs/mappo_fixed_seed0/checkpoints/best.pt",
-      "environment_schema": "2.0",
+      "checkpoint_schema": "2.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C0 M1 agent-conditioned MAPPO",
@@ -96,7 +102,8 @@
     },
     {
       "checkpoint_path": "runs/mappo_fixed_seed1/checkpoints/best.pt",
-      "environment_schema": "2.0",
+      "checkpoint_schema": "2.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C0 M1 agent-conditioned MAPPO",
@@ -107,7 +114,8 @@
     },
     {
       "checkpoint_path": "runs/mappo_fixed_seed2/checkpoints/best.pt",
-      "environment_schema": "2.0",
+      "checkpoint_schema": "2.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C0 M1 agent-conditioned MAPPO",
@@ -118,7 +126,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_mappo_fixed_full_transfer_seed0/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C1 M2 team-value MAPPO",
@@ -129,7 +138,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_mappo_fixed_full_transfer_seed1/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C1 M2 team-value MAPPO",
@@ -140,7 +150,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_mappo_fixed_full_transfer_seed2/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C1 M2 team-value MAPPO",
@@ -151,7 +162,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_mappo_fixed_full_transfer_seed3/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C1 M2 team-value MAPPO",
@@ -162,7 +174,8 @@
     },
     {
       "checkpoint_path": "runs/stage27_mappo_fixed_full_transfer_seed4/checkpoints/best_mission.pt",
-      "environment_schema": "2.2",
+      "checkpoint_schema": "2.2",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": null,
       "method": "C1 M2 team-value MAPPO",
@@ -173,7 +186,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_deepsets_final_seed0/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -240,7 +254,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_deepsets_final_seed1/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -307,7 +322,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_deepsets_final_seed2/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -374,7 +390,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_deepsets_final_seed3/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -441,7 +458,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_deepsets_final_seed4/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -508,7 +526,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -575,7 +594,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -642,7 +662,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -709,7 +730,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -776,7 +798,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -843,7 +866,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_final_seed0/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -910,7 +934,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_final_seed1/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -977,7 +1002,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_final_seed2/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1044,7 +1070,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_final_seed3/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1111,7 +1138,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_final_seed4/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1178,7 +1206,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_topk_final_seed0/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1245,7 +1274,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_topk_final_seed1/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1312,7 +1342,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_topk_final_seed2/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1379,7 +1410,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_topk_final_seed3/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1446,7 +1478,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_topk_final_seed4/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1513,7 +1546,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_graph_critic_final_seed0/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1580,7 +1614,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_graph_critic_final_seed1/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
@@ -1647,7 +1682,8 @@
     },
     {
       "checkpoint_path": "runs/stage3_reachability_graph_critic_final_seed2/checkpoints/best_mission.pt",
-      "environment_schema": "3.0",
+      "checkpoint_schema": "3.0",
+      "environment_schema": "1.0",
       "frozen_by_tag": "stage3-v0.3.0",
       "graph_schema": {
         "action_dimension": 2,
