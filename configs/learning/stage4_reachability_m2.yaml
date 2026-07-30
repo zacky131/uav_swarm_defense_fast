@@ -1,5 +1,5 @@
 algorithm: mappo
-actor_encoder: relation_reachability
+actor_encoder: relation_distance_reachability
 critic_encoder: m2_team_value
 critic_variant: team_value
 reachability_variant: observed

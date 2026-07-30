@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
             "attention",
             "relation_reachability",
             "relation_reachability_topk",
+            "relation_distance_reachability",
         ),
     )
     parser.add_argument(

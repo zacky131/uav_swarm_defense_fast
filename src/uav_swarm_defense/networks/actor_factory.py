@@ -57,7 +57,12 @@ def build_actor(
     else:
         top_k = (
             config.graph_top_k
-            if config.actor_encoder in {"relation_distance", "relation_reachability_topk"}
+            if config.actor_encoder
+            in {
+                "relation_distance",
+                "relation_reachability_topk",
+                "relation_distance_reachability",
+            }
             else None
         )
         encoder = RelationActorEncoder(

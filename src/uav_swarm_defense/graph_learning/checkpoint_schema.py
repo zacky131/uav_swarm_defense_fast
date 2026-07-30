@@ -61,7 +61,12 @@ def graph_checkpoint_schema(
         },
         "graph_pruning_type": config.actor_encoder,
         "top_k": config.graph_top_k
-        if config.actor_encoder in {"relation_distance", "relation_reachability_topk"}
+        if config.actor_encoder
+        in {
+            "relation_distance",
+            "relation_reachability_topk",
+            "relation_distance_reachability",
+        }
         else None,
         "reachability_variant": config.reachability_variant
         if "reachability" in config.actor_encoder

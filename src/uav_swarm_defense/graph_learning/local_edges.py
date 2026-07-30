@@ -81,7 +81,9 @@ def build_local_actor_graph(
     if top_k is not None and relation == "relation_distance":
         dd_mask = deterministic_topk_mask(-batch.defender_features[..., 4], dd_mask, top_k)
     if top_k is not None:
-        if "reachability" in relation:
+        if relation == "relation_distance_reachability":
+            score = -batch.attacker_features[..., 4]
+        elif "reachability" in relation:
             score = (
                 reachability_da[..., 9]
                 + batch.attacker_features[..., 8]

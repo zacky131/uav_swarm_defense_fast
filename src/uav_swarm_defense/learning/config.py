@@ -62,6 +62,7 @@ class NetworkConfig(LearningModel):
         "attention",
         "relation_reachability",
         "relation_reachability_topk",
+        "relation_distance_reachability",
     ] = "flat"
     critic_encoder: (
         Literal[

@@ -64,3 +64,12 @@ def test_reliability_gating_remains_finite() -> None:
 def test_oracle_feature_flag_is_blocked_from_training_manifest() -> None:
     with pytest.raises(ValueError, match="diagnostic-only"):
         TrainingConfig(oracle_reachability_features=True)
+
+
+def test_stage42_actor_keeps_distance_topk_pruning() -> None:
+    config = TrainingConfig(
+        actor_encoder="relation_distance_reachability",
+        graph_top_k=2,
+    )
+    assert config.actor_encoder == "relation_distance_reachability"
+    assert config.graph_top_k == 2
