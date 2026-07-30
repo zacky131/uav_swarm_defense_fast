@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import subprocess
@@ -52,6 +53,14 @@ def _checkpoints() -> dict[str, list[Path]]:
 
 def main() -> int:
     """Validate the complete matrix and write a content-addressed freeze marker."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--selected-candidate",
+        choices=("D-A", "D-AC"),
+        required=True,
+        help="validation-only architecture decision",
+    )
+    args = parser.parse_args()
     marker = Path("reports/stage41_architecture_freeze.json")
     if marker.exists():
         raise FileExistsError(f"refusing to replace architecture freeze: {marker}")
@@ -59,6 +68,9 @@ def main() -> int:
     missing = [path.as_posix() for paths in matrix.values() for path in paths if not path.is_file()]
     if missing:
         raise FileNotFoundError(f"Stage 4.1 matrix is incomplete: {missing}")
+    validation_summary = Path("outputs/stage4/stage41_validation/comparison_summary.json")
+    if not validation_summary.is_file():
+        raise FileNotFoundError("run the complete Stage 4.1 validation comparison before freezing")
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         check=True,
@@ -68,8 +80,10 @@ def main() -> int:
     result = {
         "status": "architecture_frozen_before_confirmation_test",
         "git_commit": commit,
-        "selected_candidate": "D-AC",
+        "selected_candidate": args.selected_candidate,
         "selection_partition": "stage4_validation_seeds",
+        "validation_summary_path": validation_summary.as_posix(),
+        "validation_summary_sha256": _hash(validation_summary),
         "confirmation_partition_opened": False,
         "checkpoints": {
             method: [{"path": path.as_posix(), "sha256": _hash(path)} for path in paths]
