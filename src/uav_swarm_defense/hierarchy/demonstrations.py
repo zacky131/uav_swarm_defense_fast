@@ -42,9 +42,7 @@ class AssignmentDemonstrations:
             raise ValueError("demonstration columns must have the same row count")
         if self.target_masks.shape != self.teacher_costs.shape:
             raise ValueError("target masks and teacher costs must share shape")
-        if not np.isfinite(self.observations).all() or not np.isfinite(
-            self.teacher_costs
-        ).all():
+        if not np.isfinite(self.observations).all() or not np.isfinite(self.teacher_costs).all():
             raise ValueError("demonstration features and costs must be finite")
         selected = self.target_masks[
             np.arange(rows),

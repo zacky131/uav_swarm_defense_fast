@@ -44,3 +44,20 @@ class OptionBatch:
     advantages: Tensor
     returns: Tensor
     active_masks: Tensor
+
+
+@dataclass(frozen=True)
+class TargetOptionBatch:
+    """Flat active samples for target-only categorical PPO."""
+
+    observations: Tensor
+    target_masks: Tensor
+    previous_targets: Tensor
+    assignment_age: Tensor
+    targets: Tensor
+    old_log_probs: Tensor
+    old_values: Tensor
+    advantages: Tensor
+    returns: Tensor
+    active_masks: Tensor
+    provenance: Tensor

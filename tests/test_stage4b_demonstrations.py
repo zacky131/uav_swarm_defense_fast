@@ -10,9 +10,7 @@ from uav_swarm_defense.hierarchy.demonstrations import AssignmentDemonstrations
 def _dataset() -> AssignmentDemonstrations:
     return AssignmentDemonstrations(
         observations=np.arange(24, dtype=np.float32).reshape(3, 8),
-        target_masks=np.asarray(
-            [[True, False, False], [False, True, False], [False, False, True]]
-        ),
+        target_masks=np.asarray([[True, False, False], [False, True, False], [False, False, True]]),
         teacher_targets=np.asarray([0, 1, 2], np.int64),
         previous_targets=np.asarray([2, 0, 1], np.int64),
         assignment_age=np.asarray([0.0, 0.5, 1.0], np.float32),

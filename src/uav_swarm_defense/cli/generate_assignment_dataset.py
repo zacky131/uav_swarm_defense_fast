@@ -100,9 +100,7 @@ def main() -> int:
                 ).astype(np.float32)
                 targets = selected
                 flat = adapter.flatten_agents(observations, env.possible_agents)
-                active_attackers = np.flatnonzero(
-                    env._state.attackers.active_mask
-                ).astype(np.int64)
+                active_attackers = np.flatnonzero(env._state.attackers.active_mask).astype(np.int64)
                 for defender in np.flatnonzero(env.active_defender_mask()):
                     visible = env._last_sensing.visibility[defender]
                     target_mask = np.zeros(
@@ -160,10 +158,7 @@ def main() -> int:
                 teacher_config.target_blend,
             )
             observations, _, _, _, _ = env.step(
-                {
-                    agent: commands[index]
-                    for index, agent in enumerate(env.possible_agents)
-                }
+                {agent: commands[index] for index, agent in enumerate(env.possible_agents)}
             )
             option_age += 1
     env.close()
@@ -200,8 +195,7 @@ def main() -> int:
         "target_class_distribution": {
             str(key): value for key, value in sorted(distribution.items())
         },
-        "no_target_frequency": distribution[no_target]
-        / max(dataset.observations.shape[0], 1),
+        "no_target_frequency": distribution[no_target] / max(dataset.observations.shape[0], 1),
         "dataset_content_sha256": dataset.digest(),
         "npz_sha256": _sha256(dataset_path),
         "actor_input_fields": [
