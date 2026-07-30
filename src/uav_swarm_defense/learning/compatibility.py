@@ -95,7 +95,7 @@ def validate_checkpoint_environment(
         )
         or (
             checkpoint.get("schema_version") == "3.0"
-            and checkpoint_minor == (0, 3)
+            and checkpoint_minor in {(0, 2), (0, 3)}
             and current_minor == (0, 4)
         )
     )
