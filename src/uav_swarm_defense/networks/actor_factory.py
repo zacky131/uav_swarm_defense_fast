@@ -71,6 +71,7 @@ def build_actor(
             config.activation,
             config.orthogonal_initialization,
             config.graph_edge_embedding_dim,
+            config.reachability_variant,
         )
         output_dim = config.graph_embedding_dim
     return EncodedActor(

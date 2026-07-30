@@ -1,0 +1,64 @@
+#!/usr/bin/env python
+"""Evaluate the frozen safety intervention over five policy training seeds."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+def main() -> int:
+    marker = Path("reports/stage43_safety_freeze.json")
+    if not marker.is_file():
+        raise FileNotFoundError("freeze safety hyperparameters before safety-test access")
+    freeze = json.loads(marker.read_text(encoding="utf-8"))
+    if freeze.get("safety_test_opened") is not False:
+        raise ValueError("safety test has already been opened")
+    method = freeze["method"]
+    intervention = freeze["intervention"]
+    for seed in range(5):
+        run = (
+            f"stage4_dac_final_seed{seed}"
+            if method == "dac"
+            else f"stage3_relation_distance_final_seed{seed}"
+        )
+        checkpoint = Path("runs") / run / "checkpoints/best_mission.pt"
+        if not checkpoint.is_file():
+            raise FileNotFoundError(checkpoint)
+        output = Path(f"outputs/stage4/safety_test/{method}_{intervention}_seed{seed}")
+        if output.exists():
+            raise FileExistsError(f"refusing to overwrite safety-test result: {output}")
+        command = [
+            sys.executable,
+            "-m",
+            "uav_swarm_defense.cli.evaluate_with_safety_filter",
+            "--checkpoint",
+            checkpoint.as_posix(),
+            "--safety-filter",
+            intervention,
+            "--safety-config",
+            freeze["config_path"],
+            "--env-config",
+            "configs/stage2/fixed_team_multi_wave.yaml",
+            "--seed-file",
+            "configs/evaluation/stage4_safety_test_seeds.json",
+            "--output",
+            output.as_posix(),
+            "--hyperparameters-frozen",
+        ]
+        status = subprocess.run(command, check=False).returncode
+        if status:
+            return status
+    freeze["safety_test_opened"] = True
+    freeze["safety_test_output"] = "outputs/stage4/safety_test"
+    marker.write_text(
+        json.dumps(freeze, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

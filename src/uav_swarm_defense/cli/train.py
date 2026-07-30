@@ -41,6 +41,18 @@ def build_parser() -> argparse.ArgumentParser:
             "graph_team_value",
         ),
     )
+    parser.add_argument(
+        "--reachability-variant",
+        choices=(
+            "observed",
+            "t_pen",
+            "t_int",
+            "rho",
+            "t_pen_t_int",
+            "confidence_age",
+            "reliability_gated",
+        ),
+    )
     parser.add_argument("--resume")
     parser.add_argument(
         "--initialize-from",
@@ -70,6 +82,7 @@ def main() -> int:
         ("num_envs", args.num_envs),
         ("actor_encoder", args.actor_encoder),
         ("critic_encoder", args.critic_encoder),
+        ("reachability_variant", args.reachability_variant),
     ):
         if value is not None:
             setattr(learning, field, value)

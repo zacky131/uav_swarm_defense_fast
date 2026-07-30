@@ -17,6 +17,7 @@ from uav_swarm_defense.graph_learning.reachability_diagnostic import (
     manifest_dict,
 )
 from uav_swarm_defense.graph_learning.schema import GraphFeatureSpec
+from uav_swarm_defense.learning.config import TrainingConfig
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 
 
@@ -58,3 +59,8 @@ def test_reliability_gating_remains_finite() -> None:
         torch.tensor([[1e20], [-1e20]]),
     )
     assert torch.isfinite(result).all()
+
+
+def test_oracle_feature_flag_is_blocked_from_training_manifest() -> None:
+    with pytest.raises(ValueError, match="diagnostic-only"):
+        TrainingConfig(oracle_reachability_features=True)

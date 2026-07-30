@@ -63,6 +63,10 @@ def graph_checkpoint_schema(
         "top_k": config.graph_top_k
         if config.actor_encoder in {"relation_distance", "relation_reachability_topk"}
         else None,
+        "reachability_variant": config.reachability_variant
+        if "reachability" in config.actor_encoder
+        else None,
+        "oracle_reachability_features": config.oracle_reachability_features,
     }
 
 
@@ -87,6 +91,9 @@ def validate_graph_feature_schema(
         "top_k",
     )
     mismatched = [key for key in keys if expected.get(key) != actual.get(key)]
+    for key in ("reachability_variant", "oracle_reachability_features"):
+        if key in expected and expected.get(key) != actual.get(key):
+            mismatched.append(key)
     expected_normalization = dict(expected.get("normalization_definitions", {}))
     actual_normalization = dict(actual.get("normalization_definitions", {}))
     expected_normalization.pop("reference_values", None)

@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
+import torch
 from torch import Tensor, nn
 
 from uav_swarm_defense.graph_learning.local_edges import build_local_actor_graph
 from uav_swarm_defense.graph_learning.local_entities import (
     structured_actor_batch_from_flat,
+)
+from uav_swarm_defense.graph_learning.reachability_diagnostic import (
+    ObservedReachabilityAblation,
+    ReachabilityVariant,
 )
 from uav_swarm_defense.graph_learning.schema import GraphFeatureSpec
 from uav_swarm_defense.networks.entity_encoders import EntityEncoder
@@ -28,6 +35,7 @@ class RelationActorEncoder(nn.Module):
         activation: str = "tanh",
         orthogonal: bool = True,
         edge_embedding_dim: int = 32,
+        reachability_variant: ReachabilityVariant = "observed",
     ) -> None:
         super().__init__()
         self.max_defenders = max_defenders
@@ -35,6 +43,12 @@ class RelationActorEncoder(nn.Module):
         self.feature_spec = feature_spec
         self.relation = relation
         self.top_k = top_k
+        self.reachability_variant = reachability_variant
+        self.reachability_ablation = (
+            ObservedReachabilityAblation(feature_spec, reachability_variant)
+            if "reachability" in relation
+            else None
+        )
         self.output_dim = embedding_dim
         self.ego_encoder = EntityEncoder(14, embedding_dim, activation, orthogonal)
         self.defender_encoder = EntityEncoder(12, embedding_dim, activation, orthogonal)
@@ -70,6 +84,16 @@ class RelationActorEncoder(nn.Module):
             self.relation,
             self.top_k,
         )
+        if self.reachability_ablation is not None:
+            ablated = self.reachability_ablation(structured)
+            graph = replace(
+                graph,
+                da_edge_features=torch.where(
+                    graph.da_edge_mask.unsqueeze(-1),
+                    ablated,
+                    torch.zeros_like(ablated),
+                ),
+            )
         ego = self.ego_encoder(graph.ego_features)
         defenders = self.defender_encoder(graph.defender_features, graph.defender_mask)
         attackers = self.attacker_encoder(graph.attacker_features, graph.attacker_mask)

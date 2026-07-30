@@ -79,6 +79,16 @@ class NetworkConfig(LearningModel):
     graph_top_k: int = Field(2, gt=0)
     graph_aggregation: Literal["masked_mean"] = "masked_mean"
     actor_head_hidden_sizes: list[int] = Field(default_factory=lambda: [128], min_length=1)
+    reachability_variant: Literal[
+        "observed",
+        "t_pen",
+        "t_int",
+        "rho",
+        "t_pen_t_int",
+        "confidence_age",
+        "reliability_gated",
+    ] = "observed"
+    oracle_reachability_features: bool = False
 
 
 class RolloutConfig(LearningModel):
@@ -191,6 +201,10 @@ class TrainingConfig(
             raise ValueError("minimum_learning_rate cannot exceed either initial learning rate")
         if self.graph_embedding_dim % self.graph_attention_heads:
             raise ValueError("graph_embedding_dim must be divisible by graph_attention_heads")
+        if self.oracle_reachability_features:
+            raise ValueError(
+                "oracle reachability features are diagnostic-only and blocked from PPO deployment"
+            )
         return self
 
 
