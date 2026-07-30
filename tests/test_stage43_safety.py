@@ -171,3 +171,11 @@ def test_reward_penalty_retention_hash_matches_validation_screen() -> None:
     assert hashlib.sha256(summary.read_bytes()).hexdigest() == marker["validation_summary_sha256"]
     assert marker["selection_partition"] == "stage4_validation_seeds"
     assert marker["safety_test_opened"] is False
+
+
+def test_safety_test_launcher_is_bounded_and_resumable() -> None:
+    source = Path("scripts/run_stage43_safety_test.py").read_text(encoding="utf-8")
+    assert 'parser.add_argument("--max-parallel", type=int, default=2)' in source
+    assert '"--resume"' in source
+    assert "ThreadPoolExecutor(max_workers=args.max_parallel)" in source
+    assert '("aggregate_metrics.json", "paired_episode_metrics.csv")' in source

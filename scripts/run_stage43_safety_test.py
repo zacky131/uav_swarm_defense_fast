@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import argparse
+import concurrent.futures
 import json
 import subprocess
 import sys
@@ -67,25 +69,49 @@ def _command(candidate: dict[str, Any], seed: int, output: Path) -> list[str]:
     ]
 
 
+def _complete(output: Path) -> bool:
+    return all(
+        (output / name).is_file()
+        for name in ("aggregate_metrics.json", "paired_episode_metrics.csv")
+    )
+
+
+def _execute(command: list[str]) -> int:
+    return subprocess.run(command, check=False).returncode
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--max-parallel", type=int, default=2)
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="skip only result directories containing both complete output files",
+    )
+    args = parser.parse_args()
+    if args.max_parallel < 1:
+        raise ValueError("--max-parallel must be positive")
     marker = Path("reports/stage43_safety_freeze.json")
     if not marker.is_file():
         raise FileNotFoundError("freeze safety hyperparameters before safety-test access")
     freeze = json.loads(marker.read_text(encoding="utf-8"))
     if freeze.get("safety_test_opened") is not False:
         raise ValueError("safety test has already been opened")
+    commands: list[list[str]] = []
     for candidate in freeze["candidates"]:
         identity = f"{candidate['method']}_{candidate['intervention']}"
         for seed in range(5):
             output = Path(f"outputs/stage4/safety_test/{identity}_seed{seed}")
             if output.exists():
+                if args.resume and _complete(output):
+                    continue
                 raise FileExistsError(f"refusing to overwrite safety-test result: {output}")
-            status = subprocess.run(
-                _command(candidate, seed, output),
-                check=False,
-            ).returncode
-            if status:
-                return status
+            commands.append(_command(candidate, seed, output))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.max_parallel) as executor:
+        statuses = list(executor.map(_execute, commands))
+    failures = [status for status in statuses if status]
+    if failures:
+        return failures[0]
     freeze["safety_test_opened"] = True
     freeze["safety_test_output"] = "outputs/stage4/safety_test"
     marker.write_text(
