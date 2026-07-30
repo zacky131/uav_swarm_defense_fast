@@ -126,6 +126,41 @@ def main() -> int:
             "D-AC_minus_D-C": ("D-C", "D-AC"),
         }.items()
     }
+    scenario_effects: dict[str, dict[str, dict[str, float]]] = {}
+    for comparison, (reference, candidate) in {
+        "D-AC_minus_D-A": ("D-A", "D-AC"),
+        "D-AC_minus_R-AC": ("R-AC", "D-AC"),
+        "D-AC_minus_D-C": ("D-C", "D-AC"),
+    }.items():
+        scenario_effects[comparison] = {}
+        for index, metric in enumerate(METRICS):
+            reference_values: list[float] = []
+            candidate_values: list[float] = []
+            for seed in range(5):
+                reference_policy = f"{_run(reference, seed)}__best_mission"
+                candidate_policy = f"{_run(candidate, seed)}__best_mission"
+                reference_by_episode = {
+                    int(row["episode_seed"]): _number(row[metric])
+                    for row in rows
+                    if row["policy"] == reference_policy
+                }
+                candidate_by_episode = {
+                    int(row["episode_seed"]): _number(row[metric])
+                    for row in rows
+                    if row["policy"] == candidate_policy
+                }
+                if reference_by_episode.keys() != candidate_by_episode.keys():
+                    raise ValueError(
+                        f"unpaired confirmation scenarios for {comparison}, seed {seed}"
+                    )
+                for episode_seed in sorted(reference_by_episode):
+                    reference_values.append(reference_by_episode[episode_seed])
+                    candidate_values.append(candidate_by_episode[episode_seed])
+            scenario_effects[comparison][metric] = paired_statistics(
+                reference_values,
+                candidate_values,
+                seed=490 + index,
+            )
     result: dict[str, Any] = {
         "partition": "stage4_confirmation_test_seeds",
         "training_seed_is_primary_replicate": True,
@@ -133,6 +168,11 @@ def main() -> int:
         "training_diagnostics": diagnostics,
         "across_seed_statistics": summary,
         "paired_training_seed_effects": effects,
+        "paired_scenario_descriptive_effects": scenario_effects,
+        "paired_scenario_inference_warning": (
+            "scenario pairs are descriptive repeated observations; training seed "
+            "remains the primary inferential replicate"
+        ),
     }
     output = Path("outputs/stage4/stage41_statistics.json")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -165,8 +205,8 @@ def main() -> int:
             "",
             "## Across-seed interception",
             "",
-            "| Method | Mean | SD | Median | 95% bootstrap interval |",
-            "|---|---:|---:|---:|---:|",
+            "| Method | Mean | SD | Median | IQR | 95% bootstrap interval |",
+            "|---|---:|---:|---:|---:|---:|",
         ]
     )
     for method, values in summary.items():
@@ -174,6 +214,7 @@ def main() -> int:
         lines.append(
             f"| {method} | {item['mean']:.3f} | "
             f"{item['standard_deviation']:.3f} | {item['median']:.3f} | "
+            f"{item['interquartile_range']:.3f} | "
             f"[{item['ci95_lower']:.3f}, {item['ci95_upper']:.3f}] |"
         )
     lines.extend(
@@ -184,6 +225,10 @@ def main() -> int:
             "Actor/critic parameter counts, tail explained variance and gradient norms, "
             "training wall time, and actor latency are archived in "
             "`outputs/stage4/stage41_statistics.json` for every seed.",
+            "",
+            "Paired training-seed effects are the primary comparisons. Paired "
+            "scenario effects are also archived as descriptive repeated observations; "
+            "they are not treated as independent training replicates.",
             "",
             "D-AC means distance-relation graph actor plus graph team critic. It is not "
             "called reachability-aware. No formal safety claim is made.",
