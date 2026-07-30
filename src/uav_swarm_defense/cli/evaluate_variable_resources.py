@@ -34,6 +34,7 @@ def main() -> int:
     parser.add_argument("--architecture-freeze", required=True)
     parser.add_argument("--episodes", type=int)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--receipt")
     parser.add_argument("--device", default="auto")
     args = parser.parse_args()
     if stage4_partition_role(args.seed_file) != "ood_test":
@@ -98,7 +99,11 @@ def main() -> int:
         "resource_matrix_sha256": _sha256(resource_path),
         "output": destination.as_posix(),
     }
-    Path("reports/stage46_ood_access.json").write_text(
+    receipt_path = Path(args.receipt) if args.receipt else destination / "ood_access.json"
+    if receipt_path.exists():
+        raise FileExistsError(f"refusing to overwrite OOD access receipt: {receipt_path}")
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(
         json.dumps(receipt, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
