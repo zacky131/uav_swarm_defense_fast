@@ -144,6 +144,8 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             self.config.defenders.max_count,
             dtype=np.float32,
         )
+        if self.config.defenders.max_count == 1:
+            y[0] = 0.5 * (self.config.arena.y_min + self.config.arena.y_max)
         y += scenario_rng.uniform(-0.05, 0.05, y.size).astype(np.float32)
         defenders.positions[:, 0] = self.config.defenders.reserve_x
         defenders.positions[:, 1] = y

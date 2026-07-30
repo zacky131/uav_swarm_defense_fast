@@ -1,0 +1,26 @@
+simulation: {dt: 0.2, max_steps: 250, strict_debug: false}
+defenders:
+  max_count: 1
+  initial_active_count: 1
+  capture_support_radius: 3.0
+attackers:
+  max_count: 1
+  episode_total: 1
+  strategy: direct
+spawn:
+  mode: fixed_schedule
+  fixed:
+    - {time: 0.0, y: 0.0, strategy: direct, group_id: 0}
+sensor:
+  range: 150.0
+  field_of_view: 6.283185307179586
+  position_noise_std: 0.0
+  velocity_noise_std: 0.0
+  missed_detection_probability: 0.0
+communication: {mode: none, top_k: 0}
+reward:
+  team_share: 1.0
+  collision: 0.2
+  boundary: 0.1
+action: {profile: motion, allow_activation: false, allow_return_to_reserve: false}
+scenario: {name: stage4b_target_compliance_1v1, seed: 42}
