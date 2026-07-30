@@ -160,14 +160,14 @@ class ObservationConfig(StrictModel):
 class ActionConfig(StrictModel):
     """Action profile and deployment behavior."""
 
-    profile: Literal["motion", "hybrid"] = "motion"
+    profile: Literal["motion", "hybrid", "hierarchical"] = "motion"
     allow_activation: bool = True
     allow_return_to_reserve: bool = True
 
     @model_validator(mode="after")
     def warn_deactivate_in_place(self) -> ActionConfig:
         """Warn that deployment command 2 is not a physical return-to-base maneuver."""
-        if self.profile == "hybrid" and self.allow_return_to_reserve:
+        if self.profile in {"hybrid", "hierarchical"} and self.allow_return_to_reserve:
             warnings.warn(
                 "hybrid deployment command 2 performs deactivate_in_place; "
                 "it does not physically return the defender to base",

@@ -49,16 +49,20 @@ def pack_action(
     motion: np.ndarray,
     target: int = -1,
     deployment: int = 0,
+    role: int = 1,
 ) -> Any:
     """Pack controller output into the configured action profile."""
     if env.config.action.profile == "motion":
         return np.asarray(motion, np.float32)
     target_action = env.config.attackers.max_count if target < 0 else int(target)
-    return {
+    result = {
         "motion": np.asarray(motion, np.float32),
         "deployment": int(deployment),
         "target": target_action,
     }
+    if env.config.action.profile == "hierarchical":
+        result["role"] = int(role)
+    return result
 
 
 class TargetPolicy:

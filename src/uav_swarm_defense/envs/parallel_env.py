@@ -241,6 +241,8 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
                 self._metrics.reserve_return_events += 1
         old_targets = defenders.assigned_target.copy()
         defenders.assigned_target[:] = parsed.target
+        role_updates = parsed.role >= 0
+        defenders.role[role_updates] = parsed.role[role_updates]
         self._metrics.target_switch_count += int(
             np.count_nonzero((old_targets != parsed.target) & (old_targets >= 0))
         )
