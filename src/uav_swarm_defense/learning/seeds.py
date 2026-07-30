@@ -11,6 +11,7 @@ Stage4PartitionRole = Literal[
     "validation",
     "confirmation_test",
     "safety_test",
+    "sealed_test",
     "ood_test",
 ]
 
@@ -20,6 +21,10 @@ _STAGE4_PARTITIONS: dict[str, Stage4PartitionRole] = {
     "stage4_confirmation_test_seeds.json": "confirmation_test",
     "stage4_safety_test_seeds.json": "safety_test",
     "stage4_ood_test_seeds.json": "ood_test",
+    "stage4b_development_seeds.json": "development",
+    "stage4b_validation_seeds.json": "validation",
+    "stage4b_sealed_test_seeds.json": "sealed_test",
+    "stage4b_ood_seeds.json": "ood_test",
 }
 
 
@@ -40,7 +45,7 @@ def require_checkpoint_selection_partition(path: str | Path) -> None:
 def reject_stage4_test_partition(path: str | Path, consumer: str) -> None:
     """Block accidental trainer access to every sealed Stage 4 test partition."""
     role = stage4_partition_role(path)
-    if role in {"confirmation_test", "safety_test", "ood_test"}:
+    if role in {"confirmation_test", "safety_test", "sealed_test", "ood_test"}:
         raise ValueError(f"{consumer} cannot access sealed Stage 4 {role} seeds")
 
 

@@ -99,3 +99,46 @@ def test_stage4_checkpoint_selection_requires_validation_partition() -> None:
         require_checkpoint_selection_partition(
             "configs/evaluation/stage4_confirmation_test_seeds.json"
         )
+
+
+def test_stage4b_partitions_are_unique_pairwise_disjoint_and_new() -> None:
+    paths = [
+        "configs/evaluation/stage4b_development_seeds.json",
+        "configs/evaluation/stage4b_validation_seeds.json",
+        "configs/evaluation/stage4b_sealed_test_seeds.json",
+        "configs/evaluation/stage4b_ood_seeds.json",
+    ]
+    partitions = [load_seed_file(path) for path in paths]
+    assert [len(values) for values in partitions] == [30, 50, 100, 100]
+    for first_index, first in enumerate(partitions):
+        for second in partitions[first_index + 1 :]:
+            validate_seed_partitions(first, second)
+    older_paths = [
+        "configs/evaluation/stage3_development_seeds.json",
+        "configs/evaluation/stage3_validation_seeds.json",
+        "configs/evaluation/stage3_sealed_test_seeds.json",
+        "configs/evaluation/stage3_ood_test_seeds.json",
+        "configs/evaluation/stage4_development_seeds.json",
+        "configs/evaluation/stage4_validation_seeds.json",
+        "configs/evaluation/stage4_confirmation_test_seeds.json",
+        "configs/evaluation/stage4_safety_test_seeds.json",
+        "configs/evaluation/stage4_ood_test_seeds.json",
+    ]
+    older = [seed for path in older_paths for seed in load_seed_file(path)]
+    for partition in partitions:
+        validate_seed_partitions(older, partition)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["stage4b_sealed_test_seeds.json", "stage4b_ood_seeds.json"],
+)
+def test_stage4b_trainer_cannot_access_test_partitions(name: str) -> None:
+    with pytest.raises(ValueError, match="cannot access sealed"):
+        reject_stage4_test_partition(Path("configs/evaluation") / name, "trainer")
+
+
+def test_stage4b_checkpoint_selection_requires_validation_partition() -> None:
+    require_checkpoint_selection_partition("configs/evaluation/stage4b_validation_seeds.json")
+    with pytest.raises(ValueError, match="requires the Stage 4 validation partition"):
+        require_checkpoint_selection_partition("configs/evaluation/stage4b_sealed_test_seeds.json")
