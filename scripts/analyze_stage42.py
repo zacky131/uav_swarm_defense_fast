@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import statistics
 from pathlib import Path
 
 from run_stage42_training import VARIANTS
@@ -44,15 +45,49 @@ def main() -> int:
         },
         "oracle": [by_policy["stage4_reach_oracle_final_seed0__best_mission"]],
     }
+    final_summaries = {}
+    for variant, rows in final_seed_results.items():
+        values = [float(row["mean_interception_rate"]) for row in rows]
+        final_summaries[variant] = {
+            "training_seed_count": len(values),
+            "mean_interception_rate": statistics.mean(values),
+            "sample_standard_deviation": statistics.stdev(values) if len(values) > 1 else None,
+            "median_interception_rate": statistics.median(values),
+        }
+    distance_values = [
+        float(row["mean_interception_rate"]) for row in final_seed_results["distance"]
+    ]
+    for variant in retained:
+        variant_values = [
+            float(row["mean_interception_rate"]) for row in final_seed_results[variant]
+        ]
+        differences = [
+            value - distance
+            for value, distance in zip(variant_values, distance_values, strict=True)
+        ]
+        final_summaries[variant]["paired_seed_differences_vs_distance"] = differences
+        final_summaries[variant]["mean_paired_seed_difference_vs_distance"] = statistics.mean(
+            differences
+        )
+    oracle_difference = (
+        float(final_seed_results["oracle"][0]["mean_interception_rate"]) - distance_values[0]
+    )
+    final_summaries["oracle"]["seed0_difference_vs_distance"] = oracle_difference
     output = {
         "selection_partition": "stage4_validation_seeds",
         "bridge_seed0_screen": screen_results,
         "retained_observed_variants": retained,
         "fixed_team_final_seed_results": final_seed_results,
+        "fixed_team_final_summaries": final_summaries,
         "oracle_diagnostic": next(
             item for item in diagnostic["manifests"] if item["variant"] == "oracle"
         ),
         "oracle_policy_performance_available": True,
+        "scientific_decision": (
+            "Remove reachability from the Stage 4 primary method. Oracle reachability "
+            "did not improve the seed-matched distance control, and neither retained "
+            "observed variant produced a clear three-seed improvement."
+        ),
         "decision_status": "observed-versus-oracle policy diagnostic complete",
     }
     Path("outputs/stage4/stage42_statistics.json").write_text(
@@ -65,7 +100,7 @@ def main() -> int:
         "All policy retention decisions below use the 50-scenario validation "
         "partition. The oracle feature extractor uses simulator truth only in a "
         "separately labeled diagnostic path and is blocked from deployment and PPO "
-        "training manifests.",
+        "training through the ordinary policy CLI.",
         "",
         "| Variant | Mean interception | Collision contact (s) | Boundary contact (s) |",
         "|---|---:|---:|---:|",
@@ -89,8 +124,33 @@ def main() -> int:
             "`oracle_features: true`, `deployment_allowed: false`, and "
             "`ground_truth_simulator_state`. The oracle actor receives truth-derived "
             "T_pen, T_int, and rho only for attacker slots already visible in its local "
-            "observation; it remains a non-deployable diagnostic. Fixed-team validation "
-            "results for the oracle and retained observed variants are archived in "
+            "observation; it remains a non-deployable diagnostic trained only through "
+            "the dedicated oracle command.",
+            "",
+            "## Fixed-team validation decision",
+            "",
+            "| Variant | Training seeds | Mean interception | SD | Paired mean vs distance |",
+            "|---|---:|---:|---:|---:|",
+            f"| distance | 3 | {final_summaries['distance']['mean_interception_rate']:.3f} | "
+            f"{final_summaries['distance']['sample_standard_deviation']:.3f} | — |",
+            *[
+                f"| {variant} | 3 | "
+                f"{final_summaries[variant]['mean_interception_rate']:.3f} | "
+                f"{final_summaries[variant]['sample_standard_deviation']:.3f} | "
+                f"{final_summaries[variant]['mean_paired_seed_difference_vs_distance']:+.3f} |"
+                for variant in retained
+            ],
+            f"| oracle | 1 | {final_summaries['oracle']['mean_interception_rate']:.3f} | "
+            f"— | {oracle_difference:+.3f} (seed 0 only) |",
+            "",
+            "Oracle reachability did not improve the seed-matched distance control. "
+            "Observed reachability was effectively tied with distance and less stable; "
+            "rho was also effectively tied over only three seeds. Under the preregistered "
+            "decision rule, the current analytical reachability prior is therefore "
+            "redundant or unsuitable for this architecture. It is removed from the "
+            "Stage 4 primary method and retained as a negative/unstable ablation.",
+            "",
+            "Fixed-team seed-level results and exact paired differences are archived in "
             "`outputs/stage4/stage42_statistics.json`.",
             "",
             "Negative or unstable observed results are retained rather than hidden.",
