@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -159,3 +162,12 @@ def test_reward_penalty_bridge_sensitivity_is_explicit_and_ordered() -> None:
         controlled["scenario"].pop("name")
         assert controlled == baseline
     assert weights == [(0.2, 0.1), (0.5, 0.25), (1.0, 0.5)]
+
+
+def test_reward_penalty_retention_hash_matches_validation_screen() -> None:
+    marker = json.loads(Path("reports/stage43_reward_retention.json").read_text(encoding="utf-8"))
+    summary = Path(marker["validation_summary_path"])
+    assert summary.is_file()
+    assert hashlib.sha256(summary.read_bytes()).hexdigest() == marker["validation_summary_sha256"]
+    assert marker["selection_partition"] == "stage4_validation_seeds"
+    assert marker["safety_test_opened"] is False
