@@ -153,7 +153,7 @@ class HierarchicalPPO:
                     critic_norm,
                 )
                 for key, value in zip(totals, values, strict=True):
-                    totals[key] += float(value)
+                    totals[key] += float(value.detach())
                 updates += 1
         return {key: value / max(updates, 1) for key, value in totals.items()}
 

@@ -1,0 +1,21 @@
+option_interval: 10
+options_per_update: 32
+total_options: 320
+hungarian_warmup_episodes: 3
+hungarian_warmup_epochs: 30
+gamma: 0.99
+gae_lambda: 0.95
+coordination_shaping:
+  duplicate_assignment: 0.05
+  unassigned_urgent_threat: 0.05
+  target_switch: 0.005
+high_level_ppo:
+  actor_learning_rate: 0.0003
+  critic_learning_rate: 0.0003
+  clip_coefficient: 0.2
+  value_clip_coefficient: 0.2
+  entropy_coefficient: 0.01
+  value_loss_coefficient: 0.5
+  max_gradient_norm: 0.5
+  update_epochs: 4
+  num_minibatches: 4
