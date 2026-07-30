@@ -249,6 +249,36 @@ def main() -> int:
                 f"{100 * targets['episodes_with_collision_reduction_fraction']:.1f}%; "
                 f"relative interception loss: "
                 f"{100 * targets['mean_relative_interception_loss']:.1f}%.",
+                "",
+                "| Metric | Raw mean | Intervention mean |",
+                "|---|---:|---:|",
+                f"| Unique collision events | "
+                f"{candidate['across_training_seed_statistics']['raw_unique_collision_events']['mean']:.3f} | "
+                f"{candidate['across_training_seed_statistics']['filtered_unique_collision_events']['mean']:.3f} |",
+                f"| Collision pair-steps | "
+                f"{candidate['across_training_seed_statistics']['raw_collision_pair_steps']['mean']:.3f} | "
+                f"{candidate['across_training_seed_statistics']['filtered_collision_pair_steps']['mean']:.3f} |",
+                f"| Minimum defender separation | "
+                f"{candidate['across_training_seed_statistics']['raw_minimum_defender_defender_separation']['mean']:.3f} | "
+                f"{candidate['across_training_seed_statistics']['filtered_minimum_defender_defender_separation']['mean']:.3f} |",
+                f"| Boundary entry events | "
+                f"{candidate['across_training_seed_statistics']['raw_boundary_entry_events']['mean']:.3f} | "
+                f"{candidate['across_training_seed_statistics']['filtered_boundary_entry_events']['mean']:.3f} |",
+                f"| Boundary violation steps | "
+                f"{candidate['across_training_seed_statistics']['raw_boundary_violation_steps']['mean']:.3f} | "
+                f"{candidate['across_training_seed_statistics']['filtered_boundary_violation_steps']['mean']:.3f} |",
+                f"| Total energy consumed | "
+                f"{candidate['across_training_seed_statistics']['raw_total_energy_consumed']['mean']:.3f} | "
+                f"{candidate['across_training_seed_statistics']['filtered_total_energy_consumed']['mean']:.3f} |",
+                "",
+                f"Across-seed mean correction norm: "
+                f"{candidate['across_training_seed_statistics']['mean_action_correction_norm']['mean']:.3f}; "
+                f"p95 correction norm: "
+                f"{candidate['across_training_seed_statistics']['p95_action_correction_norm']['mean']:.3f}; "
+                f"infeasibility rate: "
+                f"{100 * candidate['across_training_seed_statistics']['infeasibility_rate']['mean']:.1f}%; "
+                f"fallback rate: "
+                f"{100 * candidate['across_training_seed_statistics']['fallback_activation_rate']['mean']:.1f}%.",
             ]
         )
     lines.extend(
@@ -256,7 +286,10 @@ def main() -> int:
             "",
             "Reward-penalty sensitivity was evaluated with the unmodified mission "
             "reward. CBF and MPC report correction, infeasibility, fallback, and "
-            "latency metrics. Negative trade-offs are retained.",
+            "latency metrics. Neither retained intervention met the 50% collision "
+            "contact and collision-episode targets on the sealed safety test. The "
+            "results are partial engineering trade-offs, not a safety guarantee. "
+            "Negative trade-offs are retained.",
         ]
     )
     Path("reports/stage43_safety_intervention.md").write_text(

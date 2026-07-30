@@ -23,7 +23,8 @@
     }
   ],
   "formal_guarantee": false,
-  "safety_test_opened": false,
+  "safety_test_opened": true,
+  "safety_test_output": "outputs/stage4/safety_test",
   "selection_partition": "stage4_validation_seeds",
   "status": "two_safety_interventions_frozen_before_safety_test"
 }
