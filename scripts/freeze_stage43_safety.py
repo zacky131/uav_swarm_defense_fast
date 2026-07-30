@@ -76,9 +76,21 @@ def main() -> int:
     identities = {(candidate["method"], candidate["intervention"]) for candidate in candidates}
     if len(identities) != 2:
         raise ValueError("primary and secondary safety candidates must differ")
+    if candidates[0]["intervention"] == candidates[1]["intervention"]:
+        raise ValueError("retain two distinct safety intervention types")
+    architecture_marker = Path("reports/stage41_architecture_freeze.json")
+    if not architecture_marker.is_file():
+        raise FileNotFoundError("Stage 4.1 architecture must be frozen first")
+    architecture = json.loads(architecture_marker.read_text(encoding="utf-8"))
+    selected_method = {"D-A": "da", "D-AC": "dac"}[architecture["selected_candidate"]]
+    if candidates[0]["method"] != selected_method:
+        raise ValueError("primary safety candidate must use the frozen Stage 4.1 architecture")
     result = {
         "status": "two_safety_interventions_frozen_before_safety_test",
         "selection_partition": "stage4_validation_seeds",
+        "base_architecture": architecture["selected_candidate"],
+        "architecture_freeze_path": architecture_marker.as_posix(),
+        "architecture_freeze_sha256": _sha256(architecture_marker),
         "candidates": candidates,
         "safety_test_opened": False,
         "formal_guarantee": False,

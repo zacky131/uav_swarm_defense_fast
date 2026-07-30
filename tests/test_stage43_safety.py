@@ -179,3 +179,10 @@ def test_safety_test_launcher_is_bounded_and_resumable() -> None:
     assert '"--resume"' in source
     assert "ThreadPoolExecutor(max_workers=args.max_parallel)" in source
     assert '("aggregate_metrics.json", "paired_episode_metrics.csv")' in source
+
+
+def test_safety_freeze_is_bound_to_selected_architecture() -> None:
+    source = Path("scripts/freeze_stage43_safety.py").read_text(encoding="utf-8")
+    assert "retain two distinct safety intervention types" in source
+    assert "primary safety candidate must use the frozen Stage 4.1 architecture" in source
+    assert '"architecture_freeze_sha256": _sha256(architecture_marker)' in source
