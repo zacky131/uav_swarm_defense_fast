@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Representation ablations. One- and three-seed rows are not promoted to primary evidence.}
+\label{tab:ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Relation & Pruning & Seeds & Interception & Status \\
+\midrule
+Flat MLP & none & none & 5 & 0.309 & primary \\
+DeepSets & set & mask & 5 & 0.459 & primary \\
+Full relation & geometry & none & 1 & 0.725 & development screen \\
+Distance relation & geometry & distance top-k & 5 & 0.844 & primary \\
+Learned attention & attention & mask & 1 & 0.142 & development screen \\
+Reachability relation & reachability & none & 5 & 0.478 & primary \\
+Reachability top-k & reachability & top-k & 5 & 0.546 & primary \\
+Graph critic only & critic graph & top-k & 3 & 0.211 & exploratory \\
+Graph actor + critic & reachability & top-k & 3 & 0.887 & exploratory \\
+\bottomrule
+\end{tabular}
+}%
+\end{table*}

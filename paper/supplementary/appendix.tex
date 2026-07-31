@@ -1,0 +1,31 @@
+\section{Resolved Training Configuration}
+
+The primary distance-relation runs use parameter sharing and the M2 team-value critic. The actor and critic learning rates are \(3\times10^{-4}\), Adam epsilon is \(10^{-5}\), and linear annealing has a floor of \(3\times10^{-5}\). PPO uses a clip coefficient of \(0.2\), five update epochs, eight minibatches, normalized advantages, and a target-KL value of \texttt{null}. The rollout has 256 steps in eight vector environments. GAE uses \(\gamma=0.99\) and \(\lambda=0.95\). Entropy, value, and maximum-gradient-norm coefficients are \(0.01\), \(0.5\), and \(0.5\), respectively.
+
+The actor has two typed message-passing layers, node embedding dimension 40, edge embedding dimension 32, masked-mean aggregation, and distance top-\(k=2\) pruning. Its final head has one hidden layer of width 128. The actor uses orthogonal initialization, tanh activations, and a squashed diagonal Gaussian output. The centralized team-value critic is an M2 encoder with hidden widths 128 and 128. All values in this paragraph are transcribed from the frozen resolved learning configuration and seed-zero manifest; those files are hashed in the artifact inventory.
+
+\section{Per-Training-Seed Results}
+
+\input{tables/per_seed_statistics.tex}
+
+The table reports individual learned-policy seeds and the across-training-seed mean, sample standard deviation, median, interquartile range, and bootstrap interval. A dash denotes the absent fourth or fifth seed in an explicitly exploratory three-seed row.
+
+\section{Seed Partitions and Access Protocol}
+
+Validation scenarios are listed in \texttt{configs/evaluation/stage3\_validation\_seeds.json}; sealed in-distribution scenarios are listed in \texttt{configs/evaluation/stage3\_sealed\_test\_seeds.json}; and OOD scenarios are listed in \texttt{configs/evaluation/stage3\_ood\_test\_seeds.json}. The machine-readable source inventory records a SHA-256 hash for each file and for the frozen aggregate outputs. During paper preparation these files were inventoried as ordinary bytes, but no simulator evaluator, checkpoint loader, training entry point, or OOD access command was invoked.
+
+\section{Checkpoint and Software Provenance}
+
+The primary source tag is \path{stage3-v0.3.0}, resolving to commit:
+\begin{center}
+\small\path{dd5873fe36a3f61fa0f42f1d4ffb8f26c3ccc5f5}
+\end{center}
+Checkpoint digests are retained in \path{reports/stage3_checkpoint_hashes.sha256}. The representative primary run manifest records package version \texttt{0.3.0}, PyTorch \texttt{2.12.0+cu130}, CUDA \texttt{13.0}, and CUDA execution. The Stage~3 preflight report records an NVIDIA GeForce RTX 5090. The frozen Stage~3 source and paper implementation-base commits are also written into \path{paper/generated/source_inventory.json}.
+
+\section{Additional Negative Evidence}
+
+Full and top-\(k\) reachability actors are less stable than the distance actor, and logical pruning does not create physical sparsity in the padded dense implementation. The later Stage~4B and Stage~4C allocation experiments did not establish a replacement primary method; their existing reports are inventoried only as optional negative context. No later sealed or OOD partition was reopened for this paper package.
+
+\section{Missing Optional Analysis}
+
+Training wall time was not reported because the available early timings include invalidated or oversubscribed screens and no defensible frozen aggregate exists. A real-world flight evaluation, uncertainty-aware sensing study, and safety-at-matched-interception comparison are future work; they were not launched during paper preparation. Complete verified bibliographic metadata is also pending.

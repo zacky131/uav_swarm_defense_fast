@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Per-training-seed sealed interception and across-seed descriptive statistics.}
+\label{tab:seed-statistics}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+Method & n & Seed 0 & Seed 1 & Seed 2 & Seed 3 & Seed 4 & Mean & SD & Median & IQR & CI low & CI high \\
+\midrule
+Flat IPPO & 5 & 0.403 & 0.251 & 0.307 & 0.239 & 0.344 & 0.309 & 0.068 & 0.307 & 0.093 & 0.258 & 0.361 \\
+M1 MAPPO (3 seeds) & 3 & 0.116 & 0.119 & 0.122 & — & — & 0.119 & 0.003 & 0.119 & 0.003 & 0.116 & 0.122 \\
+M2 MAPPO & 5 & 0.255 & 0.129 & 0.266 & 0.292 & 0.127 & 0.214 & 0.079 & 0.255 & 0.137 & 0.154 & 0.274 \\
+DeepSets & 5 & 0.577 & 0.532 & 0.127 & 0.584 & 0.474 & 0.459 & 0.191 & 0.532 & 0.103 & 0.288 & 0.571 \\
+Distance relation & 5 & 0.833 & 0.857 & 0.927 & 0.722 & 0.882 & 0.844 & 0.077 & 0.857 & 0.050 & 0.776 & 0.899 \\
+Reachability relation & 5 & 0.793 & 0.807 & 0.133 & 0.132 & 0.523 & 0.478 & 0.335 & 0.523 & 0.660 & 0.211 & 0.745 \\
+Reachability top-k & 5 & 0.107 & 0.793 & 0.839 & 0.868 & 0.123 & 0.546 & 0.394 & 0.793 & 0.716 & 0.251 & 0.841 \\
+Flat actor + graph critic (3 seeds) & 3 & 0.397 & 0.122 & 0.115 & — & — & 0.211 & 0.160 & 0.122 & 0.141 & 0.115 & 0.397 \\
+Graph actor + graph critic (3 seeds) & 3 & 0.892 & 0.905 & 0.864 & — & — & 0.887 & 0.021 & 0.892 & 0.020 & 0.864 & 0.905 \\
+\bottomrule
+\end{tabular}
+}%
+\end{table*}

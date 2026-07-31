@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Compared methods. Three-seed graph-critic rows are exploratory.}
+\label{tab:methods}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Method & Actor & Critic & Relation & Pruning & Actor par. & Critic par. & Seeds & Transitions \\
+\midrule
+Flat IPPO & flat MLP & independent value & none & none & 64516 & 64385 & 5 & 500k fixed-team \\
+M1 MAPPO & flat MLP & agent-conditioned & none & none & 161796 & 133377 & 3 & frozen control \\
+M2 MAPPO & flat MLP & team value & none & none & 64516 & 48513 & 5 & 500k fixed-team \\
+DeepSets & masked set & team value & set & validity mask & 29428 & 48513 & 5 & 200k + 500k \\
+Distance relation & relation graph & team value & geometry & distance top-k & 70164 & 48513 & 5 & 200k + 500k \\
+Reachability relation & relation graph & team value & reachability & none & 70420 & 48513 & 5 & 200k + 500k \\
+Reachability top-k & relation graph & team value & reachability & top-k & 70420 & 48513 & 5 & 200k + 500k \\
+Flat + graph critic & flat MLP & graph team value & critic only & top-k & 64516 & 45289 & 3 & exploratory \\
+Graph actor + critic & relation graph & graph team value & reachability & top-k & 70420 & 45289 & 3 & exploratory \\
+Hungarian & scripted & none & assignment & one-to-one & 0 & 0 & 0 & not trained \\
+Random & scripted & none & none & none & 0 & 0 & 0 & not trained \\
+\bottomrule
+\end{tabular}
+}%
+\end{table*}

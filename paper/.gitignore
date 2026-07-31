@@ -1,0 +1,9 @@
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+manuscript_relation_graph_uav_defense_draft.pdf

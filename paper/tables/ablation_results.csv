@@ -1,0 +1,10 @@
+Interception,Method,Pruning,Relation,Seeds,Status
+0.309,Flat MLP,none,none,5,primary
+0.459,DeepSets,mask,set,5,primary
+0.725,Full relation,none,geometry,1,development screen
+0.844,Distance relation,distance top-k,geometry,5,primary
+0.142,Learned attention,mask,attention,1,development screen
+0.478,Reachability relation,none,reachability,5,primary
+0.546,Reachability top-k,top-k,reachability,5,primary
+0.211,Graph critic only,top-k,critic graph,3,exploratory
+0.887,Graph actor + critic,top-k,reachability,3,exploratory

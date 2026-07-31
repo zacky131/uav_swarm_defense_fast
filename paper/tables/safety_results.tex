@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Sealed safety exposure. Events, pair-steps, and contact duration are distinct.}
+\label{tab:safety}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & Coll. starts & Pair-steps & Contact s & Episodes & Min. sep. & Boundary starts & Boundary s \\
+\midrule
+Flat IPPO & 1.21 & 3.97 & 0.79 & 0.67 & 1.52 & 1.93 & 3.85 \\
+M1 MAPPO (3 seeds) & 0.73 & 6.74 & 1.35 & 0.39 & 4.14 & 1.37 & 12.04 \\
+M2 MAPPO & 1.09 & 3.13 & 0.63 & 0.48 & 4.01 & 1.29 & 3.08 \\
+DeepSets & 0.94 & 3.16 & 0.63 & 0.55 & 2.18 & 1.88 & 3.39 \\
+Distance relation & 2.02 & 6.84 & 1.37 & 0.83 & 0.92 & 2.31 & 4.06 \\
+Reachability relation & 0.71 & 1.78 & 0.36 & 0.41 & 5.25 & 1.57 & 2.64 \\
+Reachability top-k & 1.09 & 5.30 & 1.06 & 0.47 & 5.69 & 1.48 & 2.51 \\
+Flat actor + graph critic (3 seeds) & 0.58 & 1.95 & 0.39 & 0.36 & 4.71 & 0.46 & 0.65 \\
+Graph actor + graph critic (3 seeds) & 1.83 & 6.78 & 1.36 & 0.82 & 0.95 & 2.52 & 4.53 \\
+Hungarian & 0.66 & 9.06 & 1.81 & 0.50 & 2.48 & 4.34 & 29.09 \\
+Random & 0.75 & 7.85 & 1.57 & 0.44 & 4.40 & 8.07 & 78.81 \\
+\bottomrule
+\end{tabular}
+}%
+\end{table*}

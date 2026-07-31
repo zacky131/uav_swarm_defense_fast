@@ -1,0 +1,387 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\title{Distance-Relation Graph Reinforcement Learning for Scalable Multi-UAV Swarm Defense}
+\author{Author names omitted for draft}
+\date{}
+
+\newcommand{\method}{DRG-MARL}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Cooperative interception of aerial threats requires multiple defenders to reason about changing defender--attacker relations while operating under decentralized observations and continuous control constraints.
+This paper presents \method, a parameter-shared distance-relation graph policy for multi-UAV swarm defense.
+Each defender constructs a local heterogeneous relation representation from its ego state, observable teammates, observable attackers, and protected-asset information.
+Relation-specific message passing processes defender--defender and attacker--defender interactions, while a team-value centralized critic is used only during training.
+The method is trained with a transfer-compatible curriculum and evaluated against flat IPPO, MAPPO variants, DeepSets, attention-based relations, analytical reachability relations, heuristic assignment, and random control.
+Across five training seeds on the sealed in-distribution evaluation, the distance-relation policy achieves an interception rate of \(0.844\) with a 95\% confidence interval of \([0.776,0.899]\), compared with \(0.309\) for frozen flat IPPO and \(0.459\) for DeepSets.
+The method also remains strongest in the tested population, dynamics, attacker-strategy, and observation-robustness conditions.
+However, its mission improvement is accompanied by increased collision exposure, and analytical reachability features do not outperform geometric relations.
+These findings show that explicit local relational processing is a strong representation for multi-UAV defense, while also identifying safety and physics-informed feature design as unresolved limitations.
+\end{abstract}
+
+\noindent\textbf{Keywords:}
+multi-agent reinforcement learning; graph neural networks; UAV swarm defense; cooperative interception; decentralized execution; relation reasoning
+
+\section{Introduction}
+
+Small autonomous aerial systems create a growing need for coordinated defensive interception.
+Unlike single-vehicle pursuit, multi-UAV defense requires defenders to divide attention across multiple threats, avoid redundant responses, maintain separation, and adapt to changing threat populations.
+Flat multi-agent policies can represent these interactions only implicitly through fixed-size concatenated observations.
+This becomes increasingly problematic when the number, ordering, and relevance of visible entities vary.
+
+Graph and set representations offer a natural alternative because they preserve entity structure and can share parameters across variable populations.
+However, it remains unclear whether the main benefit comes from permutation-invariant entity aggregation, generic learned attention, explicit relation processing, or physics-inspired reachability features.
+It is also important to evaluate mission performance together with safety exposure and computational cost rather than reporting interception alone.
+
+This paper studies these questions through a controlled representation comparison in a multi-UAV swarm-defense environment.
+The primary method uses relation-specific message passing over locally observable defender and attacker entities.
+Distance-based pruning retains tactically relevant local interactions while preserving decentralized execution.
+A centralized team-value critic is used only during training.
+
+The contributions are:
+
+\begin{enumerate}[leftmargin=*]
+    \item A parameter-shared local distance-relation graph actor for continuous multi-UAV interception under decentralized execution.
+    \item A controlled comparison of flat, permutation-invariant set, attention, generic relation, distance-pruned relation, and reachability-informed encoders under a common PPO training pipeline.
+    \item A multi-seed evaluation covering mission performance, collision and boundary exposure, computational cost, and generalization across tested populations and attacker conditions.
+    \item Evidence that geometric relation processing substantially outperforms the tested analytical reachability features, together with explicit reporting of negative results and the resulting mission--safety trade-off.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{Multi-Agent Reinforcement Learning for Cooperative Control}
+
+\todo{Summarize IPPO, MAPPO, parameter sharing, centralized training with decentralized execution, and cooperative continuous control. Insert verified references from the repository bibliography.}
+
+\subsection{Graph Representation Learning for Multi-Agent Systems}
+
+\todo{Discuss graph neural networks, relation networks, attention, and permutation-invariant encoders. Distinguish graph computation from learned communication.}
+
+\subsection{Multi-UAV Interception and Defensive Counter-Air}
+
+\todo{Review the most relevant multi-UAV interception and defensive counter-air studies already collected in the project. Emphasize differences in observations, action spaces, attacker strategies, and evaluation scale.}
+
+\subsection{Physics-Informed and Reachability-Aware Decision Making}
+
+\todo{Introduce interception-time and penetration-time concepts without claiming they are superior. State that the present work evaluates them as an ablation.}
+
+\section{Problem Formulation}
+
+\subsection{Multi-UAV Defense Task}
+
+Let \(\mathcal{D}_t\) and \(\mathcal{A}_t\) denote the active defender and attacker sets at time \(t\).
+Defender \(i\in\mathcal{D}_t\) applies a continuous motion command
+\begin{equation}
+    u_{i,t}\in\mathcal{U},
+\end{equation}
+subject to the vehicle motion and action limits defined by the simulator.
+
+An attacker is successfully intercepted when it enters the configured capture region of a defender.
+An attacker penetrates when it reaches the protected region before interception.
+The mission objective is to maximize interceptions and prevent penetrations while limiting collision, boundary, and energy costs.
+
+\subsection{Decentralized Observation}
+
+Defender \(i\) receives a structured local observation
+\begin{equation}
+o_{i,t}
+=
+\left(
+x^{\mathrm{ego}}_{i,t},
+X^{D}_{i,t},
+M^{D}_{i,t},
+X^{A}_{i,t},
+M^{A}_{i,t},
+x^{H}_{i,t}
+\right),
+\end{equation}
+where \(X^{D}_{i,t}\) and \(X^{A}_{i,t}\) are padded teammate and attacker entity tensors, \(M^{D}_{i,t}\) and \(M^{A}_{i,t}\) are validity masks, and \(x^{H}_{i,t}\) summarizes the protected asset or region.
+
+The decentralized actor cannot access hidden attackers, critic-only global state, or the simulator's global graph.
+
+\subsection{Objective}
+
+The shared team objective is
+\begin{equation}
+    J(\pi)
+    =
+    \mathbb{E}_{\pi}
+    \left[
+    \sum_{t=0}^{T-1}
+    \gamma^t r_t
+    \right].
+\end{equation}
+
+The paper reports the raw mission and safety components separately instead of relying only on a scalar return.
+
+\section{Proposed Distance-Relation Graph MARL}
+
+\subsection{Local Heterogeneous Relation Graph}
+
+For each defender, the actor constructs a local graph whose central node is the ego defender.
+Valid teammate and attacker entities form typed neighborhoods.
+Relation types include defender--defender and attacker--defender interactions.
+
+For relation \(r\), the message from entity \(j\) to ego defender \(i\) is
+\begin{equation}
+    m^{r}_{ji}
+    =
+    \phi_r
+    \left(
+    h_j,
+    h_i,
+    e^{r}_{ji}
+    \right),
+\end{equation}
+where \(e^{r}_{ji}\) contains observable relative geometry.
+
+Messages are aggregated using a masked mean:
+\begin{equation}
+    \bar m_i^r
+    =
+    \frac{
+    \sum_j M^r_{ji} m^r_{ji}
+    }{
+    \max\left(1,\sum_j M^r_{ji}\right)
+    }.
+\end{equation}
+
+The ego state is updated through a residual relation block:
+\begin{equation}
+    h'_i
+    =
+    \operatorname{LN}
+    \left[
+    h_i+
+    \psi\left(h_i,\bar m_i^{DD},\bar m_i^{AD},h_i^H\right)
+    \right].
+\end{equation}
+
+\subsection{Distance-Based Relation Pruning}
+
+For each defender, candidate attacker relations are ranked by observable geometric relevance.
+The retained neighborhood is
+\begin{equation}
+    \mathcal{N}^{A}_i
+    =
+    \operatorname{TopK}_{j}
+    \left(
+    -\bar d_{ij}
+    \right),
+\end{equation}
+subject to observation masks and sensing constraints.
+
+The paper must state the retained \(k\), tie-breaking rule, and whether dense padded execution is used.
+
+\subsection{Policy and Critic}
+
+The parameter-shared actor maps \(h'_i\) to the parameters of a squashed Gaussian motion policy.
+A centralized team-value critic maps the full training state to a scalar team value.
+The critic is unavailable during decentralized execution.
+
+\todo{Insert exact actor/critic layer sizes and parameter counts from resolved configurations.}
+
+\subsection{Training}
+
+The implementation reuses the validated PPO pipeline with generalized advantage estimation, active-agent masking, stored pre-tanh actions, current-policy entropy estimation, explicit termination/truncation treatment, and transfer-compatible checkpointing.
+
+\todo{Insert exact PPO hyperparameters from the resolved Stage 3 configurations.}
+
+\section{Experimental Methodology}
+
+\subsection{Environment and Scenarios}
+
+\IfFileExists{tables/environment.tex}{\input{tables/environment.tex}}{\todo{Generate Table 1: environment and scenario configuration.}}
+
+\todo{Describe direct and reactive attackers, wave scheduling, sensing assumptions, protected region, capture definition, and episode termination.}
+
+\subsection{Compared Methods}
+
+\IfFileExists{tables/methods.tex}{\input{tables/methods.tex}}{\todo{Generate Table 2: compared methods and architecture.}}
+
+The graph actor and critic are changed only in controlled ablations.
+All retained learned methods use the same action space, reward, curriculum opportunity, evaluation partitions, and PPO implementation.
+
+\subsection{Training Protocol}
+
+The training protocol consists of a transfer-compatible fixed-layout curriculum followed by fixed-team fine-tuning.
+Training seeds are treated as the primary experimental replicates.
+Validation scenarios are used for checkpoint selection; sealed and OOD partitions are opened only after architecture and hyperparameter decisions are frozen.
+
+\todo{Insert exact transition budgets, rollout length, number of vector environments, evaluation interval, checkpoint interval, and hardware.}
+
+\subsection{Metrics}
+
+Mission metrics include interception rate, penetrations, perfect-defense rate, return, and interception time.
+Safety metrics include unique collision starts, collision pair-steps, collision contact duration, episodes with collision, minimum defender separation, boundary entries, and boundary contact duration.
+Efficiency metrics include energy, distance traveled, training time, and inference latency.
+
+\subsection{Statistical Analysis}
+
+Each evaluation scenario is repeated for every frozen training seed.
+Episode outcomes are first aggregated within training seed.
+Across-seed means, sample standard deviations, medians, interquartile ranges, and bootstrap confidence intervals treat training seed as the experimental replicate.
+Scenario-paired comparisons are reported as complementary descriptive evidence.
+
+\section{Results}
+
+\subsection{Primary In-Distribution Results}
+
+\IfFileExists{tables/primary_results.tex}{\input{tables/primary_results.tex}}{\todo{Generate Table 3: primary mission results.}}
+
+The distance-relation actor achieves the strongest five-seed primary result, with mean interception \(0.844\) and a 95\% confidence interval of \([0.776,0.899]\).
+It improves over DeepSets by \(0.385\), with a paired training-seed confidence interval of \([0.215,0.610]\).
+The result indicates that explicit defender--attacker relational processing provides a substantial benefit beyond permutation-invariant set aggregation.
+
+\begin{figure}[t]
+    \centering
+    \IfFileExists{figures/primary_interception.pdf}
+    {\includegraphics[width=\linewidth]{figures/primary_interception.pdf}}
+    {\fbox{\parbox[c][45mm][c]{0.92\linewidth}{\centering Placeholder: primary interception comparison with seed points and 95\% CI.}}}
+    \caption{Primary sealed-test interception comparison. Training seed is the primary replicate.}
+    \label{fig:primary}
+\end{figure}
+
+\subsection{Mission--Safety Trade-Off}
+
+\IfFileExists{tables/safety_results.tex}{\input{tables/safety_results.tex}}{\todo{Generate Table 4: safety results.}}
+
+The distance-relation method improves interception but increases collision exposure relative to DeepSets.
+It therefore represents a mission--safety trade-off rather than unqualified dominance.
+
+\begin{figure}[t]
+    \centering
+    \IfFileExists{figures/mission_safety_tradeoff.pdf}
+    {\includegraphics[width=\linewidth]{figures/mission_safety_tradeoff.pdf}}
+    {\fbox{\parbox[c][45mm][c]{0.92\linewidth}{\centering Placeholder: interception versus collision-contact plot.}}}
+    \caption{Mission--safety trade-off across the main learned and heuristic methods.}
+    \label{fig:safety}
+\end{figure}
+
+\subsection{OOD and Population Generalization}
+
+\IfFileExists{tables/ood_results.tex}{\input{tables/ood_results.tex}}{\todo{Generate Table 5: OOD and population results.}}
+
+Across the tested OOD configurations, the distance-relation method remains the strongest evaluated policy.
+Its mean interception ranges from \(0.853\) to \(0.919\) in the population tests and from \(0.786\) to \(0.828\) in the dynamics, strategy, sector, and observation-robustness tests.
+These results support capacity-compatible execution over the tested conditions, not unrestricted zero-shot scalability.
+
+\begin{figure}[t]
+    \centering
+    \IfFileExists{figures/ood_generalization.pdf}
+    {\includegraphics[width=\linewidth]{figures/ood_generalization.pdf}}
+    {\fbox{\parbox[c][45mm][c]{0.92\linewidth}{\centering Placeholder: OOD generalization comparison.}}}
+    \caption{Generalization over the tested population, dynamics, attacker-strategy, and observation conditions.}
+    \label{fig:ood}
+\end{figure}
+
+\subsection{Computational Performance}
+
+\IfFileExists{tables/runtime_results.tex}{\input{tables/runtime_results.tex}}{\todo{Generate Table 6: computational results.}}
+
+The relation actor is more computationally expensive than the flat baseline.
+The implementation uses padded dense operations; therefore logical edge pruning does not automatically produce proportional latency or memory savings.
+
+\section{Ablation and Negative Results}
+
+\IfFileExists{tables/ablation_results.tex}{\input{tables/ablation_results.tex}}{\todo{Generate Table 7: representation and critic ablations.}}
+
+\subsection{Set Aggregation Versus Relation Processing}
+
+DeepSets improves over the flat baseline but remains substantially below the distance-relation actor.
+This separates the value of explicit relational reasoning from the value of entity-structured input alone.
+
+\subsection{Reachability Features}
+
+The full reachability and reachability top-\(k\) variants exhibit high training-seed variance and do not outperform geometric distance relations.
+Subsequent oracle diagnostics did not rescue the reachability formulation.
+Accordingly, reachability is reported as a negative ablation rather than the primary contribution.
+
+\subsection{Graph Critic}
+
+A graph critic with a flat actor remains weak.
+A graph actor plus graph critic is promising in an exploratory three-seed result, but it is not promoted above the five-seed primary method.
+
+\subsection{Logical Sparsity}
+
+Reducing retained logical edges does not reduce physical compute in the padded implementation.
+This negative result prevents an unsupported computational-sparsity claim.
+
+\begin{figure}[t]
+    \centering
+    \IfFileExists{figures/seed_stability.pdf}
+    {\includegraphics[width=\linewidth]{figures/seed_stability.pdf}}
+    {\fbox{\parbox[c][45mm][c]{0.92\linewidth}{\centering Placeholder: per-training-seed stability and collapsed reachability seeds.}}}
+    \caption{Per-seed stability of the main structured encoders.}
+    \label{fig:seeds}
+\end{figure}
+
+\section{Discussion}
+
+The experiments show that local defender--attacker relations are a more useful inductive bias than flat concatenation or independent set pooling for the tested defense task.
+The distance-relation actor also generalizes to different tested capacities because its shared encoders depend on feature schemas rather than fixed flattened observation dimensions.
+
+The reachability ablation demonstrates that adding analytical physics features does not guarantee improved learned control.
+In this environment, relative geometry and learned message processing are sufficient to produce a stronger and more stable policy.
+
+The main unresolved issue is safety.
+The most effective relation policy is more aggressive and has higher collision exposure.
+This should be interpreted as a limitation of the reward and control formulation rather than hidden by a single aggregate score.
+
+\section{Limitations}
+
+\begin{itemize}[leftmargin=*]
+    \item The evaluation is simulation-based and does not establish real-world operational performance.
+    \item The distance-relation policy increases collision exposure relative to safer but weaker methods.
+    \item OOD results cover only the explicitly tested populations and conditions.
+    \item Logical graph sparsity does not provide physical compute savings in the padded implementation.
+    \item The tested reachability features do not improve performance and may be redundant or poorly matched to the learned control problem.
+    \item The strongest graph actor--graph critic result uses fewer training seeds and remains exploratory.
+    \item The heuristic and optimization baselines depend on their low-level guidance implementations.
+\end{itemize}
+
+\section{Conclusion}
+
+This paper presented a distance-pruned relation-graph MARL policy for multi-UAV swarm defense.
+Controlled experiments show that explicit local relation processing substantially improves interception over flat IPPO, MAPPO controls, and DeepSets, while remaining effective across the tested population and OOD conditions.
+The results also reveal two important boundaries: analytical reachability features do not outperform geometric relations, and mission improvement is accompanied by increased collision exposure.
+These findings support relation-structured decentralized policies as a strong basis for scalable swarm defense while motivating future work on safety-aware control and higher-fidelity validation.
+
+\appendix
+
+\section{Hyperparameters}
+
+\todo{Insert the generated hyperparameter table from resolved Stage 3 configurations.}
+
+\section{Per-Seed Results}
+
+\todo{Insert all individual training-seed results for primary methods.}
+
+\section{Seed Partitions and Access Protocol}
+
+\todo{List development, validation, sealed-test, and OOD partition hashes without exposing unnecessary implementation details.}
+
+\section{Reproducibility Artifacts}
+
+\todo{List source commit, package version, Python, PyTorch, CUDA, GPU, checkpoint hashes, and artifact archive hashes.}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
