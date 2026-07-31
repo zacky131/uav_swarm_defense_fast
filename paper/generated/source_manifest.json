@@ -1333,7 +1333,7 @@
       "value": "not trained"
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.interception_rate.mean",
@@ -1345,7 +1345,7 @@
       "value": 0.3088333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.interception_rate.ci95_lower",
@@ -1357,7 +1357,7 @@
       "value": 0.2575
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.interception_rate.ci95_upper",
@@ -1477,7 +1477,7 @@
       "value": 0.34416666666666657
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.penetrations.mean",
@@ -1489,7 +1489,7 @@
       "value": 8.294
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.penetrations.ci95_lower",
@@ -1501,7 +1501,7 @@
       "value": 7.6739999999999995
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.penetrations.ci95_upper",
@@ -1513,7 +1513,7 @@
       "value": 8.91
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.perfect_defense.mean",
@@ -1525,7 +1525,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.perfect_defense.ci95_lower",
@@ -1537,7 +1537,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.perfect_defense.ci95_upper",
@@ -1549,7 +1549,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.deterministic_policy_return.mean",
@@ -1561,7 +1561,7 @@
       "value": -6.286307627233268
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.deterministic_policy_return.ci95_lower",
@@ -1573,7 +1573,7 @@
       "value": -7.467841971020033
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.deterministic_policy_return.ci95_upper",
@@ -1585,7 +1585,7 @@
       "value": -5.138318245598556
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.mean_interception_time.mean",
@@ -1597,7 +1597,7 @@
       "value": 26.2920138095238
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.mean_interception_time.ci95_lower",
@@ -1609,7 +1609,7 @@
       "value": 24.16665428571428
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.f0_ippo_phaseb.mean_interception_time.ci95_upper",
@@ -1753,7 +1753,7 @@
       "value": 3.8548
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.interception_rate.mean",
@@ -1765,7 +1765,7 @@
       "value": 0.11888888888888889
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.interception_rate.ci95_lower",
@@ -1777,7 +1777,7 @@
       "value": 0.1158333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.interception_rate.ci95_upper",
@@ -1873,7 +1873,7 @@
       "value": 0.12166666666666667
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.penetrations.mean",
@@ -1885,7 +1885,7 @@
       "value": 10.573333333333332
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.penetrations.ci95_lower",
@@ -1897,7 +1897,7 @@
       "value": 10.54
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.penetrations.ci95_upper",
@@ -1909,7 +1909,7 @@
       "value": 10.61
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.perfect_defense.mean",
@@ -1921,7 +1921,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.perfect_defense.ci95_lower",
@@ -1933,7 +1933,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.perfect_defense.ci95_upper",
@@ -1945,7 +1945,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.deterministic_policy_return.mean",
@@ -1957,7 +1957,7 @@
       "value": -13.173659573158742
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.deterministic_policy_return.ci95_lower",
@@ -1969,7 +1969,7 @@
       "value": -19.989090240796806
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.deterministic_policy_return.ci95_upper",
@@ -1981,7 +1981,7 @@
       "value": -9.451069395876168
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.mean_interception_time.mean",
@@ -1993,7 +1993,7 @@
       "value": 20.71748888888889
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.mean_interception_time.ci95_lower",
@@ -2005,7 +2005,7 @@
       "value": 17.937
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c0_m1_mappo.mean_interception_time.ci95_upper",
@@ -2149,7 +2149,7 @@
       "value": 12.036666666666656
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.interception_rate.mean",
@@ -2161,7 +2161,7 @@
       "value": 0.21399999999999997
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.interception_rate.ci95_lower",
@@ -2173,7 +2173,7 @@
       "value": 0.15366666666666665
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.interception_rate.ci95_upper",
@@ -2293,7 +2293,7 @@
       "value": 0.12749999999999997
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.penetrations.mean",
@@ -2305,7 +2305,7 @@
       "value": 9.432
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.penetrations.ci95_lower",
@@ -2317,7 +2317,7 @@
       "value": 8.708
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.penetrations.ci95_upper",
@@ -2329,7 +2329,7 @@
       "value": 10.156
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.perfect_defense.mean",
@@ -2341,7 +2341,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.perfect_defense.ci95_lower",
@@ -2353,7 +2353,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.perfect_defense.ci95_upper",
@@ -2365,7 +2365,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.deterministic_policy_return.mean",
@@ -2377,7 +2377,7 @@
       "value": -8.286000564749717
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.deterministic_policy_return.ci95_lower",
@@ -2389,7 +2389,7 @@
       "value": -9.103833750048018
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.deterministic_policy_return.ci95_upper",
@@ -2401,7 +2401,7 @@
       "value": -7.468167379451418
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.mean_interception_time.mean",
@@ -2413,7 +2413,7 @@
       "value": 24.00356190476191
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.mean_interception_time.ci95_lower",
@@ -2425,7 +2425,7 @@
       "value": 21.911708571428573
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.c1_m2_mappo.mean_interception_time.ci95_upper",
@@ -2569,7 +2569,7 @@
       "value": 3.0784000000000002
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.interception_rate.mean",
@@ -2581,7 +2581,7 @@
       "value": 0.4588333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.interception_rate.ci95_lower",
@@ -2593,7 +2593,7 @@
       "value": 0.2876666666666666
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.interception_rate.ci95_upper",
@@ -2713,7 +2713,7 @@
       "value": 0.4741666666666666
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.penetrations.mean",
@@ -2725,7 +2725,7 @@
       "value": 6.4940000000000015
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.penetrations.ci95_lower",
@@ -2737,7 +2737,7 @@
       "value": 5.168
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.penetrations.ci95_upper",
@@ -2749,7 +2749,7 @@
       "value": 8.548
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.perfect_defense.mean",
@@ -2761,7 +2761,7 @@
       "value": 0.004
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.perfect_defense.ci95_lower",
@@ -2773,7 +2773,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.perfect_defense.ci95_upper",
@@ -2785,7 +2785,7 @@
       "value": 0.008
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.deterministic_policy_return.mean",
@@ -2797,7 +2797,7 @@
       "value": -2.47760189133544
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.deterministic_policy_return.ci95_lower",
@@ -2809,7 +2809,7 @@
       "value": -5.981253460699463
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.deterministic_policy_return.ci95_upper",
@@ -2821,7 +2821,7 @@
       "value": -0.22316952797093442
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.mean_interception_time.mean",
@@ -2833,7 +2833,7 @@
       "value": 25.88873268398269
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.mean_interception_time.ci95_lower",
@@ -2845,7 +2845,7 @@
       "value": 25.101201298701294
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.s1_deepsets.mean_interception_time.ci95_upper",
@@ -2989,7 +2989,7 @@
       "value": 3.3907999999999996
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.interception_rate.mean",
@@ -3001,7 +3001,7 @@
       "value": 0.844
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.interception_rate.ci95_lower",
@@ -3013,7 +3013,7 @@
       "value": 0.776
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.interception_rate.ci95_upper",
@@ -3133,7 +3133,7 @@
       "value": 0.8825
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.penetrations.mean",
@@ -3145,7 +3145,7 @@
       "value": 1.8699999999999999
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.penetrations.ci95_lower",
@@ -3157,7 +3157,7 @@
       "value": 1.216
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.penetrations.ci95_upper",
@@ -3169,7 +3169,7 @@
       "value": 2.624
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.perfect_defense.mean",
@@ -3181,7 +3181,7 @@
       "value": 0.2
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.perfect_defense.ci95_lower",
@@ -3193,7 +3193,7 @@
       "value": 0.068
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.perfect_defense.ci95_upper",
@@ -3205,7 +3205,7 @@
       "value": 0.35
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.deterministic_policy_return.mean",
@@ -3217,7 +3217,7 @@
       "value": 6.2604169509805185
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.deterministic_policy_return.ci95_lower",
@@ -3229,7 +3229,7 @@
       "value": 4.608766729387997
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.deterministic_policy_return.ci95_upper",
@@ -3241,7 +3241,7 @@
       "value": 7.592359843732117
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.mean_interception_time.mean",
@@ -3253,7 +3253,7 @@
       "value": 23.885870966810966
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.mean_interception_time.ci95_lower",
@@ -3265,7 +3265,7 @@
       "value": 23.35372236652237
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g2_relation_distance.mean_interception_time.ci95_upper",
@@ -3409,7 +3409,7 @@
       "value": 4.056400000000002
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.interception_rate.mean",
@@ -3421,7 +3421,7 @@
       "value": 0.47783333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.interception_rate.ci95_lower",
@@ -3433,7 +3433,7 @@
       "value": 0.211
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.interception_rate.ci95_upper",
@@ -3553,7 +3553,7 @@
       "value": 0.5225000000000001
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.penetrations.mean",
@@ -3565,7 +3565,7 @@
       "value": 6.266
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.penetrations.ci95_lower",
@@ -3577,7 +3577,7 @@
       "value": 3.0620000000000003
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.penetrations.ci95_upper",
@@ -3589,7 +3589,7 @@
       "value": 9.470000000000002
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.perfect_defense.mean",
@@ -3601,7 +3601,7 @@
       "value": 0.05600000000000001
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.perfect_defense.ci95_lower",
@@ -3613,7 +3613,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.perfect_defense.ci95_upper",
@@ -3625,7 +3625,7 @@
       "value": 0.11599999999999999
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.deterministic_policy_return.mean",
@@ -3637,7 +3637,7 @@
       "value": -1.6919794989559658
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.deterministic_policy_return.ci95_lower",
@@ -3649,7 +3649,7 @@
       "value": -7.514415018253089
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.deterministic_policy_return.ci95_upper",
@@ -3661,7 +3661,7 @@
       "value": 4.130456020341157
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.mean_interception_time.mean",
@@ -3673,7 +3673,7 @@
       "value": 24.138580014430016
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.mean_interception_time.ci95_lower",
@@ -3685,7 +3685,7 @@
       "value": 20.246084242424242
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g4_reachability.mean_interception_time.ci95_upper",
@@ -3829,7 +3829,7 @@
       "value": 2.6368
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.interception_rate.mean",
@@ -3841,7 +3841,7 @@
       "value": 0.546
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.interception_rate.ci95_lower",
@@ -3853,7 +3853,7 @@
       "value": 0.25066666666666665
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.interception_rate.ci95_upper",
@@ -3973,7 +3973,7 @@
       "value": 0.12333333333333334
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.penetrations.mean",
@@ -3985,7 +3985,7 @@
       "value": 5.448
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.penetrations.ci95_lower",
@@ -3997,7 +3997,7 @@
       "value": 1.904
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.penetrations.ci95_upper",
@@ -4009,7 +4009,7 @@
       "value": 8.991999999999999
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.perfect_defense.mean",
@@ -4021,7 +4021,7 @@
       "value": 0.09
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.perfect_defense.ci95_lower",
@@ -4033,7 +4033,7 @@
       "value": 0.012
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.perfect_defense.ci95_upper",
@@ -4045,7 +4045,7 @@
       "value": 0.174
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.deterministic_policy_return.mean",
@@ -4057,7 +4057,7 @@
       "value": -0.3730932163315302
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.deterministic_policy_return.ci95_lower",
@@ -4069,7 +4069,7 @@
       "value": -6.677497548910333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.deterministic_policy_return.ci95_upper",
@@ -4081,7 +4081,7 @@
       "value": 5.931311116247271
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.mean_interception_time.mean",
@@ -4093,7 +4093,7 @@
       "value": 23.48170546897547
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.mean_interception_time.ci95_lower",
@@ -4105,7 +4105,7 @@
       "value": 22.105220101010097
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.g5_reachability_topk.mean_interception_time.ci95_upper",
@@ -4249,7 +4249,7 @@
       "value": 2.5052
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.interception_rate.mean",
@@ -4261,7 +4261,7 @@
       "value": 0.21138888888888885
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.interception_rate.ci95_lower",
@@ -4273,7 +4273,7 @@
       "value": 0.115
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.interception_rate.ci95_upper",
@@ -4369,7 +4369,7 @@
       "value": 0.115
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.penetrations.mean",
@@ -4381,7 +4381,7 @@
       "value": 9.463333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.penetrations.ci95_lower",
@@ -4393,7 +4393,7 @@
       "value": 7.239999999999999
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.penetrations.ci95_upper",
@@ -4405,7 +4405,7 @@
       "value": 10.62
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.perfect_defense.mean",
@@ -4417,7 +4417,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.perfect_defense.ci95_lower",
@@ -4429,7 +4429,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.perfect_defense.ci95_upper",
@@ -4441,7 +4441,7 @@
       "value": 0.0
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.deterministic_policy_return.mean",
@@ -4453,7 +4453,7 @@
       "value": -7.623665392823061
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.deterministic_policy_return.ci95_lower",
@@ -4465,7 +4465,7 @@
       "value": -9.582447084159853
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.deterministic_policy_return.ci95_upper",
@@ -4477,7 +4477,7 @@
       "value": -3.7317863548214434
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.mean_interception_time.mean",
@@ -4489,7 +4489,7 @@
       "value": 22.796087037037037
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.mean_interception_time.ci95_lower",
@@ -4501,7 +4501,7 @@
       "value": 20.3175
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gc_flat_graph_critic.mean_interception_time.ci95_upper",
@@ -4645,7 +4645,7 @@
       "value": 0.6460000000000002
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.interception_rate.mean",
@@ -4657,7 +4657,7 @@
       "value": 0.8869444444444445
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.interception_rate.ci95_lower",
@@ -4669,7 +4669,7 @@
       "value": 0.8641666666666664
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.interception_rate.ci95_upper",
@@ -4765,7 +4765,7 @@
       "value": 0.8641666666666665
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.penetrations.mean",
@@ -4777,7 +4777,7 @@
       "value": 1.3566666666666667
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.penetrations.ci95_lower",
@@ -4789,7 +4789,7 @@
       "value": 1.14
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.penetrations.ci95_upper",
@@ -4801,7 +4801,7 @@
       "value": 1.63
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.perfect_defense.mean",
@@ -4813,7 +4813,7 @@
       "value": 0.29666666666666663
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.perfect_defense.ci95_lower",
@@ -4825,7 +4825,7 @@
       "value": 0.19000000000000003
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.perfect_defense.ci95_upper",
@@ -4837,7 +4837,7 @@
       "value": 0.38000000000000006
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.deterministic_policy_return.mean",
@@ -4849,7 +4849,7 @@
       "value": 7.181176318343162
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.deterministic_policy_return.ci95_lower",
@@ -4861,7 +4861,7 @@
       "value": 6.561699373408556
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.deterministic_policy_return.ci95_upper",
@@ -4873,7 +4873,7 @@
       "value": 7.923309713329314
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.mean_interception_time.mean",
@@ -4885,7 +4885,7 @@
       "value": 24.314417893217893
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.mean_interception_time.ci95_lower",
@@ -4897,7 +4897,7 @@
       "value": 23.974174314574316
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/tables/primary_results.tex",
       "key": "primary.gac_reachability_graph_critic.mean_interception_time.ci95_upper",
@@ -6151,7 +6151,7 @@
       "key": "ablation.flat_mlp.method",
       "method": "Flat MLP",
       "metric": "method",
-      "source_column_or_key": "Ablation/Flat MLP/method",
+      "source_column_or_key": "method metadata/Flat MLP/method",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "Flat MLP"
@@ -6163,7 +6163,7 @@
       "key": "ablation.flat_mlp.relation",
       "method": "Flat MLP",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Flat MLP/relation",
+      "source_column_or_key": "method metadata/Flat MLP/relation",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "none"
@@ -6175,7 +6175,7 @@
       "key": "ablation.flat_mlp.pruning",
       "method": "Flat MLP",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Flat MLP/pruning",
+      "source_column_or_key": "method metadata/Flat MLP/pruning",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "none"
@@ -6187,7 +6187,7 @@
       "key": "ablation.flat_mlp.training_seeds",
       "method": "Flat MLP",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Flat MLP/training_seeds",
+      "source_column_or_key": "method metadata/Flat MLP/training_seeds",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": 5
@@ -6199,10 +6199,10 @@
       "key": "ablation.flat_mlp.interception",
       "method": "Flat MLP",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Flat MLP/interception",
+      "source_column_or_key": "hierarchical_statistics/interception_rate/f0_ippo_phaseb/across_training_seeds/mean",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
-      "value": 0.309
+      "value": 0.3088333333333333
     },
     {
       "aggregation_rule": "reported method metadata or mean across training seeds",
@@ -6211,7 +6211,7 @@
       "key": "ablation.flat_mlp.status",
       "method": "Flat MLP",
       "metric": "status",
-      "source_column_or_key": "Ablation/Flat MLP/status",
+      "source_column_or_key": "method metadata/Flat MLP/status",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "primary"
@@ -6223,7 +6223,7 @@
       "key": "ablation.deepsets.method",
       "method": "DeepSets",
       "metric": "method",
-      "source_column_or_key": "Ablation/DeepSets/method",
+      "source_column_or_key": "method metadata/DeepSets/method",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "DeepSets"
@@ -6235,7 +6235,7 @@
       "key": "ablation.deepsets.relation",
       "method": "DeepSets",
       "metric": "relation",
-      "source_column_or_key": "Ablation/DeepSets/relation",
+      "source_column_or_key": "method metadata/DeepSets/relation",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "set"
@@ -6247,7 +6247,7 @@
       "key": "ablation.deepsets.pruning",
       "method": "DeepSets",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/DeepSets/pruning",
+      "source_column_or_key": "method metadata/DeepSets/pruning",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "mask"
@@ -6259,7 +6259,7 @@
       "key": "ablation.deepsets.training_seeds",
       "method": "DeepSets",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/DeepSets/training_seeds",
+      "source_column_or_key": "method metadata/DeepSets/training_seeds",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": 5
@@ -6271,10 +6271,10 @@
       "key": "ablation.deepsets.interception",
       "method": "DeepSets",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/DeepSets/interception",
+      "source_column_or_key": "hierarchical_statistics/interception_rate/s1_deepsets/across_training_seeds/mean",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
-      "value": 0.459
+      "value": 0.4588333333333333
     },
     {
       "aggregation_rule": "reported method metadata or mean across training seeds",
@@ -6283,7 +6283,7 @@
       "key": "ablation.deepsets.status",
       "method": "DeepSets",
       "metric": "status",
-      "source_column_or_key": "Ablation/DeepSets/status",
+      "source_column_or_key": "method metadata/DeepSets/status",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "primary"
@@ -6295,8 +6295,8 @@
       "key": "ablation.full_relation.method",
       "method": "Full relation",
       "metric": "method",
-      "source_column_or_key": "Ablation/Full relation/method",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Full relation/method",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "Full relation"
     },
@@ -6307,8 +6307,8 @@
       "key": "ablation.full_relation.relation",
       "method": "Full relation",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Full relation/relation",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Full relation/relation",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "geometry"
     },
@@ -6319,8 +6319,8 @@
       "key": "ablation.full_relation.pruning",
       "method": "Full relation",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Full relation/pruning",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Full relation/pruning",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "none"
     },
@@ -6331,8 +6331,8 @@
       "key": "ablation.full_relation.training_seeds",
       "method": "Full relation",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Full relation/training_seeds",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Full relation/training_seeds",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": 1
     },
@@ -6343,8 +6343,8 @@
       "key": "ablation.full_relation.interception",
       "method": "Full relation",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Full relation/interception",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "policy=stage3_p1_relation_full_phaseb_seed0__best_mission/mean_interception_rate",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": 0.725
     },
@@ -6355,8 +6355,8 @@
       "key": "ablation.full_relation.status",
       "method": "Full relation",
       "metric": "status",
-      "source_column_or_key": "Ablation/Full relation/status",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Full relation/status",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "development screen"
     },
@@ -6367,7 +6367,7 @@
       "key": "ablation.distance_relation.method",
       "method": "Distance relation",
       "metric": "method",
-      "source_column_or_key": "Ablation/Distance relation/method",
+      "source_column_or_key": "method metadata/Distance relation/method",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "Distance relation"
@@ -6379,7 +6379,7 @@
       "key": "ablation.distance_relation.relation",
       "method": "Distance relation",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Distance relation/relation",
+      "source_column_or_key": "method metadata/Distance relation/relation",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "geometry"
@@ -6391,7 +6391,7 @@
       "key": "ablation.distance_relation.pruning",
       "method": "Distance relation",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Distance relation/pruning",
+      "source_column_or_key": "method metadata/Distance relation/pruning",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "distance top-k"
@@ -6403,7 +6403,7 @@
       "key": "ablation.distance_relation.training_seeds",
       "method": "Distance relation",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Distance relation/training_seeds",
+      "source_column_or_key": "method metadata/Distance relation/training_seeds",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": 5
@@ -6415,7 +6415,7 @@
       "key": "ablation.distance_relation.interception",
       "method": "Distance relation",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Distance relation/interception",
+      "source_column_or_key": "hierarchical_statistics/interception_rate/g2_relation_distance/across_training_seeds/mean",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": 0.844
@@ -6427,7 +6427,7 @@
       "key": "ablation.distance_relation.status",
       "method": "Distance relation",
       "metric": "status",
-      "source_column_or_key": "Ablation/Distance relation/status",
+      "source_column_or_key": "method metadata/Distance relation/status",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "primary"
@@ -6439,8 +6439,8 @@
       "key": "ablation.learned_attention.method",
       "method": "Learned attention",
       "metric": "method",
-      "source_column_or_key": "Ablation/Learned attention/method",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Learned attention/method",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "Learned attention"
     },
@@ -6451,8 +6451,8 @@
       "key": "ablation.learned_attention.relation",
       "method": "Learned attention",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Learned attention/relation",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Learned attention/relation",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "attention"
     },
@@ -6463,8 +6463,8 @@
       "key": "ablation.learned_attention.pruning",
       "method": "Learned attention",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Learned attention/pruning",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Learned attention/pruning",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "mask"
     },
@@ -6475,8 +6475,8 @@
       "key": "ablation.learned_attention.training_seeds",
       "method": "Learned attention",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Learned attention/training_seeds",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Learned attention/training_seeds",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": 1
     },
@@ -6487,10 +6487,10 @@
       "key": "ablation.learned_attention.interception",
       "method": "Learned attention",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Learned attention/interception",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "policy=stage3_p1_attention_phaseb_seed0__best_mission/mean_interception_rate",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
-      "value": 0.142
+      "value": 0.14166666666666666
     },
     {
       "aggregation_rule": "reported development screen",
@@ -6499,8 +6499,8 @@
       "key": "ablation.learned_attention.status",
       "method": "Learned attention",
       "metric": "status",
-      "source_column_or_key": "Ablation/Learned attention/status",
-      "source_file": "reports/stage3_encoder_screening.md",
+      "source_column_or_key": "method metadata/Learned attention/status",
+      "source_file": "outputs/stage3/phase1_development/comparison_summary.json",
       "training_seed": "n=1",
       "value": "development screen"
     },
@@ -6511,7 +6511,7 @@
       "key": "ablation.reachability_relation.method",
       "method": "Reachability relation",
       "metric": "method",
-      "source_column_or_key": "Ablation/Reachability relation/method",
+      "source_column_or_key": "method metadata/Reachability relation/method",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "Reachability relation"
@@ -6523,7 +6523,7 @@
       "key": "ablation.reachability_relation.relation",
       "method": "Reachability relation",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Reachability relation/relation",
+      "source_column_or_key": "method metadata/Reachability relation/relation",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "reachability"
@@ -6535,7 +6535,7 @@
       "key": "ablation.reachability_relation.pruning",
       "method": "Reachability relation",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Reachability relation/pruning",
+      "source_column_or_key": "method metadata/Reachability relation/pruning",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "none"
@@ -6547,7 +6547,7 @@
       "key": "ablation.reachability_relation.training_seeds",
       "method": "Reachability relation",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Reachability relation/training_seeds",
+      "source_column_or_key": "method metadata/Reachability relation/training_seeds",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": 5
@@ -6559,10 +6559,10 @@
       "key": "ablation.reachability_relation.interception",
       "method": "Reachability relation",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Reachability relation/interception",
+      "source_column_or_key": "hierarchical_statistics/interception_rate/g4_reachability/across_training_seeds/mean",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
-      "value": 0.478
+      "value": 0.47783333333333333
     },
     {
       "aggregation_rule": "reported method metadata or mean across training seeds",
@@ -6571,7 +6571,7 @@
       "key": "ablation.reachability_relation.status",
       "method": "Reachability relation",
       "metric": "status",
-      "source_column_or_key": "Ablation/Reachability relation/status",
+      "source_column_or_key": "method metadata/Reachability relation/status",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "primary"
@@ -6583,7 +6583,7 @@
       "key": "ablation.reachability_top-k.method",
       "method": "Reachability top-k",
       "metric": "method",
-      "source_column_or_key": "Ablation/Reachability top-k/method",
+      "source_column_or_key": "method metadata/Reachability top-k/method",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "Reachability top-k"
@@ -6595,7 +6595,7 @@
       "key": "ablation.reachability_top-k.relation",
       "method": "Reachability top-k",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Reachability top-k/relation",
+      "source_column_or_key": "method metadata/Reachability top-k/relation",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "reachability"
@@ -6607,7 +6607,7 @@
       "key": "ablation.reachability_top-k.pruning",
       "method": "Reachability top-k",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Reachability top-k/pruning",
+      "source_column_or_key": "method metadata/Reachability top-k/pruning",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "top-k"
@@ -6619,7 +6619,7 @@
       "key": "ablation.reachability_top-k.training_seeds",
       "method": "Reachability top-k",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Reachability top-k/training_seeds",
+      "source_column_or_key": "method metadata/Reachability top-k/training_seeds",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": 5
@@ -6631,7 +6631,7 @@
       "key": "ablation.reachability_top-k.interception",
       "method": "Reachability top-k",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Reachability top-k/interception",
+      "source_column_or_key": "hierarchical_statistics/interception_rate/g5_reachability_topk/across_training_seeds/mean",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": 0.546
@@ -6643,7 +6643,7 @@
       "key": "ablation.reachability_top-k.status",
       "method": "Reachability top-k",
       "metric": "status",
-      "source_column_or_key": "Ablation/Reachability top-k/status",
+      "source_column_or_key": "method metadata/Reachability top-k/status",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=5",
       "value": "primary"
@@ -6655,7 +6655,7 @@
       "key": "ablation.graph_critic_only.method",
       "method": "Graph critic only",
       "metric": "method",
-      "source_column_or_key": "Ablation/Graph critic only/method",
+      "source_column_or_key": "method metadata/Graph critic only/method",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "Graph critic only"
@@ -6667,7 +6667,7 @@
       "key": "ablation.graph_critic_only.relation",
       "method": "Graph critic only",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Graph critic only/relation",
+      "source_column_or_key": "method metadata/Graph critic only/relation",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "critic graph"
@@ -6679,7 +6679,7 @@
       "key": "ablation.graph_critic_only.pruning",
       "method": "Graph critic only",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Graph critic only/pruning",
+      "source_column_or_key": "method metadata/Graph critic only/pruning",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "top-k"
@@ -6691,7 +6691,7 @@
       "key": "ablation.graph_critic_only.training_seeds",
       "method": "Graph critic only",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Graph critic only/training_seeds",
+      "source_column_or_key": "method metadata/Graph critic only/training_seeds",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": 3
@@ -6703,10 +6703,10 @@
       "key": "ablation.graph_critic_only.interception",
       "method": "Graph critic only",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Graph critic only/interception",
+      "source_column_or_key": "hierarchical_statistics/interception_rate/gc_flat_graph_critic/across_training_seeds/mean",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
-      "value": 0.211
+      "value": 0.21138888888888885
     },
     {
       "aggregation_rule": "reported method metadata or mean across training seeds",
@@ -6715,7 +6715,7 @@
       "key": "ablation.graph_critic_only.status",
       "method": "Graph critic only",
       "metric": "status",
-      "source_column_or_key": "Ablation/Graph critic only/status",
+      "source_column_or_key": "method metadata/Graph critic only/status",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "exploratory"
@@ -6727,7 +6727,7 @@
       "key": "ablation.graph_actor_plus_critic.method",
       "method": "Graph actor + critic",
       "metric": "method",
-      "source_column_or_key": "Ablation/Graph actor + critic/method",
+      "source_column_or_key": "method metadata/Graph actor + critic/method",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "Graph actor + critic"
@@ -6739,7 +6739,7 @@
       "key": "ablation.graph_actor_plus_critic.relation",
       "method": "Graph actor + critic",
       "metric": "relation",
-      "source_column_or_key": "Ablation/Graph actor + critic/relation",
+      "source_column_or_key": "method metadata/Graph actor + critic/relation",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "reachability"
@@ -6751,7 +6751,7 @@
       "key": "ablation.graph_actor_plus_critic.pruning",
       "method": "Graph actor + critic",
       "metric": "pruning",
-      "source_column_or_key": "Ablation/Graph actor + critic/pruning",
+      "source_column_or_key": "method metadata/Graph actor + critic/pruning",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "top-k"
@@ -6763,7 +6763,7 @@
       "key": "ablation.graph_actor_plus_critic.training_seeds",
       "method": "Graph actor + critic",
       "metric": "training_seeds",
-      "source_column_or_key": "Ablation/Graph actor + critic/training_seeds",
+      "source_column_or_key": "method metadata/Graph actor + critic/training_seeds",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": 3
@@ -6775,10 +6775,10 @@
       "key": "ablation.graph_actor_plus_critic.interception",
       "method": "Graph actor + critic",
       "metric": "interception_rate",
-      "source_column_or_key": "Ablation/Graph actor + critic/interception",
+      "source_column_or_key": "hierarchical_statistics/interception_rate/gac_reachability_graph_critic/across_training_seeds/mean",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
-      "value": 0.887
+      "value": 0.8869444444444445
     },
     {
       "aggregation_rule": "reported method metadata or mean across training seeds",
@@ -6787,13 +6787,13 @@
       "key": "ablation.graph_actor_plus_critic.status",
       "method": "Graph actor + critic",
       "metric": "status",
-      "source_column_or_key": "Ablation/Graph actor + critic/status",
+      "source_column_or_key": "method metadata/Graph actor + critic/status",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "n=3",
       "value": "exploratory"
     },
     {
-      "aggregation_rule": "paired bootstrap across five training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "paired bootstrap across five training seeds (10,000 resamples; metric seed 330+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/manuscript.tex",
       "key": "effects.distance_minus_deepsets.interception.difference_mean",
@@ -6805,7 +6805,7 @@
       "value": 0.38516666666666666
     },
     {
-      "aggregation_rule": "paired bootstrap across five training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "paired bootstrap across five training seeds (10,000 resamples; metric seed 330+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/manuscript.tex",
       "key": "effects.distance_minus_deepsets.interception.difference_ci95_lower",
@@ -6817,7 +6817,7 @@
       "value": 0.21533333333333332
     },
     {
-      "aggregation_rule": "paired bootstrap across five training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "paired bootstrap across five training seeds (10,000 resamples; metric seed 330+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/manuscript.tex",
       "key": "effects.distance_minus_deepsets.interception.difference_ci95_upper",
@@ -7180,13 +7180,37 @@
       "aggregation_rule": "frozen Stage 3 statistical protocol",
       "evaluation_partition": "statistical protocol",
       "generated_artifact": "paper/manuscript.tex",
-      "key": "statistics.bootstrap_seed",
+      "key": "statistics.primary_interception_bootstrap_seed",
       "method": "Distance relation",
-      "metric": "bootstrap_seed",
-      "source_column_or_key": "notes/bootstrap_seed",
+      "metric": "primary_interception_bootstrap_seed",
+      "source_column_or_key": "notes/primary_interception_bootstrap_seed",
       "source_file": "outputs/stage3/stage3_primary_statistics.json",
       "training_seed": "training seed is replicate",
-      "value": 202503
+      "value": 300
+    },
+    {
+      "aggregation_rule": "frozen Stage 3 statistical protocol",
+      "evaluation_partition": "statistical protocol",
+      "generated_artifact": "paper/manuscript.tex",
+      "key": "statistics.paired_training_seed_interception_bootstrap_seed",
+      "method": "Distance relation",
+      "metric": "paired_training_seed_interception_bootstrap_seed",
+      "source_column_or_key": "notes/paired_training_seed_interception_bootstrap_seed",
+      "source_file": "outputs/stage3/stage3_primary_statistics.json",
+      "training_seed": "training seed is replicate",
+      "value": 330
+    },
+    {
+      "aggregation_rule": "frozen Stage 3 statistical protocol",
+      "evaluation_partition": "statistical protocol",
+      "generated_artifact": "paper/manuscript.tex",
+      "key": "statistics.paired_scenario_bootstrap_seed",
+      "method": "Distance relation",
+      "metric": "paired_scenario_bootstrap_seed",
+      "source_column_or_key": "notes/paired_scenario_bootstrap_seed",
+      "source_file": "outputs/stage3/stage3_primary_statistics.json",
+      "training_seed": "training seed is replicate",
+      "value": 360
     },
     {
       "aggregation_rule": "schematic; no quantitative result encoded",
@@ -7225,7 +7249,7 @@
       "value": "schematic"
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.f0_ippo_phaseb.interception_rate.mean",
@@ -7237,7 +7261,7 @@
       "value": 0.3088333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.f0_ippo_phaseb.interception_rate.ci95_lower",
@@ -7249,7 +7273,7 @@
       "value": 0.2575
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.f0_ippo_phaseb.interception_rate.ci95_upper",
@@ -7261,7 +7285,7 @@
       "value": 0.36050000000000004
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.c1_m2_mappo.interception_rate.mean",
@@ -7273,7 +7297,7 @@
       "value": 0.21399999999999997
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.c1_m2_mappo.interception_rate.ci95_lower",
@@ -7285,7 +7309,7 @@
       "value": 0.15366666666666665
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.c1_m2_mappo.interception_rate.ci95_upper",
@@ -7297,7 +7321,7 @@
       "value": 0.2743333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.s1_deepsets.interception_rate.mean",
@@ -7309,7 +7333,7 @@
       "value": 0.4588333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.s1_deepsets.interception_rate.ci95_lower",
@@ -7321,7 +7345,7 @@
       "value": 0.2876666666666666
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.s1_deepsets.interception_rate.ci95_upper",
@@ -7333,7 +7357,7 @@
       "value": 0.5708333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g2_relation_distance.interception_rate.mean",
@@ -7345,7 +7369,7 @@
       "value": 0.844
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g2_relation_distance.interception_rate.ci95_lower",
@@ -7357,7 +7381,7 @@
       "value": 0.776
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g2_relation_distance.interception_rate.ci95_upper",
@@ -7369,7 +7393,7 @@
       "value": 0.899
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g4_reachability.interception_rate.mean",
@@ -7381,7 +7405,7 @@
       "value": 0.47783333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g4_reachability.interception_rate.ci95_lower",
@@ -7393,7 +7417,7 @@
       "value": 0.211
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g4_reachability.interception_rate.ci95_upper",
@@ -7405,7 +7429,7 @@
       "value": 0.7448333333333335
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g5_reachability_topk.interception_rate.mean",
@@ -7417,7 +7441,7 @@
       "value": 0.546
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g5_reachability_topk.interception_rate.ci95_lower",
@@ -7429,7 +7453,7 @@
       "value": 0.25066666666666665
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.g5_reachability_topk.interception_rate.ci95_upper",
@@ -7441,7 +7465,7 @@
       "value": 0.8413333333333334
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.gac_reachability_graph_critic.interception_rate.mean",
@@ -7453,7 +7477,7 @@
       "value": 0.8869444444444445
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.gac_reachability_graph_critic.interception_rate.ci95_lower",
@@ -7465,7 +7489,7 @@
       "value": 0.8641666666666664
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/primary_interception.pdf",
       "key": "figure.primary_interception.primary.gac_reachability_graph_critic.interception_rate.ci95_upper",
@@ -7477,7 +7501,7 @@
       "value": 0.9049999999999999
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/mission_safety_tradeoff.pdf",
       "key": "figure.mission_safety_tradeoff.primary.f0_ippo_phaseb.interception_rate.mean",
@@ -7501,7 +7525,7 @@
       "value": 0.7931999999999999
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/mission_safety_tradeoff.pdf",
       "key": "figure.mission_safety_tradeoff.primary.c1_m2_mappo.interception_rate.mean",
@@ -7525,7 +7549,7 @@
       "value": 0.6252000000000002
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/mission_safety_tradeoff.pdf",
       "key": "figure.mission_safety_tradeoff.primary.s1_deepsets.interception_rate.mean",
@@ -7549,7 +7573,7 @@
       "value": 0.6312000000000001
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/mission_safety_tradeoff.pdf",
       "key": "figure.mission_safety_tradeoff.primary.g2_relation_distance.interception_rate.mean",
@@ -7573,7 +7597,7 @@
       "value": 1.3676
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/mission_safety_tradeoff.pdf",
       "key": "figure.mission_safety_tradeoff.primary.g4_reachability.interception_rate.mean",
@@ -7597,7 +7621,7 @@
       "value": 0.35600000000000004
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/mission_safety_tradeoff.pdf",
       "key": "figure.mission_safety_tradeoff.primary.g5_reachability_topk.interception_rate.mean",
@@ -7621,7 +7645,7 @@
       "value": 1.0608
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/mission_safety_tradeoff.pdf",
       "key": "figure.mission_safety_tradeoff.primary.gac_reachability_graph_critic.interception_rate.mean",
@@ -7933,7 +7957,7 @@
       "value": 0.39166666666666666
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/seed_stability.pdf",
       "key": "figure.seed_stability.primary.s1_deepsets.interception_rate.mean",
@@ -7945,7 +7969,7 @@
       "value": 0.4588333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/seed_stability.pdf",
       "key": "figure.seed_stability.primary.g2_relation_distance.interception_rate.mean",
@@ -7957,7 +7981,7 @@
       "value": 0.844
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/seed_stability.pdf",
       "key": "figure.seed_stability.primary.g4_reachability.interception_rate.mean",
@@ -7969,7 +7993,7 @@
       "value": 0.47783333333333333
     },
     {
-      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+      "aggregation_rule": "episode mean within training seed; bootstrap across training seeds (10,000 resamples; metric seed 300+index)",
       "evaluation_partition": "stage3 sealed in-distribution",
       "generated_artifact": "paper/figures/seed_stability.pdf",
       "key": "figure.seed_stability.primary.g5_reachability_topk.interception_rate.mean",

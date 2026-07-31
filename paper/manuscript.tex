@@ -127,7 +127,7 @@ The stored seed-zero manifest records package version \(\paperclaim{software_har
 
 \subsection{Statistics}
 
-An episode is not treated as an independently trained replicate. Metrics are first averaged within each frozen training seed. Across-seed summaries report mean, sample standard deviation, median, interquartile range, individual seed values, and a bootstrap confidence interval based on training seed. The frozen Stage~3 statistics use \(\paperclaim{statistics.bootstrap_resamples}{10000}\) resamples and bootstrap seed \(\paperclaim{statistics.bootstrap_seed}{202503}\). Paired training-seed differences are primary comparative evidence; scenario-paired differences of the mean policy are complementary descriptive evidence.
+An episode is not treated as an independently trained replicate. Metrics are first averaged within each frozen training seed. Across-seed summaries report mean, sample standard deviation, median, interquartile range, individual seed values, and a bootstrap confidence interval based on training seed. The frozen Stage~3 statistics use \(\paperclaim{statistics.bootstrap_resamples}{10000}\) resamples. The primary interception interval uses seed \(\paperclaim{statistics.primary_interception_bootstrap_seed}{300}\), the paired training-seed interception difference uses seed \(\paperclaim{statistics.paired_training_seed_interception_bootstrap_seed}{330}\), and the scenario-paired comparison uses seed \(\paperclaim{statistics.paired_scenario_bootstrap_seed}{360}\). Other metric intervals use the documented base seed plus metric index. Paired training-seed differences are primary comparative evidence; scenario-paired differences of the mean policy are complementary descriptive evidence.
 
 \section{Results}
 

@@ -2,6 +2,10 @@
 
 This package prepares the journal manuscript from existing frozen artifacts only.
 
+To retrain every network and reproduce the evaluation outputs before building
+the paper, follow
+[`../README_FULL_REPRODUCTION.md`](../README_FULL_REPRODUCTION.md) instead.
+
 > **DO NOT run training or sealed evaluation while preparing the paper.**
 >
 > Run every command below sequentially in the foreground. Do not use `nohup`, `tmux`, `screen`, `&`, `disown`, or another background launcher.

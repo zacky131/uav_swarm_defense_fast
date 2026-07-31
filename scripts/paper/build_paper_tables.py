@@ -21,6 +21,7 @@ from common import (
 PRIMARY_SOURCE = "outputs/stage3/stage3_primary_statistics.json"
 OOD_SOURCE = "outputs/stage3/ood_summary.json"
 HEURISTIC_SOURCE = "outputs/stage3/sealed_primary/comparison_summary.json"
+PHASE1_SOURCE = "outputs/stage3/phase1_development/comparison_summary.json"
 
 
 def _latex_table(
@@ -320,7 +321,10 @@ def main() -> int:
                     partition="stage3 sealed in-distribution",
                     source_file=PRIMARY_SOURCE,
                     source_key=f"hierarchical_statistics/{metric}/{method}/across_training_seeds/{field}",
-                    aggregation="episode mean within training seed; bootstrap across training seeds (10,000 resamples, seed 202503)",
+                    aggregation=(
+                        "episode mean within training seed; bootstrap across "
+                        "training seeds (10,000 resamples; metric seed 300+index)"
+                    ),
                     generated_artifact="paper/tables/primary_results.tex",
                     value=stats[field],
                 )
@@ -857,17 +861,85 @@ def main() -> int:
         runtime_csv,
     )
 
-    ablation_rows = [
-        ["Flat MLP", "none", "none", 5, 0.309, "primary"],
-        ["DeepSets", "set", "mask", 5, 0.459, "primary"],
-        ["Full relation", "geometry", "none", 1, 0.725, "development screen"],
-        ["Distance relation", "geometry", "distance top-k", 5, 0.844, "primary"],
-        ["Learned attention", "attention", "mask", 1, 0.142, "development screen"],
-        ["Reachability relation", "reachability", "none", 5, 0.478, "primary"],
-        ["Reachability top-k", "reachability", "top-k", 5, 0.546, "primary"],
-        ["Graph critic only", "critic graph", "top-k", 3, 0.211, "exploratory"],
-        ["Graph actor + critic", "reachability", "top-k", 3, 0.887, "exploratory"],
+    interception = primary["hierarchical_statistics"]["interception_rate"]
+    phase1 = {
+        row["policy"]: row for row in json.loads(Path(PHASE1_SOURCE).read_text(encoding="utf-8"))
+    }
+    ablation_specs = [
+        ("Flat MLP", "none", "none", 5, "f0_ippo_phaseb", "primary"),
+        ("DeepSets", "set", "mask", 5, "s1_deepsets", "primary"),
+        (
+            "Full relation",
+            "geometry",
+            "none",
+            1,
+            "stage3_p1_relation_full_phaseb_seed0__best_mission",
+            "development screen",
+        ),
+        (
+            "Distance relation",
+            "geometry",
+            "distance top-k",
+            5,
+            "g2_relation_distance",
+            "primary",
+        ),
+        (
+            "Learned attention",
+            "attention",
+            "mask",
+            1,
+            "stage3_p1_attention_phaseb_seed0__best_mission",
+            "development screen",
+        ),
+        (
+            "Reachability relation",
+            "reachability",
+            "none",
+            5,
+            "g4_reachability",
+            "primary",
+        ),
+        (
+            "Reachability top-k",
+            "reachability",
+            "top-k",
+            5,
+            "g5_reachability_topk",
+            "primary",
+        ),
+        (
+            "Graph critic only",
+            "critic graph",
+            "top-k",
+            3,
+            "gc_flat_graph_critic",
+            "exploratory",
+        ),
+        (
+            "Graph actor + critic",
+            "reachability",
+            "top-k",
+            3,
+            "gac_reachability_graph_critic",
+            "exploratory",
+        ),
     ]
+    ablation_rows = []
+    ablation_provenance: dict[str, tuple[str, str]] = {}
+    for method, relation, pruning, seeds, source_id, status in ablation_specs:
+        if status == "development screen":
+            value = phase1[source_id]["mean_interception_rate"]
+            source_file = PHASE1_SOURCE
+            source_key = f"policy={source_id}/mean_interception_rate"
+        else:
+            value = interception[source_id]["across_training_seeds"]["mean"]
+            source_file = PRIMARY_SOURCE
+            source_key = (
+                f"hierarchical_statistics/interception_rate/{source_id}/across_training_seeds/mean"
+            )
+        ablation_rows.append([method, relation, pruning, seeds, value, status])
+        ablation_provenance[method] = (source_file, source_key)
     _write_table_pair(
         output,
         "ablation_results",
@@ -878,6 +950,7 @@ def main() -> int:
     )
     for row in ablation_rows:
         slug = row[0].lower().replace(" ", "_").replace("+", "plus")
+        source_file, interception_key = ablation_provenance[str(row[0])]
         for column, value in zip(
             ("method", "relation", "pruning", "training_seeds", "interception", "status"),
             row,
@@ -892,10 +965,12 @@ def main() -> int:
                 method=str(row[0]),
                 training_seed=f"n={row[3]}",
                 partition=str(row[5]),
-                source_file=(
-                    "reports/stage3_encoder_screening.md" if row[3] == 1 else PRIMARY_SOURCE
+                source_file=source_file,
+                source_key=(
+                    interception_key
+                    if column == "interception"
+                    else f"method metadata/{row[0]}/{column}"
                 ),
-                source_key=f"Ablation/{row[0]}/{column}",
                 aggregation=(
                     "reported development screen"
                     if row[3] == 1
@@ -920,7 +995,10 @@ def main() -> int:
             partition="stage3 sealed in-distribution",
             source_file=PRIMARY_SOURCE,
             source_key=f"training_seed_paired_effects/generic_graph_minus_deepsets/interception_rate/{field}",
-            aggregation="paired bootstrap across five training seeds (10,000 resamples, seed 202503)",
+            aggregation=(
+                "paired bootstrap across five training seeds "
+                "(10,000 resamples; metric seed 330+index)"
+            ),
             generated_artifact="paper/manuscript.tex",
             value=effect[field],
         )
@@ -1024,7 +1102,9 @@ def main() -> int:
     )
     for key, value in (
         ("bootstrap_resamples", 10000),
-        ("bootstrap_seed", 202503),
+        ("primary_interception_bootstrap_seed", 300),
+        ("paired_training_seed_interception_bootstrap_seed", 330),
+        ("paired_scenario_bootstrap_seed", 360),
     ):
         _record(
             manifest,
@@ -1044,7 +1124,13 @@ def main() -> int:
 
     numbers = {
         "source_tag": "stage3-v0.3.0",
-        "bootstrap": {"resamples": 10000, "seed": 202503, "replicate": "training seed"},
+        "bootstrap": {
+            "resamples": 10000,
+            "hierarchical_metric_seed": "300 + metric index",
+            "paired_training_seed_metric_seed": "330 + metric index",
+            "paired_scenario_seed": 360,
+            "replicate": "training seed",
+        },
         "claims": claims,
         "primary": primary["hierarchical_statistics"],
         "ood": ood["configurations"],

@@ -7,6 +7,11 @@ capture radius before they penetrate the protected line. It includes flat,
 structured-set, and graph-encoded IPPO/MAPPO baselines, plus experimental CBF
 and short-horizon MPC safety filters.
 
+For the complete command-by-command training, evaluation, graph, table, and
+paper reproduction, see
+[`README_FULL_REPRODUCTION.md`](README_FULL_REPRODUCTION.md). For a paper-only
+rebuild from existing frozen outputs, see [`paper/README.md`](paper/README.md).
+
 ## Install and validate
 
 Use the existing Conda environment. The setup script preserves its PyTorch

@@ -102,8 +102,16 @@ def _relative_files() -> list[Path]:
         "reports/stage3*.sha256",
     ):
         for candidate in ROOT.glob(pattern):
+            if candidate == ARCHIVE_HASH_REPORT:
+                continue
             files.add(candidate.relative_to(ROOT))
-    files.update({Path("README.md"), Path("pyproject.toml")})
+    files.update(
+        {
+            Path("README.md"),
+            Path("README_FULL_REPRODUCTION.md"),
+            Path("pyproject.toml"),
+        }
+    )
     return sorted(files)
 
 

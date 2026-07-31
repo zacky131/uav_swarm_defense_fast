@@ -511,60 +511,60 @@ runtime.g4_reachability.cuda_b1_us,Reachability relation,cuda_b1_us,synthetic be
 runtime.g4_reachability.cuda_b4_us,Reachability relation,cuda_b4_us,synthetic benchmark,outputs/stage3/performance/g4_reachability.json,cuda_b4_us,785.6750016799197
 runtime.g4_reachability.rollout_steps_s,Reachability relation,rollout_steps_s,training logs,reports/stage3_performance_benchmark.md,rollout_steps_s,503.4
 runtime.g4_reachability.gpu_memory_mb,Reachability relation,gpu_memory_mb,training logs,reports/stage3_performance_benchmark.md,gpu_memory_mb,181.6
-ablation.flat_mlp.method,Flat MLP,method,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Flat MLP/method,Flat MLP
-ablation.flat_mlp.relation,Flat MLP,relation,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Flat MLP/relation,none
-ablation.flat_mlp.pruning,Flat MLP,pruning,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Flat MLP/pruning,none
-ablation.flat_mlp.training_seeds,Flat MLP,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Flat MLP/training_seeds,5
-ablation.flat_mlp.interception,Flat MLP,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Flat MLP/interception,0.309
-ablation.flat_mlp.status,Flat MLP,status,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Flat MLP/status,primary
-ablation.deepsets.method,DeepSets,method,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/DeepSets/method,DeepSets
-ablation.deepsets.relation,DeepSets,relation,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/DeepSets/relation,set
-ablation.deepsets.pruning,DeepSets,pruning,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/DeepSets/pruning,mask
-ablation.deepsets.training_seeds,DeepSets,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/DeepSets/training_seeds,5
-ablation.deepsets.interception,DeepSets,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/DeepSets/interception,0.459
-ablation.deepsets.status,DeepSets,status,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/DeepSets/status,primary
-ablation.full_relation.method,Full relation,method,development screen,reports/stage3_encoder_screening.md,Ablation/Full relation/method,Full relation
-ablation.full_relation.relation,Full relation,relation,development screen,reports/stage3_encoder_screening.md,Ablation/Full relation/relation,geometry
-ablation.full_relation.pruning,Full relation,pruning,development screen,reports/stage3_encoder_screening.md,Ablation/Full relation/pruning,none
-ablation.full_relation.training_seeds,Full relation,training_seeds,development screen,reports/stage3_encoder_screening.md,Ablation/Full relation/training_seeds,1
-ablation.full_relation.interception,Full relation,interception_rate,development screen,reports/stage3_encoder_screening.md,Ablation/Full relation/interception,0.725
-ablation.full_relation.status,Full relation,status,development screen,reports/stage3_encoder_screening.md,Ablation/Full relation/status,development screen
-ablation.distance_relation.method,Distance relation,method,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Distance relation/method,Distance relation
-ablation.distance_relation.relation,Distance relation,relation,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Distance relation/relation,geometry
-ablation.distance_relation.pruning,Distance relation,pruning,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Distance relation/pruning,distance top-k
-ablation.distance_relation.training_seeds,Distance relation,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Distance relation/training_seeds,5
-ablation.distance_relation.interception,Distance relation,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Distance relation/interception,0.844
-ablation.distance_relation.status,Distance relation,status,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Distance relation/status,primary
-ablation.learned_attention.method,Learned attention,method,development screen,reports/stage3_encoder_screening.md,Ablation/Learned attention/method,Learned attention
-ablation.learned_attention.relation,Learned attention,relation,development screen,reports/stage3_encoder_screening.md,Ablation/Learned attention/relation,attention
-ablation.learned_attention.pruning,Learned attention,pruning,development screen,reports/stage3_encoder_screening.md,Ablation/Learned attention/pruning,mask
-ablation.learned_attention.training_seeds,Learned attention,training_seeds,development screen,reports/stage3_encoder_screening.md,Ablation/Learned attention/training_seeds,1
-ablation.learned_attention.interception,Learned attention,interception_rate,development screen,reports/stage3_encoder_screening.md,Ablation/Learned attention/interception,0.142
-ablation.learned_attention.status,Learned attention,status,development screen,reports/stage3_encoder_screening.md,Ablation/Learned attention/status,development screen
-ablation.reachability_relation.method,Reachability relation,method,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability relation/method,Reachability relation
-ablation.reachability_relation.relation,Reachability relation,relation,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability relation/relation,reachability
-ablation.reachability_relation.pruning,Reachability relation,pruning,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability relation/pruning,none
-ablation.reachability_relation.training_seeds,Reachability relation,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability relation/training_seeds,5
-ablation.reachability_relation.interception,Reachability relation,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability relation/interception,0.478
-ablation.reachability_relation.status,Reachability relation,status,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability relation/status,primary
-ablation.reachability_top-k.method,Reachability top-k,method,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability top-k/method,Reachability top-k
-ablation.reachability_top-k.relation,Reachability top-k,relation,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability top-k/relation,reachability
-ablation.reachability_top-k.pruning,Reachability top-k,pruning,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability top-k/pruning,top-k
-ablation.reachability_top-k.training_seeds,Reachability top-k,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability top-k/training_seeds,5
-ablation.reachability_top-k.interception,Reachability top-k,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability top-k/interception,0.546
-ablation.reachability_top-k.status,Reachability top-k,status,primary,outputs/stage3/stage3_primary_statistics.json,Ablation/Reachability top-k/status,primary
-ablation.graph_critic_only.method,Graph critic only,method,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph critic only/method,Graph critic only
-ablation.graph_critic_only.relation,Graph critic only,relation,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph critic only/relation,critic graph
-ablation.graph_critic_only.pruning,Graph critic only,pruning,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph critic only/pruning,top-k
-ablation.graph_critic_only.training_seeds,Graph critic only,training_seeds,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph critic only/training_seeds,3
-ablation.graph_critic_only.interception,Graph critic only,interception_rate,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph critic only/interception,0.211
-ablation.graph_critic_only.status,Graph critic only,status,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph critic only/status,exploratory
-ablation.graph_actor_plus_critic.method,Graph actor + critic,method,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph actor + critic/method,Graph actor + critic
-ablation.graph_actor_plus_critic.relation,Graph actor + critic,relation,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph actor + critic/relation,reachability
-ablation.graph_actor_plus_critic.pruning,Graph actor + critic,pruning,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph actor + critic/pruning,top-k
-ablation.graph_actor_plus_critic.training_seeds,Graph actor + critic,training_seeds,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph actor + critic/training_seeds,3
-ablation.graph_actor_plus_critic.interception,Graph actor + critic,interception_rate,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph actor + critic/interception,0.887
-ablation.graph_actor_plus_critic.status,Graph actor + critic,status,exploratory,outputs/stage3/stage3_primary_statistics.json,Ablation/Graph actor + critic/status,exploratory
+ablation.flat_mlp.method,Flat MLP,method,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Flat MLP/method,Flat MLP
+ablation.flat_mlp.relation,Flat MLP,relation,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Flat MLP/relation,none
+ablation.flat_mlp.pruning,Flat MLP,pruning,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Flat MLP/pruning,none
+ablation.flat_mlp.training_seeds,Flat MLP,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Flat MLP/training_seeds,5
+ablation.flat_mlp.interception,Flat MLP,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,hierarchical_statistics/interception_rate/f0_ippo_phaseb/across_training_seeds/mean,0.3088333333333333
+ablation.flat_mlp.status,Flat MLP,status,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Flat MLP/status,primary
+ablation.deepsets.method,DeepSets,method,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/DeepSets/method,DeepSets
+ablation.deepsets.relation,DeepSets,relation,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/DeepSets/relation,set
+ablation.deepsets.pruning,DeepSets,pruning,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/DeepSets/pruning,mask
+ablation.deepsets.training_seeds,DeepSets,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/DeepSets/training_seeds,5
+ablation.deepsets.interception,DeepSets,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,hierarchical_statistics/interception_rate/s1_deepsets/across_training_seeds/mean,0.4588333333333333
+ablation.deepsets.status,DeepSets,status,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/DeepSets/status,primary
+ablation.full_relation.method,Full relation,method,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Full relation/method,Full relation
+ablation.full_relation.relation,Full relation,relation,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Full relation/relation,geometry
+ablation.full_relation.pruning,Full relation,pruning,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Full relation/pruning,none
+ablation.full_relation.training_seeds,Full relation,training_seeds,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Full relation/training_seeds,1
+ablation.full_relation.interception,Full relation,interception_rate,development screen,outputs/stage3/phase1_development/comparison_summary.json,policy=stage3_p1_relation_full_phaseb_seed0__best_mission/mean_interception_rate,0.725
+ablation.full_relation.status,Full relation,status,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Full relation/status,development screen
+ablation.distance_relation.method,Distance relation,method,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Distance relation/method,Distance relation
+ablation.distance_relation.relation,Distance relation,relation,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Distance relation/relation,geometry
+ablation.distance_relation.pruning,Distance relation,pruning,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Distance relation/pruning,distance top-k
+ablation.distance_relation.training_seeds,Distance relation,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Distance relation/training_seeds,5
+ablation.distance_relation.interception,Distance relation,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,hierarchical_statistics/interception_rate/g2_relation_distance/across_training_seeds/mean,0.844
+ablation.distance_relation.status,Distance relation,status,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Distance relation/status,primary
+ablation.learned_attention.method,Learned attention,method,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Learned attention/method,Learned attention
+ablation.learned_attention.relation,Learned attention,relation,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Learned attention/relation,attention
+ablation.learned_attention.pruning,Learned attention,pruning,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Learned attention/pruning,mask
+ablation.learned_attention.training_seeds,Learned attention,training_seeds,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Learned attention/training_seeds,1
+ablation.learned_attention.interception,Learned attention,interception_rate,development screen,outputs/stage3/phase1_development/comparison_summary.json,policy=stage3_p1_attention_phaseb_seed0__best_mission/mean_interception_rate,0.14166666666666666
+ablation.learned_attention.status,Learned attention,status,development screen,outputs/stage3/phase1_development/comparison_summary.json,method metadata/Learned attention/status,development screen
+ablation.reachability_relation.method,Reachability relation,method,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability relation/method,Reachability relation
+ablation.reachability_relation.relation,Reachability relation,relation,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability relation/relation,reachability
+ablation.reachability_relation.pruning,Reachability relation,pruning,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability relation/pruning,none
+ablation.reachability_relation.training_seeds,Reachability relation,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability relation/training_seeds,5
+ablation.reachability_relation.interception,Reachability relation,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,hierarchical_statistics/interception_rate/g4_reachability/across_training_seeds/mean,0.47783333333333333
+ablation.reachability_relation.status,Reachability relation,status,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability relation/status,primary
+ablation.reachability_top-k.method,Reachability top-k,method,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability top-k/method,Reachability top-k
+ablation.reachability_top-k.relation,Reachability top-k,relation,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability top-k/relation,reachability
+ablation.reachability_top-k.pruning,Reachability top-k,pruning,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability top-k/pruning,top-k
+ablation.reachability_top-k.training_seeds,Reachability top-k,training_seeds,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability top-k/training_seeds,5
+ablation.reachability_top-k.interception,Reachability top-k,interception_rate,primary,outputs/stage3/stage3_primary_statistics.json,hierarchical_statistics/interception_rate/g5_reachability_topk/across_training_seeds/mean,0.546
+ablation.reachability_top-k.status,Reachability top-k,status,primary,outputs/stage3/stage3_primary_statistics.json,method metadata/Reachability top-k/status,primary
+ablation.graph_critic_only.method,Graph critic only,method,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph critic only/method,Graph critic only
+ablation.graph_critic_only.relation,Graph critic only,relation,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph critic only/relation,critic graph
+ablation.graph_critic_only.pruning,Graph critic only,pruning,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph critic only/pruning,top-k
+ablation.graph_critic_only.training_seeds,Graph critic only,training_seeds,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph critic only/training_seeds,3
+ablation.graph_critic_only.interception,Graph critic only,interception_rate,exploratory,outputs/stage3/stage3_primary_statistics.json,hierarchical_statistics/interception_rate/gc_flat_graph_critic/across_training_seeds/mean,0.21138888888888885
+ablation.graph_critic_only.status,Graph critic only,status,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph critic only/status,exploratory
+ablation.graph_actor_plus_critic.method,Graph actor + critic,method,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph actor + critic/method,Graph actor + critic
+ablation.graph_actor_plus_critic.relation,Graph actor + critic,relation,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph actor + critic/relation,reachability
+ablation.graph_actor_plus_critic.pruning,Graph actor + critic,pruning,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph actor + critic/pruning,top-k
+ablation.graph_actor_plus_critic.training_seeds,Graph actor + critic,training_seeds,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph actor + critic/training_seeds,3
+ablation.graph_actor_plus_critic.interception,Graph actor + critic,interception_rate,exploratory,outputs/stage3/stage3_primary_statistics.json,hierarchical_statistics/interception_rate/gac_reachability_graph_critic/across_training_seeds/mean,0.8869444444444445
+ablation.graph_actor_plus_critic.status,Graph actor + critic,status,exploratory,outputs/stage3/stage3_primary_statistics.json,method metadata/Graph actor + critic/status,exploratory
 effects.distance_minus_deepsets.interception.difference_mean,Distance relation,paired interception-rate difference,stage3 sealed in-distribution,outputs/stage3/stage3_primary_statistics.json,training_seed_paired_effects/generic_graph_minus_deepsets/interception_rate/difference_mean,0.38516666666666666
 effects.distance_minus_deepsets.interception.difference_ci95_lower,Distance relation,paired interception-rate difference,stage3 sealed in-distribution,outputs/stage3/stage3_primary_statistics.json,training_seed_paired_effects/generic_graph_minus_deepsets/interception_rate/difference_ci95_lower,0.21533333333333332
 effects.distance_minus_deepsets.interception.difference_ci95_upper,Distance relation,paired interception-rate difference,stage3 sealed in-distribution,outputs/stage3/stage3_primary_statistics.json,training_seed_paired_effects/generic_graph_minus_deepsets/interception_rate/difference_ci95_upper,0.6096666666666667
@@ -597,4 +597,6 @@ software_hardware.actor_parameter_count,Distance relation,actor_parameter_count,
 software_hardware.critic_parameter_count,Distance relation,critic_parameter_count,run metadata,runs/stage3_relation_distance_final_seed0/manifest.json,critic_parameter_count,48513
 software_hardware.gpu,Distance relation,GPU model,preflight metadata,reports/stage3_preflight_audit.md,Reproducibility inventory/GPU,NVIDIA GeForce RTX 5090
 statistics.bootstrap_resamples,Distance relation,bootstrap_resamples,statistical protocol,outputs/stage3/stage3_primary_statistics.json,notes/bootstrap_resamples,10000
-statistics.bootstrap_seed,Distance relation,bootstrap_seed,statistical protocol,outputs/stage3/stage3_primary_statistics.json,notes/bootstrap_seed,202503
+statistics.primary_interception_bootstrap_seed,Distance relation,primary_interception_bootstrap_seed,statistical protocol,outputs/stage3/stage3_primary_statistics.json,notes/primary_interception_bootstrap_seed,300
+statistics.paired_training_seed_interception_bootstrap_seed,Distance relation,paired_training_seed_interception_bootstrap_seed,statistical protocol,outputs/stage3/stage3_primary_statistics.json,notes/paired_training_seed_interception_bootstrap_seed,330
+statistics.paired_scenario_bootstrap_seed,Distance relation,paired_scenario_bootstrap_seed,statistical protocol,outputs/stage3/stage3_primary_statistics.json,notes/paired_scenario_bootstrap_seed,360

@@ -12,6 +12,7 @@ from common import sha256, write_json
 REQUIRED = [
     "outputs/stage3/stage3_primary_statistics.json",
     "outputs/stage3/ood_summary.json",
+    "outputs/stage3/phase1_development/comparison_summary.json",
     "outputs/stage3/sealed_primary/paired_episode_metrics.csv",
     "outputs/stage3/sealed_primary/comparison_summary.json",
     "outputs/stage3/performance/g2_relation_distance.json",

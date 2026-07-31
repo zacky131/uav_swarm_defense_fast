@@ -33,7 +33,7 @@ Validation is read-only with respect to experiment artifacts. It does not train 
 
 ## Numeric claims
 
-Validated `36` manuscript claim keys and `688` source-manifest entries.
+Validated `38` manuscript claim keys and `690` source-manifest entries.
 
 | Claim key | Value | Source | Status |
 |---|---:|---|---|
@@ -57,7 +57,9 @@ Validated `36` manuscript claim keys and `688` source-manifest entries.
 | `software_hardware.package_version` | 0.3.0 | `runs/stage3_relation_distance_final_seed0/manifest.json` | valid |
 | `software_hardware.torch_version` | 2.12.0+cu130 | `runs/stage3_relation_distance_final_seed0/manifest.json` | valid |
 | `statistics.bootstrap_resamples` | 10000 | `outputs/stage3/stage3_primary_statistics.json` | valid |
-| `statistics.bootstrap_seed` | 202503 | `outputs/stage3/stage3_primary_statistics.json` | valid |
+| `statistics.paired_scenario_bootstrap_seed` | 360 | `outputs/stage3/stage3_primary_statistics.json` | valid |
+| `statistics.paired_training_seed_interception_bootstrap_seed` | 330 | `outputs/stage3/stage3_primary_statistics.json` | valid |
+| `statistics.primary_interception_bootstrap_seed` | 300 | `outputs/stage3/stage3_primary_statistics.json` | valid |
 | `training.actor_learning_rate` | 0.0003 | `runs/stage3_relation_distance_final_seed0/resolved_learning_config.yaml` | valid |
 | `training.checkpoint_interval` | 100000 | `runs/stage3_relation_distance_final_seed0/resolved_learning_config.yaml` | valid |
 | `training.clip_coefficient` | 0.2 | `runs/stage3_relation_distance_final_seed0/resolved_learning_config.yaml` | valid |

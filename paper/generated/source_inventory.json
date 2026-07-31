@@ -21,6 +21,13 @@
       "sha256": "29ab15d6b62fc47c01cd06cc3e7a0bc51b550664ad025085068305a22ab586d8"
     },
     {
+      "bytes": 8082,
+      "exists": true,
+      "path": "outputs/stage3/phase1_development/comparison_summary.json",
+      "role": "required",
+      "sha256": "ee10a50a8894cf488676363c10cd4689f32b482f8fe8fe1968ad7989999b5d44"
+    },
+    {
       "bytes": 3057289,
       "exists": true,
       "path": "outputs/stage3/sealed_primary/paired_episode_metrics.csv",
