@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 import torch
 import yaml
+from tqdm.auto import tqdm
 
 from uav_swarm_defense.algorithms.ippo import IPPO
 from uav_swarm_defense.algorithms.mappo import MAPPO
@@ -142,6 +143,7 @@ class Trainer:
         initialize_from: str | Path | None = None,
         transfer_mode: TransferMode = "none",
         allow_oracle_diagnostic: bool = False,
+        show_progress: bool = False,
     ) -> None:
         validate_learning_environment(environment_config)
         if Path(run_name).name != run_name or run_name in {"", ".", ".."}:
@@ -161,6 +163,7 @@ class Trainer:
         self.config = learning_config
         self.environment_config = environment_config
         self.run_name = run_name
+        self.show_progress = show_progress
         self.run_directory = Path(learning_config.run_root) / run_name
         self._prepare_run_directory(resume, overwrite)
         if learning_config.validation_seed_file is None:
@@ -491,8 +494,17 @@ class Trainer:
         """Run until the configured global environment-step budget."""
         last_evaluation = -1
         training_start = time.perf_counter()
+        progress = tqdm(
+            total=self.config.total_environment_steps,
+            initial=self.global_step,
+            desc=self.run_name,
+            unit="step",
+            dynamic_ncols=True,
+            disable=not self.show_progress,
+        )
         try:
             while self.global_step < self.config.total_environment_steps:
+                previous_step = self.global_step
                 if self.config.anneal_learning_rate:
                     fraction = max(
                         0.0, 1.0 - self.global_step / self.config.total_environment_steps
@@ -517,9 +529,19 @@ class Trainer:
                 update_metrics["ppo_update_duration_seconds"] = update_duration
                 update_metrics["ppo_updates_per_second"] = 1.0 / max(update_duration, 1e-9)
                 self.schedule.update_index += 1
-                self.logger.log_training(
-                    self.global_step,
-                    self._training_metrics(buffer, completed, duration, update_metrics),
+                training_metrics = self._training_metrics(
+                    buffer,
+                    completed,
+                    duration,
+                    update_metrics,
+                )
+                self.logger.log_training(self.global_step, training_metrics)
+                progress.update(self.global_step - previous_step)
+                progress.set_postfix(
+                    interception=f"{training_metrics['interception_rate']:.3f}",
+                    rollout_return=f"{training_metrics['rollout_return']:.2f}",
+                    fps=f"{training_metrics['throughput_env_steps_per_second']:.0f}",
+                    refresh=False,
                 )
                 checkpoint_due = self.schedule.checkpoint_due(
                     self.global_step, self.config.checkpoint_interval
@@ -548,6 +570,12 @@ class Trainer:
                     )
                     evaluation["selection_feasible"] = selection_rank[0]
                     self.logger.log_evaluation(self.global_step, evaluation)
+                    if self.show_progress:
+                        progress.write(
+                            f"[{self.run_name}] validation step={self.global_step} "
+                            f"interception={evaluation['mean_interception_rate']:.3f} "
+                            f"mission={mission_score:.3f}"
+                        )
                     metric = evaluation["mean_interception_rate"]
                     interception_improved = metric >= self.best_evaluation_metric
                     mission_improved = mission_score >= self.best_mission_score
@@ -577,6 +605,7 @@ class Trainer:
             self._checkpoint("interrupt.pt")
             raise
         finally:
+            progress.close()
             self.vector.close()
             self.logger.close()
         summary = {

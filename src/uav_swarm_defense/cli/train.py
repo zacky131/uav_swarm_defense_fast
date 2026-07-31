@@ -21,6 +21,24 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--device")
     parser.add_argument("--num-envs", type=int)
     parser.add_argument(
+        "--tensorboard",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="override TensorBoard event logging from the learning configuration",
+    )
+    parser.add_argument(
+        "--progress",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="show live PPO and validation progress (use conda run --no-capture-output)",
+    )
+    parser.add_argument(
+        "--plot-training",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="write PNG/PDF training dashboards after a successful run",
+    )
+    parser.add_argument(
         "--actor-encoder",
         choices=(
             "flat",
@@ -85,6 +103,7 @@ def main() -> int:
         ("total_environment_steps", args.total_steps),
         ("device", args.device),
         ("num_envs", args.num_envs),
+        ("tensorboard", args.tensorboard),
         ("actor_encoder", args.actor_encoder),
         ("critic_encoder", args.critic_encoder),
         ("reachability_variant", args.reachability_variant),
@@ -92,7 +111,7 @@ def main() -> int:
         if value is not None:
             setattr(learning, field, value)
     environment = load_config(args.env_config)
-    result = Trainer(
+    trainer = Trainer(
         learning,
         environment,
         args.run_name,
@@ -100,7 +119,15 @@ def main() -> int:
         overwrite=args.overwrite,
         initialize_from=args.initialize_from,
         transfer_mode=args.transfer_mode,
-    ).train()
+        show_progress=args.progress,
+    )
+    result = trainer.train()
+    if args.plot_training:
+        from uav_swarm_defense.learning.visualization import plot_run_training
+
+        result["training_visualizations"] = [
+            str(path) for path in plot_run_training(trainer.run_directory)
+        ]
     print(json.dumps(result, indent=2, allow_nan=False))
     return 0
 

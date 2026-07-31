@@ -33,7 +33,10 @@ class RunLogger:
                 raise RuntimeError(
                     "TensorBoard logging requested but tensorboard is not installed"
                 ) from error
-            self.writer = SummaryWriter(self.run_directory / "tensorboard")
+            self.writer = SummaryWriter(
+                self.run_directory / "tensorboard",
+                flush_secs=10,
+            )
 
     @staticmethod
     def _read_header(path: Path) -> list[str] | None:

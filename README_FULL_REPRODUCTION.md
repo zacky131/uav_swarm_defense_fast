@@ -88,6 +88,42 @@ The tests must pass before training. If CUDA is unavailable, development
 training can use CPU, but the frozen evaluation scripts below explicitly
 request CUDA and the reported latency numbers will not be comparable.
 
+### 2.1 Live progress, TensorBoard, and static plots
+
+The paper configurations disable TensorBoard by default, and ordinary
+`conda run` captures output until its child exits. The training commands below
+therefore use four monitoring options:
+
+- `conda run --no-capture-output` streams output immediately;
+- `--progress` displays environment steps, interception, rollout return, and
+  throughput, plus each periodic validation result;
+- `--tensorboard` overrides the configuration and writes event files below
+  `runs/RUN/tensorboard/`;
+- `--plot-training` writes `training_dashboard.png` and
+  `training_dashboard.pdf` below `runs/RUN/reports/` after training.
+
+Start TensorBoard in a second terminal:
+
+```bash
+cd /path/to/uav_swarm_defense_full_reproduction
+conda run --no-capture-output -n zacks tensorboard \
+  --logdir runs \
+  --port 6006
+```
+
+Open <http://localhost:6006>. On a remote machine, forward port 6006 through
+SSH rather than exposing TensorBoard publicly. TensorBoard can remain running
+while the sequential seed loop creates new run directories.
+
+Static dashboards can also be regenerated later from the CSV logs, including
+for runs that were trained without TensorBoard:
+
+```bash
+conda run -n zacks python -m uav_swarm_defense.cli.plot_training \
+  runs/stage27_ippo_bridge_seed{0,1,2,3,4} \
+  --output-dir outputs/training_visualizations/ippo_bridge
+```
+
 ## 3. Reproduce the Stage 2 controls
 
 All loops below run sequentially. Each training seed is an independent
@@ -100,11 +136,13 @@ Train five 150k-transition bridge runs:
 
 ```bash
 for seed in 0 1 2 3 4; do
-  conda run -n zacks python -m uav_swarm_defense.cli.train \
+  conda run --no-capture-output -n zacks \
+    python -m uav_swarm_defense.cli.train \
     --learning-config configs/learning/ippo_bridge.yaml \
     --env-config configs/stage2/fixed_layout_curriculum.yaml \
     --run-name "stage27_ippo_bridge_seed${seed}" \
-    --seed "${seed}"
+    --seed "${seed}" \
+    --progress --tensorboard --plot-training
 done
 ```
 
@@ -112,14 +150,16 @@ Transfer each actor and critic to the 200k-transition mixed curriculum:
 
 ```bash
 for seed in 0 1 2 3 4; do
-  conda run -n zacks python -m uav_swarm_defense.cli.train \
+  conda run --no-capture-output -n zacks \
+    python -m uav_swarm_defense.cli.train \
     --learning-config configs/learning/ippo_mixed_bridge.yaml \
     --env-config configs/stage2/fixed_layout_mixed_curriculum.yaml \
     --run-name "stage27_ippo_mixed_bridge_seed${seed}" \
     --seed "${seed}" \
     --initialize-from \
       "runs/stage27_ippo_bridge_seed${seed}/checkpoints/best_mission.pt" \
-    --transfer-mode actor_and_critic
+    --transfer-mode actor_and_critic \
+    --progress --tensorboard --plot-training
 done
 ```
 
@@ -127,14 +167,16 @@ Transfer to five 500k-transition fixed-team final runs:
 
 ```bash
 for seed in 0 1 2 3 4; do
-  conda run -n zacks python -m uav_swarm_defense.cli.train \
+  conda run --no-capture-output -n zacks \
+    python -m uav_swarm_defense.cli.train \
     --learning-config configs/learning/ippo_fixed_team_long.yaml \
     --env-config configs/stage2/fixed_team_multi_wave.yaml \
     --run-name "stage27_ippo_fixed_phaseb_full_seed${seed}" \
     --seed "${seed}" \
     --initialize-from \
       "runs/stage27_ippo_mixed_bridge_seed${seed}/checkpoints/best_mission.pt" \
-    --transfer-mode actor_and_critic
+    --transfer-mode actor_and_critic \
+    --progress --tensorboard --plot-training
 done
 ```
 
@@ -144,11 +186,13 @@ Train five team-value bridge runs:
 
 ```bash
 for seed in 0 1 2 3 4; do
-  conda run -n zacks python -m uav_swarm_defense.cli.train \
+  conda run --no-capture-output -n zacks \
+    python -m uav_swarm_defense.cli.train \
     --learning-config configs/learning/mappo_bridge.yaml \
     --env-config configs/stage2/fixed_layout_curriculum.yaml \
     --run-name "stage27_mappo_m2_bridge_seed${seed}" \
-    --seed "${seed}"
+    --seed "${seed}" \
+    --progress --tensorboard --plot-training
 done
 ```
 
@@ -158,21 +202,25 @@ Train both the actor-and-critic transfer and actor-only transfer controls:
 for seed in 0 1 2 3 4; do
   parent="runs/stage27_mappo_m2_bridge_seed${seed}/checkpoints/best_mission.pt"
 
-  conda run -n zacks python -m uav_swarm_defense.cli.train \
+  conda run --no-capture-output -n zacks \
+    python -m uav_swarm_defense.cli.train \
     --learning-config configs/learning/mappo_fixed_team_long.yaml \
     --env-config configs/stage2/fixed_team_multi_wave.yaml \
     --run-name "stage27_mappo_fixed_full_transfer_seed${seed}" \
     --seed "${seed}" \
     --initialize-from "${parent}" \
-    --transfer-mode actor_and_critic
+    --transfer-mode actor_and_critic \
+    --progress --tensorboard --plot-training
 
-  conda run -n zacks python -m uav_swarm_defense.cli.train \
+  conda run --no-capture-output -n zacks \
+    python -m uav_swarm_defense.cli.train \
     --learning-config configs/learning/mappo_fixed_team_long.yaml \
     --env-config configs/stage2/fixed_team_multi_wave.yaml \
     --run-name "stage27_mappo_fixed_actor_only_seed${seed}" \
     --seed "${seed}" \
     --initialize-from "${parent}" \
-    --transfer-mode actor_only
+    --transfer-mode actor_only \
+    --progress --tensorboard --plot-training
 done
 ```
 
@@ -180,11 +228,13 @@ Train the three short M1 agent-conditioned critic controls:
 
 ```bash
 for seed in 0 1 2; do
-  conda run -n zacks python -m uav_swarm_defense.cli.train \
+  conda run --no-capture-output -n zacks \
+    python -m uav_swarm_defense.cli.train \
     --learning-config configs/learning/mappo_fixed_team.yaml \
     --env-config configs/stage2/fixed_team_multi_wave.yaml \
     --run-name "mappo_fixed_seed${seed}" \
-    --seed "${seed}"
+    --seed "${seed}" \
+    --progress --tensorboard --plot-training
 done
 ```
 
@@ -203,6 +253,23 @@ conda run -n zacks python -m \
 At this point there should be 33 Stage 2 training run directories: 15 IPPO,
 15 M2 MAPPO, and 3 M1 MAPPO.
 
+### 3.3 Existing or interrupted run directories
+
+If `runs/stage27_ippo_bridge_seed0` already exists, the trainer intentionally
+refuses to overwrite it. Inspect its status first:
+
+```bash
+tail -n 3 runs/stage27_ippo_bridge_seed0/training_metrics.csv
+ls runs/stage27_ippo_bridge_seed0/checkpoints
+```
+
+Resume an interrupted run by repeating its original command and appending
+`--resume runs/stage27_ippo_bridge_seed0/checkpoints/latest.pt`.
+
+If the existing run is already complete, proceed to the next curriculum phase
+or use a new run name for an independent rerun. Do not add `--overwrite` merely
+to make the error disappear.
+
 ## 4. Reproduce Stage 3 development
 
 The guarded matrix launcher prints its exact commands unless `--execute` is
@@ -217,27 +284,33 @@ curriculum:
 
 ```bash
 conda run -n zacks python scripts/run_stage3_matrix.py \
-  retained_bridge --max-parallel 1 --execute
+  retained_bridge --max-parallel 1 --monitor --execute
 ```
 
 `--max-parallel 1` is the conservative, deterministic-resource setting.
 Increase it only if the machine has enough independent GPU/CPU capacity; see
-Section 12.
+Section 12. `--monitor` enables TensorBoard events and end-of-run dashboards
+for matrix jobs. Their ordinary text output is saved under
+`outputs/stage3/logs/`.
 
 Train the two one-seed development-screen encoders:
 
 ```bash
-conda run -n zacks python -m uav_swarm_defense.cli.train \
+conda run --no-capture-output -n zacks \
+  python -m uav_swarm_defense.cli.train \
   --learning-config configs/learning/stage3_relation_full.yaml \
   --env-config configs/stage2/fixed_layout_mixed_curriculum.yaml \
   --run-name stage3_p1_relation_full_phaseb_seed0 \
-  --seed 0
+  --seed 0 \
+  --progress --tensorboard --plot-training
 
-conda run -n zacks python -m uav_swarm_defense.cli.train \
+conda run --no-capture-output -n zacks \
+  python -m uav_swarm_defense.cli.train \
   --learning-config configs/learning/stage3_attention.yaml \
   --env-config configs/stage2/fixed_layout_mixed_curriculum.yaml \
   --run-name stage3_p1_attention_phaseb_seed0 \
-  --seed 0
+  --seed 0 \
+  --progress --tensorboard --plot-training
 ```
 
 Evaluate the development heuristics and encoder screen only on the development
@@ -276,7 +349,7 @@ curriculum:
 ```bash
 conda run -n zacks python scripts/run_stage3_matrix.py primary_final
 conda run -n zacks python scripts/run_stage3_matrix.py \
-  primary_final --max-parallel 1 --execute
+  primary_final --max-parallel 1 --monitor --execute
 ```
 
 Train the flat-actor/graph-critic and reachability-actor/graph-critic controls
@@ -286,11 +359,11 @@ transitions:
 ```bash
 conda run -n zacks python scripts/run_stage3_matrix.py critic_bridge
 conda run -n zacks python scripts/run_stage3_matrix.py \
-  critic_bridge --max-parallel 1 --execute
+  critic_bridge --max-parallel 1 --monitor --execute
 
 conda run -n zacks python scripts/run_stage3_matrix.py critic_final
 conda run -n zacks python scripts/run_stage3_matrix.py \
-  critic_final --max-parallel 1 --execute
+  critic_final --max-parallel 1 --monitor --execute
 ```
 
 Summarize the validation-selected bridge checkpoints:

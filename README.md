@@ -91,10 +91,20 @@ installable dependency groups. With the project installed in the existing
 `zacks` environment, run a short baseline with:
 
 ```bash
-conda run -n zacks python -m uav_swarm_defense.cli.train \
+conda run --no-capture-output -n zacks \
+  python -m uav_swarm_defense.cli.train \
   --learning-config configs/learning/mappo_smoke.yaml \
   --env-config configs/stage2/easy_motion.yaml \
-  --run-name mappo_smoke_seed42
+  --run-name mappo_smoke_seed42 \
+  --progress --tensorboard --plot-training
+```
+
+`--progress` streams PPO and validation metrics, `--tensorboard` writes events
+under `runs/RUN/tensorboard/`, and `--plot-training` writes a PNG/PDF dashboard
+under `runs/RUN/reports/`. Launch TensorBoard separately with:
+
+```bash
+conda run --no-capture-output -n zacks tensorboard --logdir runs --port 6006
 ```
 
 Stage 2.7 provides parameter-shared IPPO and MAPPO with transfer-compatible
@@ -116,12 +126,14 @@ conda run -n zacks python -m \
   uav_swarm_defense.cli.inspect_learning_layout \
   --env-config configs/stage2/fixed_layout_curriculum.yaml
 
-conda run -n zacks python -m uav_swarm_defense.cli.train \
+conda run --no-capture-output -n zacks \
+  python -m uav_swarm_defense.cli.train \
   --learning-config configs/learning/mappo_fixed_team_long.yaml \
   --env-config configs/stage2/fixed_team_multi_wave.yaml \
   --run-name mappo_fixed_full_transfer_seed0 --seed 0 \
   --initialize-from runs/mappo_bridge_seed0/checkpoints/best_mission.pt \
-  --transfer-mode actor_and_critic
+  --transfer-mode actor_and_critic \
+  --progress --tensorboard --plot-training
 ```
 
 Transfer modes are `actor_only` and `actor_and_critic`; omit both transfer
@@ -148,10 +160,12 @@ described as learned communication.
 Run and inspect a reachability actor with:
 
 ```bash
-conda run -n zacks python -m uav_swarm_defense.cli.train \
+conda run --no-capture-output -n zacks \
+  python -m uav_swarm_defense.cli.train \
   --learning-config configs/learning/stage3_reachability_graph.yaml \
   --env-config configs/stage2/fixed_layout_mixed_curriculum.yaml \
-  --run-name stage3_reachability_phaseb_seed0 --seed 0
+  --run-name stage3_reachability_phaseb_seed0 --seed 0 \
+  --progress --tensorboard --plot-training
 
 conda run -n zacks python -m uav_swarm_defense.cli.inspect_graph_checkpoint \
   runs/stage3_reachability_phaseb_seed0/checkpoints/best_mission.pt

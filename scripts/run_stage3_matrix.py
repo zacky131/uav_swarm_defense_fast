@@ -21,7 +21,7 @@ class Job:
     steps: int
     parent: str | None = None
 
-    def command(self) -> list[str]:
+    def command(self, *, monitor: bool = False) -> list[str]:
         result = [
             "conda",
             "run",
@@ -50,6 +50,8 @@ class Job:
                     "actor_and_critic",
                 ]
             )
+        if monitor:
+            result.extend(["--tensorboard", "--plot-training"])
         return result
 
 
@@ -170,11 +172,16 @@ def main() -> int:
     )
     parser.add_argument("--max-parallel", type=int, default=5)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument(
+        "--monitor",
+        action="store_true",
+        help="enable TensorBoard events and end-of-run dashboards",
+    )
     args = parser.parse_args()
     jobs = jobs_for_phase(args.phase)
     if not args.execute:
         for job in jobs:
-            print(" ".join(job.command()))
+            print(" ".join(job.command(monitor=args.monitor)))
         return 0
     log_root = Path("outputs/stage3/logs")
     log_root.mkdir(parents=True, exist_ok=True)
@@ -190,7 +197,7 @@ def main() -> int:
             job = pending.pop(0)
             log = (log_root / f"{job.run_name}.log").open("wb")
             process = subprocess.Popen(
-                job.command(),
+                job.command(monitor=args.monitor),
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 env=child_environment,

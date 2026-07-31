@@ -23,10 +23,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10", "types-PyYAML>=6"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10", "types-PyYAML>=6", "types-tqdm>=4.65"]
 video = ["imageio>=2.31", "imageio-ffmpeg>=0.4"]
 learning = ["tensorboard>=2.16"]
-all = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10", "types-PyYAML>=6", "imageio>=2.31", "imageio-ffmpeg>=0.4", "tensorboard>=2.16"]
+all = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10", "types-PyYAML>=6", "types-tqdm>=4.65", "imageio>=2.31", "imageio-ffmpeg>=0.4", "tensorboard>=2.16"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
