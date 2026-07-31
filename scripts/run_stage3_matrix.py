@@ -7,7 +7,7 @@ import argparse
 import os
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from io import BufferedWriter
 from pathlib import Path
 
@@ -20,6 +20,7 @@ class Job:
     seed: int
     steps: int
     parent: str | None = None
+    resume: str | None = None
 
     def command(self, *, monitor: bool = False) -> list[str]:
         result = [
@@ -41,7 +42,9 @@ class Job:
             "--total-steps",
             str(self.steps),
         ]
-        if self.parent is not None:
+        if self.resume is not None:
+            result.extend(["--resume", self.resume])
+        elif self.parent is not None:
             result.extend(
                 [
                     "--initialize-from",
@@ -94,10 +97,43 @@ def _is_complete(run_name: str, expected_steps: int) -> bool:
     return True
 
 
-def _pending(jobs: list[Job]) -> list[Job]:
+def _resumable(job: Job) -> Job:
+    run = Path("runs", job.run_name)
+    latest = run / "checkpoints/latest.pt"
+    required = (
+        run / "manifest.json",
+        run / "resolved_learning_config.yaml",
+        run / "resolved_environment_config.yaml",
+        run / "observation_layout.json",
+        run / "training_metrics.csv",
+        latest,
+    )
+    missing = [path for path in required if not path.is_file()]
+    if missing:
+        raise RuntimeError(
+            f"cannot resume incomplete run {run}; required artifacts are missing: {missing}"
+        )
+    lines = (run / "training_metrics.csv").read_text(encoding="utf-8").splitlines()
+    if len(lines) < 2:
+        raise RuntimeError(f"cannot resume {run}: training metrics contain no updates")
+    last_step = int(lines[-1].split(",", maxsplit=1)[0])
+    if last_step >= job.steps:
+        raise RuntimeError(
+            f"cannot resume {run}: last logged step {last_step} is not below {job.steps}"
+        )
+    return replace(job, resume=str(latest))
+
+
+def _pending(jobs: list[Job], *, resume_incomplete: bool = False) -> list[Job]:
     result: list[Job] = []
     for job in jobs:
-        if _is_complete(job.run_name, job.steps):
+        try:
+            if _is_complete(job.run_name, job.steps):
+                continue
+        except RuntimeError:
+            if not resume_incomplete:
+                raise
+            result.append(_resumable(job))
             continue
         if job.parent is not None and not Path(job.parent).is_file():
             raise FileNotFoundError(f"transfer parent does not exist: {job.parent}")
@@ -105,7 +141,7 @@ def _pending(jobs: list[Job]) -> list[Job]:
     return result
 
 
-def jobs_for_phase(phase: str) -> list[Job]:
+def jobs_for_phase(phase: str, *, resume_incomplete: bool = False) -> list[Job]:
     if phase == "retained_bridge":
         methods = ("deepsets", "relation_distance", "reachability", "reachability_topk")
         return _pending(
@@ -113,7 +149,8 @@ def jobs_for_phase(phase: str) -> list[Job]:
                 Job(CONFIGS[method], BRIDGE, bridge_name(method, seed), seed, 200_000)
                 for seed in range(5)
                 for method in methods
-            ]
+            ],
+            resume_incomplete=resume_incomplete,
         )
     if phase == "primary_final":
         methods = ("deepsets", "relation_distance", "reachability", "reachability_topk")
@@ -129,7 +166,8 @@ def jobs_for_phase(phase: str) -> list[Job]:
                 )
                 for seed in range(5)
                 for method in methods
-            ]
+            ],
+            resume_incomplete=resume_incomplete,
         )
     if phase == "critic_bridge":
         methods = ("flat_graph_critic", "reachability_graph_critic")
@@ -138,7 +176,8 @@ def jobs_for_phase(phase: str) -> list[Job]:
                 Job(CONFIGS[method], BRIDGE, bridge_name(method, seed), seed, 200_000)
                 for seed in range(3)
                 for method in methods
-            ]
+            ],
+            resume_incomplete=resume_incomplete,
         )
     if phase == "critic_final":
         methods = ("flat_graph_critic", "reachability_graph_critic")
@@ -154,7 +193,8 @@ def jobs_for_phase(phase: str) -> list[Job]:
                 )
                 for seed in range(3)
                 for method in methods
-            ]
+            ],
+            resume_incomplete=resume_incomplete,
         )
     raise ValueError(phase)
 
@@ -177,8 +217,13 @@ def main() -> int:
         action="store_true",
         help="enable TensorBoard events and end-of-run dashboards",
     )
+    parser.add_argument(
+        "--resume-incomplete",
+        action="store_true",
+        help="resume structurally valid partial runs from checkpoints/latest.pt",
+    )
     args = parser.parse_args()
-    jobs = jobs_for_phase(args.phase)
+    jobs = jobs_for_phase(args.phase, resume_incomplete=args.resume_incomplete)
     if not args.execute:
         for job in jobs:
             print(" ".join(job.command(monitor=args.monitor)))

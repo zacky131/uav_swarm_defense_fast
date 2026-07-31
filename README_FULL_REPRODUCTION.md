@@ -276,14 +276,15 @@ The guarded matrix launcher prints its exact commands unless `--execute` is
 present. Always inspect a phase first:
 
 ```bash
-conda run -n zacks python scripts/run_stage3_matrix.py retained_bridge
+conda run --no-capture-output -n zacks \
+  python scripts/run_stage3_matrix.py retained_bridge
 ```
 
 Then train four retained encoders over five seeds on the 200k-transition mixed
 curriculum:
 
 ```bash
-conda run -n zacks python scripts/run_stage3_matrix.py \
+conda run --no-capture-output -n zacks python scripts/run_stage3_matrix.py \
   retained_bridge --max-parallel 1 --monitor --execute
 ```
 
@@ -292,6 +293,18 @@ Increase it only if the machine has enough independent GPU/CPU capacity; see
 Section 12. `--monitor` enables TensorBoard events and end-of-run dashboards
 for matrix jobs. Their ordinary text output is saved under
 `outputs/stage3/logs/`.
+
+If a matrix was interrupted, preserve its partial run directories and resume
+every structurally valid job from its coherent `latest.pt` checkpoint:
+
+```bash
+conda run --no-capture-output -n zacks python scripts/run_stage3_matrix.py \
+  retained_bridge --max-parallel 1 --monitor --resume-incomplete --execute
+```
+
+The resume flag is explicit: without it, the launcher continues to stop on any
+partial directory. It never selects `interrupt.pt`, because that checkpoint
+may have been written in the middle of rollout collection.
 
 Train the two one-seed development-screen encoders:
 
@@ -347,8 +360,9 @@ Train the four retained encoders over five seeds on the 500k-transition final
 curriculum:
 
 ```bash
-conda run -n zacks python scripts/run_stage3_matrix.py primary_final
-conda run -n zacks python scripts/run_stage3_matrix.py \
+conda run --no-capture-output -n zacks \
+  python scripts/run_stage3_matrix.py primary_final
+conda run --no-capture-output -n zacks python scripts/run_stage3_matrix.py \
   primary_final --max-parallel 1 --monitor --execute
 ```
 
@@ -357,12 +371,14 @@ over three seeds, first for 200k bridge transitions and then 500k final
 transitions:
 
 ```bash
-conda run -n zacks python scripts/run_stage3_matrix.py critic_bridge
-conda run -n zacks python scripts/run_stage3_matrix.py \
+conda run --no-capture-output -n zacks \
+  python scripts/run_stage3_matrix.py critic_bridge
+conda run --no-capture-output -n zacks python scripts/run_stage3_matrix.py \
   critic_bridge --max-parallel 1 --monitor --execute
 
-conda run -n zacks python scripts/run_stage3_matrix.py critic_final
-conda run -n zacks python scripts/run_stage3_matrix.py \
+conda run --no-capture-output -n zacks \
+  python scripts/run_stage3_matrix.py critic_final
+conda run --no-capture-output -n zacks python scripts/run_stage3_matrix.py \
   critic_final --max-parallel 1 --monitor --execute
 ```
 
@@ -390,7 +406,8 @@ Confirm that the matrix launcher reports no pending jobs:
 
 ```bash
 for phase in retained_bridge primary_final critic_bridge critic_final; do
-  conda run -n zacks python scripts/run_stage3_matrix.py "${phase}"
+  conda run --no-capture-output -n zacks \
+    python scripts/run_stage3_matrix.py "${phase}"
 done
 ```
 
