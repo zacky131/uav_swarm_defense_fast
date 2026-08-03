@@ -270,6 +270,25 @@ Construct the environment with `render_mode="rgb_array"` for an RGB frame or
 imports Matplotlib. Optional videos can be assembled from RGB frames using the
 `video` dependency group.
 
+Generate one reproducible simulation GIF for each built-in attacker mode with:
+
+```bash
+conda run -n zacks python -m pip install -e '.[video]'
+
+conda run --no-capture-output -n zacks python -m \
+  uav_swarm_defense.cli.visualize_attacker_modes \
+  --config configs/stage2/fixed_team_multi_wave.yaml \
+  --output-dir outputs/attacker_mode_samples \
+  --policy assignment --seed 42 --fps 10 --frame-stride 3
+```
+
+This runs one episode each for `direct`, `reactive`, `apollonius_approx`, and
+`coordinated_split`. The command uses the same seed, spawn geometry, and
+defender policy for every mode. It writes four GIFs, the exact resolved config
+for each sample, `manifest.json` with episode metrics, and an embeddable
+`README.md` visual index. Add `--overwrite` to replace only those known output
+files, or use `--modes direct reactive` to render a subset.
+
 Mission, resource, coordination, communication, safety, and computational
 metrics are available through `env.get_metrics()` and are JSON serializable.
 
