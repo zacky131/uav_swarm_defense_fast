@@ -1,0 +1,11 @@
+{
+  "comparison_path": "outputs/stage4/hierarchy_balanced_development_seed0/comparison_summary.json",
+  "comparison_sha256": "b47fb567a47e75ef9da77a8b44a7a72fbfa9b6961b069690119b2ec06f1b9a8d",
+  "hierarchy_checkpoint": "runs/stage4_hierarchical_balanced_seed0/checkpoints/best_mission.pt",
+  "hierarchy_checkpoint_sha256": "998a57d45a8a6707dd8b9c436932a746ba91307ef881988af1912e91c81fa021",
+  "hierarchy_retained": false,
+  "selected_controller": "H0_reward_low_distance_graph",
+  "selection_partition": "stage4_development_seeds",
+  "status": "hierarchy_rejected_on_development_before_test_access",
+  "test_partitions_opened": false
+}

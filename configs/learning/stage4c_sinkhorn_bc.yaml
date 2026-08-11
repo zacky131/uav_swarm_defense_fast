@@ -1,0 +1,9 @@
+epochs: 30
+batch_size: 128
+learning_rate: 0.001
+hidden_size: 64
+temperature: 0.4
+sinkhorn_iterations: 40
+ranking_coefficient: 0.1
+feasibility_coefficient: 0.1
+temporal_coefficient: 0.05

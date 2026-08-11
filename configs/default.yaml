@@ -51,6 +51,7 @@ sensor:
   missed_detection_probability: 0.0
   false_positive_count: 0
   max_track_age: 5
+  observation_delay_steps: 0
 communication:
   mode: range_limited
   range: 40.0

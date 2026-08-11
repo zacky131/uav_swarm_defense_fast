@@ -15,8 +15,9 @@ from uav_swarm_defense.algorithms.ppo_losses import (
     policy_loss,
 )
 from uav_swarm_defense.buffers.rollout_buffer import RolloutBatch, RolloutBuffer
+from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.learning.config import TrainingConfig
-from uav_swarm_defense.networks.actor import SharedActor
+from uav_swarm_defense.networks.actor_factory import build_actor
 from uav_swarm_defense.networks.local_critic import LocalCritic
 
 
@@ -54,21 +55,15 @@ class IPPO:
         action_dim: int,
         config: TrainingConfig,
         device: torch.device,
+        environment_config: EnvironmentConfig | None = None,
     ) -> None:
         self.config = config
         self.device = device
         self.observation_dim = observation_dim
         self.action_dim = action_dim
-        self.actor = SharedActor(
-            observation_dim,
-            action_dim,
-            config.hidden_sizes,
-            config.activation,
-            config.orthogonal_initialization,
-            config.actor_output_gain,
-            config.log_std_min,
-            config.log_std_max,
-        ).to(device)
+        self.actor: Any = build_actor(observation_dim, action_dim, config, environment_config).to(
+            device
+        )
         self.critic: nn.Module = LocalCritic(
             observation_dim,
             config.hidden_sizes,
@@ -154,6 +149,8 @@ class IPPO:
     def update(self, buffer: RolloutBuffer, update_index: int) -> dict[str, float]:
         """Optimize actor and critic over deterministic shuffled minibatches."""
         metrics = UpdateMetrics()
+        auxiliary_loss_total = 0.0
+        auxiliary_updates = 0
         stop = False
         for epoch in range(self.config.update_epochs):
             batches = buffer.minibatches(
@@ -177,6 +174,24 @@ class IPPO:
                 )
                 entropy = masked_mean(entropy_values, masks)
                 actor_objective = actor_loss - self.config.entropy_coefficient * entropy
+                auxiliary_method = getattr(self.actor, "auxiliary_loss", None)
+                auxiliary_loss = (
+                    None
+                    if auxiliary_method is None
+                    else auxiliary_method(
+                        observations,
+                        batch.actions.to(self.device),
+                        advantages,
+                    )
+                )
+                if auxiliary_loss is None:
+                    auxiliary_loss = torch.zeros((), device=self.device)
+                else:
+                    auxiliary_loss_total += float(auxiliary_loss.detach())
+                    auxiliary_updates += 1
+                actor_objective = (
+                    actor_objective + self.config.casec_auxiliary_coefficient * auxiliary_loss
+                )
                 if not torch.isfinite(actor_objective):
                     raise FloatingPointError("non-finite actor loss")
                 self.actor_optimizer.zero_grad(set_to_none=True)
@@ -229,6 +244,13 @@ class IPPO:
                 "learning_rate": self.actor_optimizer.param_groups[0]["lr"],
             }
         )
+        if auxiliary_updates:
+            mean_auxiliary_loss = auxiliary_loss_total / auxiliary_updates
+            result["auxiliary_loss"] = mean_auxiliary_loss
+            result["pairwise_proxy_prediction_error"] = mean_auxiliary_loss
+        diagnostics = getattr(self.actor, "diagnostics", None)
+        if diagnostics is not None:
+            result.update(diagnostics())
         return result
 
     def state_dicts(self) -> dict[str, Any]:

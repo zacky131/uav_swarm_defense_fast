@@ -19,6 +19,7 @@ class ParsedActions:
     motion: NDArray[np.float32]
     deployment: NDArray[np.int32]
     target: NDArray[np.int32]
+    role: NDArray[np.int32]
     corrected: NDArray[np.bool_]
 
 
@@ -36,17 +37,25 @@ def parse_actions(
     motion = np.zeros((count, 2), np.float32)
     deployment = np.zeros(count, np.int32)
     target = np.full(count, -1, np.int32)
+    role = np.full(count, -1, np.int32)
     corrected = np.zeros(count, bool)
     for index, agent in enumerate(agents):
         raw = actions[agent]
         if config.action.profile == "motion":
             command = np.asarray(raw, dtype=np.float32)
         else:
-            if not isinstance(raw, dict) or not {"motion", "deployment", "target"} <= raw.keys():
+            required = {"motion", "deployment", "target"}
+            if config.action.profile == "hierarchical":
+                required.add("role")
+            if not isinstance(raw, dict) or not required <= raw.keys():
                 raise ValueError(f"{agent}: hybrid action must contain motion, deployment, target")
             command = np.asarray(raw["motion"], dtype=np.float32)
             deployment[index] = int(raw["deployment"])
             target[index] = int(raw["target"])
+            if config.action.profile == "hierarchical":
+                role[index] = int(raw["role"])
+                if role[index] not in (0, 1, 2, 3):
+                    raise ValueError(f"{agent}: role is out of bounds")
             if deployment[index] not in (0, 1, 2):
                 raise ValueError(f"{agent}: deployment is out of bounds")
         if command.shape != (2,) or not np.isfinite(command).all():
@@ -54,7 +63,7 @@ def parse_actions(
         if np.any(np.abs(command) > 1.0):
             raise ValueError(f"{agent}: normalized motion is outside [-1, 1]")
         motion[index] = command
-        if config.action.profile == "hybrid":
+        if config.action.profile in {"hybrid", "hierarchical"}:
             selected = target[index]
             no_target = config.attackers.max_count
             if selected == no_target:
@@ -66,4 +75,4 @@ def parse_actions(
             ):
                 target[index] = -1
                 corrected[index] = True
-    return ParsedActions(motion, deployment, target, corrected)
+    return ParsedActions(motion, deployment, target, role, corrected)

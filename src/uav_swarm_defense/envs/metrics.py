@@ -32,6 +32,13 @@ class EpisodeMetrics:
     reserve_return_events: int = 0
     target_assignment_conflicts: int = 0
     target_switch_count: int = 0
+    unique_collision_events: int = 0
+    collision_pair_steps: int = 0
+    collision_contact_time_seconds: float = 0.0
+    episodes_with_collision: int = 0
+    boundary_entry_events: int = 0
+    boundary_violation_steps: int = 0
+    boundary_contact_time_seconds: float = 0.0
     collision_count: int = 0
     boundary_violations: int = 0
     energy_exhaustion_events: int = 0
@@ -49,6 +56,8 @@ class EpisodeMetrics:
         values: dict[str, Any] = asdict(self)
         scheduled = max(self.total_attackers_scheduled, 1)
         steps = max(self.step_samples, 1)
+        defender_capacity = max(len(self.interceptions_by_defender), 1)
+        pair_capacity = max(defender_capacity * (defender_capacity - 1) // 2, 1)
         values.update(
             {
                 "interception_rate": self.interceptions / scheduled,
@@ -63,6 +72,14 @@ class EpisodeMetrics:
                     self.minimum_defender_separation
                     if np.isfinite(self.minimum_defender_separation)
                     else 0.0
+                ),
+                "collision_contact_fraction": self.collision_contact_time_seconds
+                / max(self.episode_duration * pair_capacity, 1e-8),
+                "boundary_contact_fraction": self.boundary_contact_time_seconds
+                / max(self.episode_duration * defender_capacity, 1e-8),
+                "collision_count_semantics": "defender-pair contact steps (deprecated alias)",
+                "boundary_violations_semantics": (
+                    "defender boundary-contact steps (deprecated alias)"
                 ),
             }
         )

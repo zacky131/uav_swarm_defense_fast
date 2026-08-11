@@ -1,0 +1,10 @@
+episodes: 60
+learning_rate: 0.00001
+option_interval: 10
+target_blend: 0.02
+temperature_start: 0.6
+temperature_end: 0.3
+sinkhorn_iterations: 40
+teacher_retention_coefficient: 0.2
+entropy_coefficient: 0.001
+baseline_decay: 0.9

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections import deque
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -18,7 +19,8 @@ from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.core.enums import DefenderRole
 from uav_swarm_defense.envs.attacker_dynamics import update_attackers
 from uav_swarm_defense.envs.communication import CommunicationChannel
-from uav_swarm_defense.envs.dynamics import update_defenders
+from uav_swarm_defense.envs.contact_metrics import ContactTracker
+from uav_swarm_defense.envs.dynamics import update_defenders_with_boundary_mask
 from uav_swarm_defense.envs.events import process_events
 from uav_swarm_defense.envs.metrics import EpisodeMetrics, count_target_conflicts
 from uav_swarm_defense.envs.rendering import Renderer
@@ -77,11 +79,13 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             (self.config.defenders.max_count, self.config.attackers.max_count), np.float32
         )
         self._last_sensing = self._empty_sensing()
+        self._sensing_delay_buffer: deque[SensingResult] = deque()
         self._adjacency = np.zeros(
             (self.config.defenders.max_count, self.config.defenders.max_count), bool
         )
         self._messages_received = np.zeros(self.config.defenders.max_count, np.int32)
         self._metrics = EpisodeMetrics()
+        self._contact_tracker = ContactTracker()
         self._last_graph: HeterogeneousGraphData | None = None
         self._rng_stream_seeds: dict[str, int] = {}
         self._initial_snapshot: dict[str, Any] = {}
@@ -135,17 +139,25 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._attacker_rng = np.random.default_rng(attacker_seed)
         defenders = DefenderState.allocate(self.config.defenders.max_count)
         attackers = AttackerState.allocate(self.config.attackers.max_count)
+        active_count = self.config.defenders.initial_active_count
         y_margin = min(4.0, 0.1 * (self.config.arena.y_max - self.config.arena.y_min))
-        y = np.linspace(
-            self.config.arena.y_min + y_margin,
-            self.config.arena.y_max - y_margin,
+        y = np.full(
             self.config.defenders.max_count,
+            0.5 * (self.config.arena.y_min + self.config.arena.y_max),
             dtype=np.float32,
         )
-        y += scenario_rng.uniform(-0.05, 0.05, y.size).astype(np.float32)
+        active_y = np.linspace(
+            self.config.arena.y_min + y_margin,
+            self.config.arena.y_max - y_margin,
+            active_count,
+            dtype=np.float32,
+        )
+        if active_count == 1:
+            active_y[0] = 0.5 * (self.config.arena.y_min + self.config.arena.y_max)
+        active_y += scenario_rng.uniform(-0.05, 0.05, active_count).astype(np.float32)
+        y[:active_count] = active_y
         defenders.positions[:, 0] = self.config.defenders.reserve_x
         defenders.positions[:, 1] = y
-        active_count = self.config.defenders.initial_active_count
         defenders.active_mask[:active_count] = True
         defenders.role[:active_count] = int(DefenderRole.INTERCEPTOR)
         defenders.headings[:] = 0.0
@@ -158,7 +170,9 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             attackers, self._schedule, 0, self._state.simulation_time
         )
         self._communication.reset()
+        self._contact_tracker.reset()
         self._track_age.fill(0)
+        self._sensing_delay_buffer.clear()
         self._metrics = EpisodeMetrics(
             total_attackers_scheduled=self.config.attackers.episode_total,
             total_attackers_spawned=int(np.count_nonzero(attackers.spawned_mask)),
@@ -238,15 +252,22 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
                 self._metrics.reserve_return_events += 1
         old_targets = defenders.assigned_target.copy()
         defenders.assigned_target[:] = parsed.target
+        role_updates = parsed.role >= 0
+        defenders.role[role_updates] = parsed.role[role_updates]
         self._metrics.target_switch_count += int(
             np.count_nonzero((old_targets != parsed.target) & (old_targets >= 0))
         )
 
     def _refresh_perception(self) -> None:
-        self._last_sensing = sense(
-            self._state, self.config.sensor, self._sensor_rng, self._track_age
+        current_sensing = sense(self._state, self.config.sensor, self._sensor_rng, self._track_age)
+        self._track_age = current_sensing.age
+        self._sensing_delay_buffer.append(current_sensing)
+        delay = self.config.sensor.observation_delay_steps
+        self._last_sensing = (
+            self._sensing_delay_buffer.popleft()
+            if len(self._sensing_delay_buffer) > delay
+            else self._empty_sensing()
         )
-        self._track_age = self._last_sensing.age
         self._adjacency, self._messages_received = self._communication.exchange(
             self._state.defenders, self._state.current_step, self._communication_rng
         )
@@ -274,7 +295,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         parsed = parse_actions(actions, active_agents, self.config, self._state)
         self._apply_deployment(parsed)
         before_position = self._state.defenders.positions.copy()
-        energy_used, boundary = update_defenders(
+        energy_used, boundary_mask = update_defenders_with_boundary_mask(
             self._state.defenders,
             parsed.motion,
             self.config.defenders,
@@ -300,6 +321,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         captured = events.captured_attacker_indices
         penetrated = events.penetrated_attacker_indices
         collisions = events.collision_count
+        contact_counts = self._contact_tracker.observe(events.collision_pairs, boundary_mask)
         active_defenders = int(np.count_nonzero(self._state.defenders.active_mask))
         components = compute_team_reward(
             self.config,
@@ -308,7 +330,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             active_defenders,
             energy_used,
             collisions,
-            boundary,
+            contact_counts.boundary_violation_steps,
             int(np.count_nonzero(parsed.corrected)),
         )
         self._state.cumulative_energy += energy_used
@@ -317,8 +339,22 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._metrics.interceptions += int(captured.size)
         self._metrics.interception_time_sum += int(captured.size) * self._state.simulation_time
         self._metrics.penetrations += int(penetrated.size)
-        self._metrics.collision_count += collisions
-        self._metrics.boundary_violations += boundary
+        self._metrics.unique_collision_events += contact_counts.unique_collision_events
+        self._metrics.collision_pair_steps += contact_counts.collision_pair_steps
+        self._metrics.collision_contact_time_seconds += (
+            contact_counts.collision_pair_steps * self.config.simulation.dt
+        )
+        self._metrics.episodes_with_collision = int(
+            self._metrics.episodes_with_collision > 0 or contact_counts.collision_pair_steps > 0
+        )
+        self._metrics.boundary_entry_events += contact_counts.boundary_entry_events
+        self._metrics.boundary_violation_steps += contact_counts.boundary_violation_steps
+        self._metrics.boundary_contact_time_seconds += (
+            contact_counts.boundary_violation_steps * self.config.simulation.dt
+        )
+        # Stage 2 compatibility: these aliases counted occupied pair/entity steps.
+        self._metrics.collision_count += contact_counts.collision_pair_steps
+        self._metrics.boundary_violations += contact_counts.boundary_violation_steps
         for capturer in events.capturing_defender_indices:
             self._metrics.interceptions_by_defender[int(capturer)] += 1
         for supporters in events.capture_supporters:
@@ -466,6 +502,54 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
     def active_defender_mask(self) -> NDArray[np.bool_]:
         """Return a defensive copy of the current active-defender mask."""
         return self._state.defenders.active_mask.copy()
+
+    def fail_defender(self, index: int) -> bool:
+        """Inject a deterministic defender failure for robustness evaluation."""
+        if not 0 <= index < self.config.defenders.max_count:
+            raise IndexError(f"defender index outside stable capacity: {index}")
+        defenders = self._state.defenders
+        if not defenders.alive_mask[index]:
+            return False
+        defenders.alive_mask[index] = False
+        defenders.active_mask[index] = False
+        defenders.assigned_target[index] = -1
+        defenders.role[index] = int(DefenderRole.RESERVE)
+        defenders.activation_timer[index] = 0
+        defenders.speeds[index] = 0.0
+        defenders.velocities[index] = 0.0
+        if self.agents:
+            self._refresh_perception()
+        return True
+
+    def activate_reserve_for_scenario(self, index: int) -> bool:
+        """Activate one living reserve as an exogenous evaluation event."""
+        if not 0 <= index < self.config.defenders.max_count:
+            raise IndexError(f"defender index outside stable capacity: {index}")
+        defenders = self._state.defenders
+        if not defenders.alive_mask[index] or defenders.active_mask[index]:
+            return False
+        defenders.active_mask[index] = True
+        defenders.role[index] = int(DefenderRole.INTERCEPTOR)
+        defenders.speeds[index] = self.config.defenders.initial_speed
+        defenders.velocities[index] = np.asarray(
+            [
+                defenders.speeds[index] * np.cos(defenders.headings[index]),
+                defenders.speeds[index] * np.sin(defenders.headings[index]),
+            ],
+            np.float32,
+        )
+        self._metrics.activation_events += 1
+        if self.agents:
+            self._refresh_perception()
+        return True
+
+    def observe(self) -> dict[str, Any]:
+        """Return current structured observations after an exogenous event."""
+        return self._observation_builder.build_all(
+            self._state,
+            self._last_sensing,
+            self._adjacency,
+        )
 
     def current_step(self) -> int:
         """Return the current episode transition count."""

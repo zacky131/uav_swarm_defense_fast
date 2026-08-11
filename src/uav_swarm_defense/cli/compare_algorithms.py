@@ -20,6 +20,11 @@ def main() -> int:
     parser.add_argument("--checkpoints", nargs="*", default=[])
     parser.add_argument("--output", required=True)
     parser.add_argument("--device", default="auto")
+    parser.add_argument(
+        "--allow-oracle-diagnostic",
+        action="store_true",
+        help="permit explicitly non-deployable oracle checkpoints",
+    )
     args = parser.parse_args()
     seeds = [int(seed) for seed in json.loads(Path(args.seed_file).read_text(encoding="utf-8"))]
     summary = compare_policies(
@@ -29,6 +34,7 @@ def main() -> int:
         args.checkpoints,
         args.output,
         select_device(args.device),
+        allow_oracle_diagnostic=args.allow_oracle_diagnostic,
     )
     print(json.dumps(summary, indent=2, allow_nan=False))
     return 0

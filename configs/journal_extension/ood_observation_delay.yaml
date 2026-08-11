@@ -1,0 +1,2 @@
+sensor: {observation_delay_steps: 2}
+scenario: {name: journal_ood_observation_delay}

@@ -13,10 +13,11 @@ def make_action_space(config: EnvironmentConfig) -> spaces.Space:
     motion = spaces.Box(-1.0, 1.0, shape=(2,), dtype=np.float32)
     if config.action.profile == "motion":
         return motion
-    return spaces.Dict(
-        {
-            "motion": motion,
-            "deployment": spaces.Discrete(3),
-            "target": spaces.Discrete(config.attackers.max_count + 1),
-        }
-    )
+    action_spaces: dict[str, spaces.Space] = {
+        "motion": motion,
+        "deployment": spaces.Discrete(3),
+        "target": spaces.Discrete(config.attackers.max_count + 1),
+    }
+    if config.action.profile == "hierarchical":
+        action_spaces["role"] = spaces.Discrete(4)
+    return spaces.Dict(action_spaces)

@@ -1,0 +1,5 @@
+minimum_separation: 1.6
+boundary_margin: 0.25
+alpha: 2.0
+max_iterations: 40
+tolerance: 0.0000001

@@ -17,3 +17,5 @@ class DefenderRole(IntEnum):
 
     RESERVE = 0
     INTERCEPTOR = 1
+    SUPPORT = 2
+    BLOCKER = 3

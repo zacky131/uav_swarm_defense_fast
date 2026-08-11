@@ -1,0 +1,5 @@
+# Exact Stage 3 flat-policy capacity for fixed 4-defender/12-attacker evaluation.
+# The episode schedules 12 attackers while preserving the checkpoint's 4/20 padding.
+defenders: {max_count: 4, initial_active_count: 4}
+attackers: {max_count: 20, episode_total: 12}
+scenario: {name: journal_population_4d12a_stage3_flat}

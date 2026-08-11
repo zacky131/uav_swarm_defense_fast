@@ -1,0 +1,10 @@
+defenders: {max_count: 4, initial_active_count: 4, max_speed: 7.2, capture_radius: 1.15, capture_support_radius: 3.0}
+attackers: {max_count: 20, episode_total: 12, min_speed: 4.4, max_speed: 5.4}
+spawn:
+  mode: multi_wave
+  waves:
+    - {start_time: 2.0, count: 4, duration: 2.0, strategy: direct, group_count: 2}
+    - {start_time: 19.0, count: 4, duration: 7.0, strategy: reactive, group_count: 2}
+    - {start_time: 39.0, count: 4, duration: 2.0, strategy: direct, group_count: 2}
+action: {profile: motion, allow_activation: false, allow_return_to_reserve: false}
+scenario: {name: stage3_ood_dynamics, seed: 42}

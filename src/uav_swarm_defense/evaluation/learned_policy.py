@@ -10,6 +10,9 @@ import torch
 from uav_swarm_defense.algorithms.ippo import IPPO
 from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.envs.parallel_env import UAVSwarmDefenseParallelEnv
+from uav_swarm_defense.graph_learning.oracle_features import (
+    inject_oracle_reachability_features,
+)
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
 
 
@@ -19,6 +22,8 @@ def evaluate_algorithm(
     config: EnvironmentConfig,
     seeds: list[int],
     device: torch.device,
+    *,
+    oracle_reachability_features: bool = False,
 ) -> dict[str, float]:
     """Evaluate deterministic actor actions on identical explicit seeds."""
     env = UAVSwarmDefenseParallelEnv(config)
@@ -30,6 +35,8 @@ def evaluate_algorithm(
         episode_return = 0.0
         while env.agents:
             flat = adapter.flatten_agents(observations, env.possible_agents)
+            if oracle_reachability_features:
+                flat = inject_oracle_reachability_features(flat, env, adapter)
             actions = algorithm.actor.deterministic(torch.from_numpy(flat).to(device)).cpu().numpy()
             actions[~env.active_defender_mask()] = 0.0
             observations, rewards, _, _, _ = env.step(
@@ -51,6 +58,12 @@ def evaluate_algorithm(
     energy = np.asarray([row["total_energy_consumed"] for row in rows], dtype=float)
     active_time = np.asarray([row["active_defender_time"] for row in rows], dtype=float)
     conflicts = np.asarray([row["target_assignment_conflicts"] for row in rows], dtype=float)
+    unique_collisions = np.asarray([row["unique_collision_events"] for row in rows], dtype=float)
+    collision_fractions = np.asarray(
+        [row["collision_contact_fraction"] for row in rows], dtype=float
+    )
+    boundary_entries = np.asarray([row["boundary_entry_events"] for row in rows], dtype=float)
+    boundary_fractions = np.asarray([row["boundary_contact_fraction"] for row in rows], dtype=float)
     standard_error = rates.std(ddof=1) / np.sqrt(len(rates)) if len(rates) > 1 else 0.0
     return {
         "episodes": float(len(rows)),
@@ -61,6 +74,17 @@ def evaluate_algorithm(
         "mean_penetrations": float(penetrations.mean()),
         "mean_episode_duration": float(lengths.mean()),
         "mean_collisions": float(collisions.mean()),
+        "mean_unique_collision_events": float(unique_collisions.mean()),
+        "mean_collision_pair_steps": float(collisions.mean()),
+        "mean_collision_contact_fraction": float(collision_fractions.mean()),
+        "episodes_with_collision_rate": float(
+            np.mean([row["episodes_with_collision"] for row in rows])
+        ),
+        "mean_boundary_entry_events": float(boundary_entries.mean()),
+        "mean_boundary_violation_steps": float(
+            np.mean([row["boundary_violation_steps"] for row in rows])
+        ),
+        "mean_boundary_contact_fraction": float(boundary_fractions.mean()),
         "mean_energy_consumption": float(energy.mean()),
         "mean_active_defender_time": float(active_time.mean()),
         "mean_target_conflicts": float(conflicts.mean()),

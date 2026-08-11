@@ -18,6 +18,18 @@ def update_defenders(
     dt: float,
 ) -> tuple[float, int]:
     """Apply semi-implicit Euler integration and return energy use and boundary hits."""
+    energy, boundary_mask = update_defenders_with_boundary_mask(state, actions, config, arena, dt)
+    return energy, int(np.count_nonzero(boundary_mask))
+
+
+def update_defenders_with_boundary_mask(
+    state: DefenderState,
+    actions: NDArray[np.float32],
+    config: DefenderConfig,
+    arena: ArenaConfig,
+    dt: float,
+) -> tuple[float, NDArray[np.bool_]]:
+    """Apply dynamics and expose exactly which defenders contacted a boundary."""
     active = state.active_mask & state.alive_mask & (state.energy > 0)
     previous = state.energy.copy()
     acceleration = np.clip(actions[:, 0], -1, 1) * config.max_acceleration
@@ -34,7 +46,7 @@ def update_defenders(
     clipped = candidate.copy()
     clipped[:, 0] = np.clip(clipped[:, 0], arena.x_min, arena.x_max)
     clipped[:, 1] = np.clip(clipped[:, 1], arena.y_min, arena.y_max)
-    boundary_hits = int(np.count_nonzero(active & np.any(candidate != clipped, axis=1)))
+    boundary_mask = active & np.any(candidate != clipped, axis=1)
     state.positions[active] = clipped[active]
     drain = dt * (
         config.idle_energy_rate
@@ -43,4 +55,4 @@ def update_defenders(
     )
     state.energy[active] = np.maximum(0.0, state.energy[active] - drain[active])
     state.active_mask[state.energy <= 0] = False
-    return float(np.sum(previous - state.energy)), boundary_hits
+    return float(np.sum(previous - state.energy)), boundary_mask

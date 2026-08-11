@@ -1,0 +1,13 @@
+Item,Value
+Defenders,4
+Attacker slots / scheduled,20 / 12
+Waves,3
+Observation range,45.0
+Communication,"range_limited, top-k 3"
+Action dimension,2
+Capture radius,1.5
+Episode horizon,450
+Training/evaluation timestep,0.2
+Reward components,"intercept, penetration, time, active, energy, collision, boundary"
+Collision definition,defender pair within 1.50 m
+Boundary definition,defender outside configured arena

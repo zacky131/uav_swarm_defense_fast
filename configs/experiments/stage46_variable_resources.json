@@ -1,0 +1,25 @@
+{
+  "fixed_maximum_capacities": {
+    "defenders": 8,
+    "attackers": 40
+  },
+  "training_distribution": {
+    "active_defenders": [3, 6],
+    "scheduled_attackers": [8, 24],
+    "defender_failures": [0, 1],
+    "status": "specified_but_not_trained_after_hierarchy_rejection"
+  },
+  "option_interval": 10,
+  "cases": [
+    {"name": "3d_8a", "active_defenders": 3, "scheduled_attackers": 8, "method": "h0", "events": []},
+    {"name": "4d_12a", "active_defenders": 4, "scheduled_attackers": 12, "method": "h0", "events": []},
+    {"name": "5d_16a", "active_defenders": 5, "scheduled_attackers": 16, "method": "h0", "events": []},
+    {"name": "6d_24a", "active_defenders": 6, "scheduled_attackers": 24, "method": "h0", "events": []},
+    {"name": "8d_40a", "active_defenders": 8, "scheduled_attackers": 40, "method": "h0", "events": []},
+    {"name": "one_failure_h0", "active_defenders": 4, "scheduled_attackers": 12, "method": "h0", "events": [{"step": 50, "kind": "failure", "defender_index": 0}]},
+    {"name": "one_failure_switching", "active_defenders": 4, "scheduled_attackers": 12, "method": "switching", "events": [{"step": 50, "kind": "failure", "defender_index": 0}]},
+    {"name": "two_failures_h0", "active_defenders": 4, "scheduled_attackers": 12, "method": "h0", "events": [{"step": 50, "kind": "failure", "defender_index": 0}, {"step": 100, "kind": "failure", "defender_index": 1}]},
+    {"name": "two_failures_switching", "active_defenders": 4, "scheduled_attackers": 12, "method": "switching", "events": [{"step": 50, "kind": "failure", "defender_index": 0}, {"step": 100, "kind": "failure", "defender_index": 1}]},
+    {"name": "late_reserve_activation", "active_defenders": 3, "scheduled_attackers": 12, "method": "h0", "events": [{"step": 100, "kind": "reserve_activation", "defender_index": 3}]}
+  ]
+}

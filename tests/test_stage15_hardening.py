@@ -108,6 +108,7 @@ def _deployment(count: int, first_command: int) -> ParsedActions:
         motion=np.zeros((count, 2), np.float32),
         deployment=commands,
         target=np.full(count, -1, np.int32),
+        role=np.full(count, -1, np.int32),
         corrected=np.zeros(count, bool),
     )
 

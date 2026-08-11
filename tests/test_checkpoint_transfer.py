@@ -15,7 +15,11 @@ from uav_swarm_defense.evaluation.checkpoint_evaluator import evaluate_checkpoin
 from uav_swarm_defense.learning.checkpointing import make_checkpoint, save_checkpoint
 from uav_swarm_defense.learning.config import TrainingConfig
 from uav_swarm_defense.learning.observation_adapter import ObservationAdapter
-from uav_swarm_defense.learning.trainer import Trainer, validation_mission_score
+from uav_swarm_defense.learning.trainer import (
+    Trainer,
+    constrained_selection_rank,
+    validation_mission_score,
+)
 from uav_swarm_defense.learning.transfer import initialize_algorithm, sha256_file
 
 
@@ -136,9 +140,22 @@ def test_transfer_manifest_hash_lr_restart_and_selection_checkpoints(
     evaluated_seeds: list[int] = []
     original_evaluate = trainer_module.evaluate_algorithm
 
-    def record_evaluation(algorithm, environment_config, seeds, device):
+    def record_evaluation(
+        algorithm,
+        environment_config,
+        seeds,
+        device,
+        *,
+        oracle_reachability_features=False,
+    ):
         evaluated_seeds.extend(seeds)
-        return original_evaluate(algorithm, environment_config, seeds, device)
+        return original_evaluate(
+            algorithm,
+            environment_config,
+            seeds,
+            device,
+            oracle_reachability_features=oracle_reachability_features,
+        )
 
     monkeypatch.setattr(trainer_module, "evaluate_algorithm", record_evaluation)
     result = Trainer(
@@ -200,3 +217,34 @@ def test_collision_aware_mission_score() -> None:
         config,
     )
     assert score == pytest.approx(0.64)
+
+
+def test_constrained_selection_prioritizes_feasibility_and_tie_breakers() -> None:
+    config = TrainingConfig.model_validate(
+        {
+            "checkpoint_selection": {
+                "mode": "constrained",
+                "maximum_collision_contact_fraction": 0.02,
+                "maximum_boundary_contact_fraction": 0.05,
+            }
+        }
+    )
+    safe = {
+        "mean_interception_rate": 0.6,
+        "mean_collision_contact_fraction": 0.01,
+        "mean_boundary_contact_fraction": 0.04,
+        "mean_unique_collision_events": 2.0,
+        "mean_boundary_entry_events": 1.0,
+    }
+    unsafe = {
+        **safe,
+        "mean_interception_rate": 0.9,
+        "mean_collision_contact_fraction": 0.03,
+    }
+    assert constrained_selection_rank(safe, config, 100) > constrained_selection_rank(
+        unsafe, config, 100
+    )
+    safer_tie = {**safe, "mean_unique_collision_events": 1.0}
+    assert constrained_selection_rank(safer_tie, config, 100) > constrained_selection_rank(
+        safe, config, 100
+    )

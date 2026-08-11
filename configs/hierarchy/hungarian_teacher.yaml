@@ -1,0 +1,7 @@
+distance_weight: 1.0
+relative_velocity_weight: 0.15
+urgency_weight: 0.75
+switching_weight: 0.15
+conflict_weight: 0.05
+minimum_dwell_steps: 10
+target_blend: 0.02

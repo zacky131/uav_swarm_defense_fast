@@ -117,6 +117,7 @@ class SensorConfig(StrictModel):
     missed_detection_probability: float = Field(0.0, ge=0, le=1)
     false_positive_count: int = Field(0, ge=0)
     max_track_age: int = Field(5, ge=0)
+    observation_delay_steps: int = Field(0, ge=0)
 
 
 class CommunicationConfig(StrictModel):
@@ -155,19 +156,20 @@ class ObservationConfig(StrictModel):
     )
     include_ego_in_defenders: bool = False
     reserve_base_summary: bool = True
+    strict_local_actor: bool = False
 
 
 class ActionConfig(StrictModel):
     """Action profile and deployment behavior."""
 
-    profile: Literal["motion", "hybrid"] = "motion"
+    profile: Literal["motion", "hybrid", "hierarchical"] = "motion"
     allow_activation: bool = True
     allow_return_to_reserve: bool = True
 
     @model_validator(mode="after")
     def warn_deactivate_in_place(self) -> ActionConfig:
         """Warn that deployment command 2 is not a physical return-to-base maneuver."""
-        if self.profile == "hybrid" and self.allow_return_to_reserve:
+        if self.profile in {"hybrid", "hierarchical"} and self.allow_return_to_reserve:
             warnings.warn(
                 "hybrid deployment command 2 performs deactivate_in_place; "
                 "it does not physically return the defender to base",

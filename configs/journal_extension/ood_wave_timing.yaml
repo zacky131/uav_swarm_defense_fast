@@ -1,0 +1,6 @@
+spawn:
+  waves:
+    - {start_time: 2.0, count: 4, duration: 2.0, strategy: direct, group_count: 2}
+    - {start_time: 19.0, count: 4, duration: 7.0, strategy: reactive, group_count: 2}
+    - {start_time: 39.0, count: 4, duration: 2.0, strategy: direct, group_count: 2}
+scenario: {name: journal_ood_wave_timing}

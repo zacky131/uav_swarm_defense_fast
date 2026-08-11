@@ -1,0 +1,106 @@
+"""Actor-safe relation features computed only from observed local tracks."""
+
+from __future__ import annotations
+
+import torch
+from torch import Tensor
+
+from uav_swarm_defense.graph_learning.pruning import deterministic_topk_mask
+from uav_swarm_defense.graph_learning.schema import (
+    GraphFeatureSpec,
+    LocalActorGraphBatch,
+    StructuredActorBatch,
+)
+
+
+def masked_mean(values: Tensor, mask: Tensor, dimension: int = -2) -> Tensor:
+    """Return a finite masked mean, including for an empty neighborhood."""
+    weights = mask.to(values.dtype).unsqueeze(-1)
+    return (values * weights).sum(dim=dimension) / weights.sum(dim=dimension).clamp_min(1.0)
+
+
+def observed_reachability_edge_features(
+    batch: StructuredActorBatch,
+    spec: GraphFeatureSpec,
+) -> Tensor:
+    """Compute finite normalized reachability using observed relative tracks only."""
+    attackers = batch.attacker_features
+    relative_x = attackers[..., 0] * spec.x_span
+    relative_y = attackers[..., 1] * spec.y_span
+    relative_vx = attackers[..., 2] * spec.attacker_max_speed
+    relative_vy = attackers[..., 3] * spec.attacker_max_speed
+    ego_x = (batch.ego_features[:, 0:1] + 1.0) * 0.5 * spec.x_span + spec.arena_x_min
+    ego_vx = batch.ego_features[:, 2:3] * spec.defender_max_speed
+    observed_x = ego_x + relative_x
+    observed_vx = ego_vx + relative_vx
+    toward_line_speed = (-observed_vx).clamp_min(1e-6)
+    time_to_penetration = torch.where(
+        observed_vx < -1e-6,
+        (observed_x - spec.defense_line_x).clamp_min(0.0) / toward_line_speed,
+        torch.full_like(observed_x, spec.max_time),
+    ).clamp(0.0, spec.max_time)
+    distance = torch.sqrt(relative_x.square() + relative_y.square() + 1e-8)
+    relative_speed = torch.sqrt(relative_vx.square() + relative_vy.square() + 1e-8)
+    closing_capacity = (spec.defender_max_speed + relative_speed).clamp_min(1e-6)
+    time_to_intercept = ((distance - spec.capture_radius).clamp_min(0.0) / closing_capacity).clamp(
+        0.0, spec.max_time
+    )
+    margin = time_to_penetration - time_to_intercept
+    return torch.stack(
+        (
+            attackers[..., 0],
+            attackers[..., 1],
+            attackers[..., 2],
+            attackers[..., 3],
+            attackers[..., 4],
+            attackers[..., 5],
+            attackers[..., 6],
+            time_to_penetration / spec.max_time,
+            time_to_intercept / spec.max_time,
+            margin / spec.max_time,
+            attackers[..., 10],
+            attackers[..., 11],
+        ),
+        dim=-1,
+    ).clamp(-1.0, 1.0)
+
+
+def build_local_actor_graph(
+    batch: StructuredActorBatch,
+    spec: GraphFeatureSpec,
+    relation: str,
+    top_k: int | None = None,
+) -> LocalActorGraphBatch:
+    """Build local relation tensors while respecting every observation mask."""
+    dd_edges = batch.defender_features[..., (0, 1, 2, 3, 4, 5, 6, 9)]
+    generic_da = batch.attacker_features[..., (0, 1, 2, 3, 4, 5, 6, 10)]
+    reachability_da = observed_reachability_edge_features(batch, spec)
+    da_edges = reachability_da if "reachability" in relation else generic_da
+    dd_mask = batch.defender_mask.bool()
+    da_mask = batch.attacker_mask.bool()
+    if top_k is not None and relation == "relation_distance":
+        dd_mask = deterministic_topk_mask(-batch.defender_features[..., 4], dd_mask, top_k)
+    if top_k is not None:
+        if relation == "relation_distance_reachability":
+            score = -batch.attacker_features[..., 4]
+        elif "reachability" in relation:
+            score = (
+                reachability_da[..., 9]
+                + batch.attacker_features[..., 8]
+                - batch.attacker_features[..., 4]
+            )
+        else:
+            score = -batch.attacker_features[..., 4]
+        da_mask = deterministic_topk_mask(score, da_mask, top_k)
+    return LocalActorGraphBatch(
+        batch.ego_features,
+        batch.defender_features,
+        batch.defender_mask,
+        batch.attacker_features,
+        batch.attacker_mask,
+        batch.asset_features,
+        torch.where(dd_mask.unsqueeze(-1), dd_edges, torch.zeros_like(dd_edges)),
+        dd_mask,
+        torch.where(da_mask.unsqueeze(-1), da_edges, torch.zeros_like(da_edges)),
+        da_mask,
+    )

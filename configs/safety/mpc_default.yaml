@@ -1,0 +1,6 @@
+horizon: 4
+minimum_separation: 1.6
+boundary_margin: 0.25
+collision_weight: 100.0
+boundary_weight: 100.0
+max_iterations: 50
