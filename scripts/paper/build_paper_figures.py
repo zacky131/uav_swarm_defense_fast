@@ -1,4 +1,4 @@
-"""Build publication figures from the frozen Stage 3 paper-number bundle."""
+"""Build publication figures from the completed five-seed paper-number bundle."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ import numpy as np
 from common import load_json, write_json
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
 
-PRIMARY_SOURCE = "outputs/stage3/stage3_primary_statistics.json"
 OOD_SOURCE = "outputs/stage3/ood_summary.json"
 SPARSITY_SOURCE = "outputs/stage3/sparsity/sparsity_summary.json"
 
@@ -235,14 +234,26 @@ def _primary_plot(
         "g2_relation_distance",
         "g4_reachability",
         "g5_reachability_topk",
+        "magat_inspired_ppo",
+        "casec_inspired_sparse_ppo",
         "gac_reachability_graph_critic",
     ]
-    labels = ["Flat", "M2", "DeepSets", "Distance", "Reach.", "Reach. top-k", "Graph A+C*"]
+    labels = [
+        "Flat",
+        "M2",
+        "DeepSets",
+        "Distance",
+        "Reach.",
+        "Reach. top-k",
+        "MAGAT",
+        "CASEC",
+        "Graph A+C†",
+    ]
     stats = primary["interception_rate"]
     means = np.array([stats[m]["across_training_seeds"]["mean"] for m in methods])
     lows = np.array([stats[m]["across_training_seeds"]["ci95_lower"] for m in methods])
     highs = np.array([stats[m]["across_training_seeds"]["ci95_upper"] for m in methods])
-    fig, axis = plt.subplots(figsize=(8.5, 4.8))
+    fig, axis = plt.subplots(figsize=(10.2, 4.8))
     x = np.arange(len(methods))
     axis.errorbar(
         x,
@@ -270,7 +281,7 @@ def _primary_plot(
     axis.set_ylim(0, 1.02)
     axis.set_ylabel("Interception rate")
     axis.grid(axis="y", alpha=0.25)
-    axis.set_title("Sealed in-distribution performance (training seed is replicate)")
+    axis.set_title("Frozen common-test performance (training seed is replicate)")
     _save(fig, output, "primary_interception")
     keys = [
         f"primary.{method}.interception_rate.{field}"
@@ -293,9 +304,21 @@ def _safety_plot(
         "g2_relation_distance",
         "g4_reachability",
         "g5_reachability_topk",
+        "magat_inspired_ppo",
+        "casec_inspired_sparse_ppo",
         "gac_reachability_graph_critic",
     ]
-    labels = ["Flat", "M2", "DeepSets", "Distance", "Reach.", "Reach. top-k", "Graph A+C*"]
+    labels = [
+        "Flat",
+        "M2",
+        "DeepSets",
+        "Distance",
+        "Reach.",
+        "Reach. top-k",
+        "MAGAT",
+        "CASEC",
+        "Graph A+C†",
+    ]
     stats = primary
     x = [
         stats["collision_contact_time_seconds"][m]["across_training_seeds"]["mean"] for m in methods
@@ -313,6 +336,8 @@ def _safety_plot(
             COLORS["red"],
             COLORS["purple"],
             COLORS["orange"],
+            "#008c95",
+            "#cc2f7a",
             "#111111",
         ],
     )
@@ -382,10 +407,21 @@ def _seed_plot(
         "g2_relation_distance",
         "g4_reachability",
         "g5_reachability_topk",
+        "magat_inspired_ppo",
+        "casec_inspired_sparse_ppo",
+        "gac_reachability_graph_critic",
     ]
-    labels = ["DeepSets", "Distance", "Reachability", "Reach. top-k"]
+    labels = [
+        "DeepSets",
+        "Distance",
+        "Reachability",
+        "Reach. top-k",
+        "MAGAT",
+        "CASEC",
+        "Graph A+C†",
+    ]
     stats = primary["interception_rate"]
-    fig, axis = plt.subplots(figsize=(7.5, 4.8))
+    fig, axis = plt.subplots(figsize=(8.5, 4.8))
     for idx, method in enumerate(methods):
         values = list(stats[method]["training_seed_means"].values())
         axis.plot(range(5), values, marker="o", linewidth=1.7, label=labels[idx])
@@ -396,7 +432,14 @@ def _seed_plot(
     axis.grid(alpha=0.25)
     axis.set_title("Training-seed stability")
     _save(fig, output, "seed_stability")
-    keys = [f"primary.{m}.interception_rate.mean" for m in methods]
+    keys = [
+        key
+        for method in methods
+        for key in (
+            f"primary.{method}.interception_rate.mean",
+            *(f"primary.{method}.interception_rate.seed_{seed}" for seed in range(5)),
+        )
+    ]
     _copy_series(entries, base, keys, "paper/figures/seed_stability.pdf")
 
 

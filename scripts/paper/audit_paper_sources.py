@@ -1,4 +1,4 @@
-"""Inventory frozen local artifacts used by the Stage 3 paper."""
+"""Inventory local artifacts used by the Stage 3 paper and five-seed completion."""
 
 from __future__ import annotations
 
@@ -11,6 +11,11 @@ from common import sha256, write_json
 
 REQUIRED = [
     "outputs/stage3/stage3_primary_statistics.json",
+    "outputs/stage3/five_seed_extension/paired_episode_metrics.csv",
+    "outputs/stage3/five_seed_completion/paired_episode_metrics.csv",
+    "outputs/stage3/five_seed_completion/stage3_primary_statistics.json",
+    "outputs/stage3/five_seed_completion/validation_summary.json",
+    "outputs/stage3/five_seed_completion/merge_manifest.json",
     "outputs/stage3/ood_summary.json",
     "outputs/stage3/phase1_development/comparison_summary.json",
     "outputs/stage3/sealed_primary/paired_episode_metrics.csv",
@@ -23,12 +28,24 @@ REQUIRED = [
     "reports/stage3_performance_benchmark.md",
     "reports/stage3_preflight_audit.md",
     "reports/stage3_checkpoint_hashes.sha256",
+    "reports/magat_casec_baseline_audit.md",
+    "reports/magat_casec_comparison/magat_casec_statistics.json",
+    "outputs/stage3/magat_casec_extension/paired_episode_metrics.csv",
     "runs/stage3_relation_distance_final_seed0/resolved_environment_config.yaml",
     "runs/stage3_relation_distance_final_seed0/resolved_learning_config.yaml",
     "runs/stage3_relation_distance_final_seed0/manifest.json",
     "configs/evaluation/stage3_validation_seeds.json",
     "configs/evaluation/stage3_sealed_test_seeds.json",
     "configs/evaluation/stage3_ood_test_seeds.json",
+    "configs/kbs_canonical_protocol.yaml",
+    "outputs/kbs/performance/deepsets.json",
+    "outputs/kbs/performance/distance.json",
+    "outputs/kbs/performance/magat.json",
+    "outputs/kbs/performance/casec.json",
+    "reports/kbs_missing_links_audit.md",
+    "reports/kbs_training_stability_analysis.md",
+    "reports/kbs_training_stability_summary.csv",
+    "reports/kbs_computational_comparison.md",
 ]
 
 OPTIONAL = [
@@ -37,6 +54,9 @@ OPTIONAL = [
     "reports/stage4b_implementation_and_results.md",
     "reports/stage4c_implementation_and_results.md",
     "outputs/stage3/sparsity/sparsity_summary.json",
+    "outputs/kbs/common_test/paired_episode_metrics.csv",
+    "outputs/kbs/ood/ood_population_3d8a/magat/paired_episode_metrics.csv",
+    "outputs/kbs/ood/ood_population_3d8a/casec/paired_episode_metrics.csv",
 ]
 
 
@@ -74,7 +94,11 @@ def main() -> int:
         "training_or_evaluation_launched": False,
         "access_receipt": {
             "mode": "read-only inventory of pre-existing frozen artifacts",
-            "sealed_primary_source": "outputs/stage3/stage3_primary_statistics.json",
+            "sealed_primary_source": (
+                "outputs/stage3/five_seed_completion/stage3_primary_statistics.json"
+            ),
+            "original_frozen_source": "outputs/stage3/stage3_primary_statistics.json",
+            "completion_status": "post-hoc seeds 3--4 for three exploratory controls",
             "ood_source": "outputs/stage3/ood_summary.json",
         },
         "records": records,
@@ -84,9 +108,12 @@ def main() -> int:
         row["path"] for row in records if row["role"] == "required" and not row["exists"]
     ]
     lines = [
-        "# Frozen Paper Artifact Inventory",
+        "# Paper Artifact Inventory",
         "",
-        "This inventory was produced by read-only filesystem inspection. No policy was trained or evaluated.",
+        (
+            "This inventory was produced by read-only filesystem inspection after the post-hoc "
+            "five-seed completion. The inventory command itself trained or evaluated no policy."
+        ),
         "",
         "| Role | Path | Status | Bytes | SHA-256 |",
         "|---|---|---:|---:|---|",

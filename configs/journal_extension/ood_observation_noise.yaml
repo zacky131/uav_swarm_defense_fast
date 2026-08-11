@@ -1,0 +1,2 @@
+sensor: {position_noise_std: 1.2, velocity_noise_std: 0.5}
+scenario: {name: journal_ood_observation_noise}

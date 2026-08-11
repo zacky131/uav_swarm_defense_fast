@@ -17,6 +17,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository-root", default=".")
     parser.add_argument("--paper-dir", default="paper")
+    parser.add_argument("--manuscript", default="manuscript_rev1.tex")
     parser.add_argument("--strict", action="store_true")
     args = parser.parse_args()
     root = Path(args.repository_root).resolve()
@@ -65,17 +66,30 @@ def main() -> int:
         ],
         root,
     )
+    _run([python, "-m", "scripts.kbs.generate_artifacts"], root)
+    _run([python, "-m", "scripts.kbs.generate_final_strengthening_artifacts"], root)
+    _run(
+        [
+            python,
+            "scripts/paper/register_kbs_artifacts.py",
+            "--manifest",
+            str(paper / "generated/source_manifest.json"),
+            "--paper-dir",
+            str(paper),
+        ],
+        root,
+    )
     validation = [
         python,
         "scripts/paper/validate_paper_numbers.py",
         "--manuscript",
-        str(paper / "manuscript.tex"),
+        str(paper / args.manuscript),
         "--numbers",
         str(paper / "generated/paper_numbers.json"),
         "--manifest",
         str(paper / "generated/source_manifest.json"),
         "--output",
-        str(paper / "generated/validation_report.md"),
+        str(paper / "generated/validation_report_rev1.md"),
     ]
     if args.strict:
         validation.append("--strict")

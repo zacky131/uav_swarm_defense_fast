@@ -45,10 +45,13 @@ def build_parser() -> argparse.ArgumentParser:
             "deepsets",
             "relation_full",
             "relation_distance",
+            "relation_distance_geometry_only",
             "attention",
             "relation_reachability",
             "relation_reachability_topk",
             "relation_distance_reachability",
+            "magat_relation_attention",
+            "casec_sparse_relation",
         ),
     )
     parser.add_argument(

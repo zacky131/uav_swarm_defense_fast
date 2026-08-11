@@ -1,0 +1,6 @@
+spawn:
+  waves:
+    - {start_time: 0.0, count: 4, duration: 4.0, strategy: coordinated_split, group_count: 4}
+    - {start_time: 14.0, count: 4, duration: 4.0, strategy: coordinated_split, group_count: 4}
+    - {start_time: 28.0, count: 4, duration: 4.0, strategy: coordinated_split, group_count: 4}
+scenario: {name: journal_ood_split_attackers}

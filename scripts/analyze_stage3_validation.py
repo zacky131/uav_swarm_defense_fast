@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -70,9 +71,25 @@ def _selected_row(run_name: str) -> dict[str, Any]:
 
 def main() -> int:
     """Write exact selected rows and across-training-seed summaries."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--five-seed-controls",
+        action="store_true",
+        help="include newly completed seeds 3 and 4 for the exploratory controls",
+    )
+    parser.add_argument("--output", default="outputs/stage3/validation_summary.json")
+    args = parser.parse_args()
+    methods = dict(METHODS)
+    if args.five_seed_controls:
+        methods["flat_graph_critic"] = [
+            f"stage3_flat_graph_critic_phaseb_seed{seed}" for seed in range(5)
+        ]
+        methods["reachability_graph_critic"] = [
+            f"stage3_reachability_graph_critic_phaseb_seed{seed}" for seed in range(5)
+        ]
     selected = {
         method: [_selected_row(run_name) for run_name in run_names]
-        for method, run_names in METHODS.items()
+        for method, run_names in methods.items()
     }
     summaries = {
         method: {
@@ -94,7 +111,7 @@ def main() -> int:
             for method, rows in selected.items()
         },
     }
-    destination = Path("outputs/stage3/validation_summary.json")
+    destination = Path(args.output)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(
         json.dumps(result, indent=2, allow_nan=False),

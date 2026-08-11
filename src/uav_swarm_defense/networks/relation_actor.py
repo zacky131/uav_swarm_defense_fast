@@ -78,10 +78,18 @@ class RelationActorEncoder(nn.Module):
         structured = structured_actor_batch_from_flat(
             observations, self.max_defenders, self.max_attackers
         )
+        graph_relation = self.relation
+        if self.relation == "relation_distance_geometry_only":
+            attacker_features = structured.attacker_features.clone()
+            # Remove derived threat-time inputs while preserving local geometry,
+            # confidence, track age, group, validity, and the common tensor schema.
+            attacker_features[..., 7:10] = 0.0
+            structured = replace(structured, attacker_features=attacker_features)
+            graph_relation = "relation_distance"
         graph = build_local_actor_graph(
             structured,
             self.feature_spec,
-            self.relation,
+            graph_relation,
             self.top_k,
         )
         if self.reachability_ablation is not None:

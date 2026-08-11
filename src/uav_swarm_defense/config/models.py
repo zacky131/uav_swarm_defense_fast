@@ -117,6 +117,7 @@ class SensorConfig(StrictModel):
     missed_detection_probability: float = Field(0.0, ge=0, le=1)
     false_positive_count: int = Field(0, ge=0)
     max_track_age: int = Field(5, ge=0)
+    observation_delay_steps: int = Field(0, ge=0)
 
 
 class CommunicationConfig(StrictModel):
@@ -155,6 +156,7 @@ class ObservationConfig(StrictModel):
     )
     include_ego_in_defenders: bool = False
     reserve_base_summary: bool = True
+    strict_local_actor: bool = False
 
 
 class ActionConfig(StrictModel):

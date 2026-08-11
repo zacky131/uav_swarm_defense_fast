@@ -1,0 +1,2 @@
+spawn: {y_min: 15.0, y_max: 28.0}
+scenario: {name: journal_ood_sector_concentrated}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections import deque
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -78,6 +79,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             (self.config.defenders.max_count, self.config.attackers.max_count), np.float32
         )
         self._last_sensing = self._empty_sensing()
+        self._sensing_delay_buffer: deque[SensingResult] = deque()
         self._adjacency = np.zeros(
             (self.config.defenders.max_count, self.config.defenders.max_count), bool
         )
@@ -137,19 +139,25 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._attacker_rng = np.random.default_rng(attacker_seed)
         defenders = DefenderState.allocate(self.config.defenders.max_count)
         attackers = AttackerState.allocate(self.config.attackers.max_count)
+        active_count = self.config.defenders.initial_active_count
         y_margin = min(4.0, 0.1 * (self.config.arena.y_max - self.config.arena.y_min))
-        y = np.linspace(
-            self.config.arena.y_min + y_margin,
-            self.config.arena.y_max - y_margin,
+        y = np.full(
             self.config.defenders.max_count,
+            0.5 * (self.config.arena.y_min + self.config.arena.y_max),
             dtype=np.float32,
         )
-        if self.config.defenders.max_count == 1:
-            y[0] = 0.5 * (self.config.arena.y_min + self.config.arena.y_max)
-        y += scenario_rng.uniform(-0.05, 0.05, y.size).astype(np.float32)
+        active_y = np.linspace(
+            self.config.arena.y_min + y_margin,
+            self.config.arena.y_max - y_margin,
+            active_count,
+            dtype=np.float32,
+        )
+        if active_count == 1:
+            active_y[0] = 0.5 * (self.config.arena.y_min + self.config.arena.y_max)
+        active_y += scenario_rng.uniform(-0.05, 0.05, active_count).astype(np.float32)
+        y[:active_count] = active_y
         defenders.positions[:, 0] = self.config.defenders.reserve_x
         defenders.positions[:, 1] = y
-        active_count = self.config.defenders.initial_active_count
         defenders.active_mask[:active_count] = True
         defenders.role[:active_count] = int(DefenderRole.INTERCEPTOR)
         defenders.headings[:] = 0.0
@@ -164,6 +172,7 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._communication.reset()
         self._contact_tracker.reset()
         self._track_age.fill(0)
+        self._sensing_delay_buffer.clear()
         self._metrics = EpisodeMetrics(
             total_attackers_scheduled=self.config.attackers.episode_total,
             total_attackers_spawned=int(np.count_nonzero(attackers.spawned_mask)),
@@ -250,10 +259,15 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         )
 
     def _refresh_perception(self) -> None:
-        self._last_sensing = sense(
-            self._state, self.config.sensor, self._sensor_rng, self._track_age
+        current_sensing = sense(self._state, self.config.sensor, self._sensor_rng, self._track_age)
+        self._track_age = current_sensing.age
+        self._sensing_delay_buffer.append(current_sensing)
+        delay = self.config.sensor.observation_delay_steps
+        self._last_sensing = (
+            self._sensing_delay_buffer.popleft()
+            if len(self._sensing_delay_buffer) > delay
+            else self._empty_sensing()
         )
-        self._track_age = self._last_sensing.age
         self._adjacency, self._messages_received = self._communication.exchange(
             self._state.defenders, self._state.current_step, self._communication_rng
         )

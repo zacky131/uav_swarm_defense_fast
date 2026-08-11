@@ -64,17 +64,18 @@ class ObservationBuilder:
         ego[10] = 1.0 - state.current_step / config.simulation.max_steps
         ego[11] = float(defenders.active_mask[index])
         assigned = defenders.assigned_target[index]
-        ego[12] = float(assigned >= 0 and attackers.active_mask[assigned])
-        ego[13] = defenders.role[index]
+        if not config.observation.strict_local_actor:
+            ego[12] = float(assigned >= 0 and attackers.active_mask[assigned])
+            ego[13] = defenders.role[index]
 
         defender_features = np.zeros((config.defenders.max_count, 12), np.float32)
         defender_mask = np.zeros(config.defenders.max_count, np.int8)
         rel = defenders.positions - defenders.positions[index]
         rel_vel = defenders.velocities - defenders.velocities[index]
         distance = np.linalg.norm(rel, axis=1)
-        visible_defenders = (
-            (distance <= config.sensor.range) | adjacency[index] | adjacency[:, index]
-        ) & defenders.alive_mask
+        visible_defenders = (distance <= config.sensor.range) & defenders.alive_mask
+        if not config.observation.strict_local_actor:
+            visible_defenders |= (adjacency[index] | adjacency[:, index]) & defenders.alive_mask
         if not config.observation.include_ego_in_defenders:
             visible_defenders[index] = False
         locally_known_defenders = np.flatnonzero(visible_defenders)
@@ -86,7 +87,11 @@ class ObservationBuilder:
             bearing = float(
                 wrap_angle(np.arctan2(rel[other, 1], rel[other, 0]) - defenders.headings[index])
             )
-            same = assigned >= 0 and assigned == defenders.assigned_target[other]
+            same = (
+                not config.observation.strict_local_actor
+                and assigned >= 0
+                and assigned == defenders.assigned_target[other]
+            )
             defender_features[other] = (
                 rel[other, 0] / x_span,
                 rel[other, 1] / y_span,
@@ -97,7 +102,11 @@ class ObservationBuilder:
                 np.cos(bearing),
                 defenders.active_mask[other],
                 defenders.energy[other] / config.defenders.initial_energy,
-                adjacency[index, other] or adjacency[other, index],
+                (
+                    False
+                    if config.observation.strict_local_actor
+                    else adjacency[index, other] or adjacency[other, index]
+                ),
                 same,
                 max(0.0, 1.0 - distance[other] / (4 * config.defenders.collision_radius)),
             )
@@ -148,7 +157,11 @@ class ObservationBuilder:
                 rho / config.graph.max_time,
                 sensing.confidence[index, attacker],
                 sensing.age[index, attacker] / max(config.sensor.max_track_age, 1),
-                attackers.group_id[attacker] / 10.0,
+                (
+                    0.0
+                    if config.observation.strict_local_actor
+                    else attackers.group_id[attacker] / 10.0
+                ),
                 1.0,
             )
         active_count = int(visible_indexes.size)
@@ -174,6 +187,10 @@ class ObservationBuilder:
             ],
             np.float32,
         )
+        if config.observation.strict_local_actor:
+            # Remove simulator-global mission counters while preserving sensed count,
+            # locally inferred nearest-line distance, and fixed-horizon progress.
+            base[1:4] = 0.0
         if not config.observation.reserve_base_summary and not defenders.active_mask[index]:
             base[:] = 0
         return {

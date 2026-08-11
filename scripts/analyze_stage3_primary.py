@@ -78,6 +78,10 @@ COMPARISONS = {
         "gc_flat_graph_critic",
         "gac_reachability_graph_critic",
     ),
+    "graph_actor_critic_minus_distance": (
+        "g2_relation_distance",
+        "gac_reachability_graph_critic",
+    ),
 }
 
 
@@ -110,13 +114,31 @@ def main() -> int:
         default="outputs/stage3/stage3_primary_statistics.json",
     )
     parser.add_argument("--expected-episodes", type=int, default=100)
+    parser.add_argument(
+        "--five-seed-controls",
+        action="store_true",
+        help=(
+            "require seeds 0--4 for M1, flat+graph critic, and graph actor+graph critic "
+            "in a post-hoc completion matrix"
+        ),
+    )
     args = parser.parse_args()
     rows = _read(Path(args.input))
+
+    methods = dict(METHODS)
+    if args.five_seed_controls:
+        for method in (
+            "c0_m1_mappo",
+            "gc_flat_graph_critic",
+            "gac_reachability_graph_critic",
+        ):
+            pattern, _seed_count = methods[method]
+            methods[method] = (pattern, 5)
 
     selected: dict[str, dict[int, list[dict[str, str]]]] = {}
     seed_summaries: dict[str, dict[int, dict[str, float]]] = {}
     hierarchical_rows: list[dict[str, Any]] = []
-    for method, (pattern, seed_count) in METHODS.items():
+    for method, (pattern, seed_count) in methods.items():
         selected[method] = {}
         seed_summaries[method] = {}
         for training_seed in range(seed_count):
@@ -217,7 +239,7 @@ def main() -> int:
             "used_for_method_or_checkpoint_selection": False,
         },
         "training_seed_counts": {
-            method: seed_count for method, (_pattern, seed_count) in METHODS.items()
+            method: seed_count for method, (_pattern, seed_count) in methods.items()
         },
         "method_seed_summaries": seed_summaries,
         "hierarchical_statistics": hierarchical,
@@ -225,8 +247,18 @@ def main() -> int:
         "scenario_level_mean_policy_paired_vs_heuristics": scenario_level,
         "notes": [
             "Episodes are aggregated within training seed before across-seed inference.",
-            "C0 M1 is a frozen Stage 2.7 diagnostic with three available seeds.",
-            "The sealed partition was evaluated only after architecture freeze.",
+            (
+                "C0 M1 remains a short Stage 2.7 diagnostic even when its seed count is "
+                "extended to five; equal n does not make its training protocol matched."
+                if args.five_seed_controls
+                else "C0 M1 is a frozen Stage 2.7 diagnostic with three available seeds."
+            ),
+            (
+                "Seeds 3 and 4 for the three exploratory controls were added post hoc after "
+                "the original three-seed sealed result was observed."
+                if args.five_seed_controls
+                else "The sealed partition was evaluated only after architecture freeze."
+            ),
         ],
     }
     destination = Path(args.output)

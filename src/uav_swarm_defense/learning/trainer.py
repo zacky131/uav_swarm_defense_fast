@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import platform
 import random
 import shutil
 import subprocess
@@ -18,6 +19,7 @@ from tqdm.auto import tqdm
 from uav_swarm_defense.algorithms.ippo import IPPO
 from uav_swarm_defense.algorithms.mappo import MAPPO
 from uav_swarm_defense.buffers.rollout_buffer import RolloutBuffer
+from uav_swarm_defense.config.loader import load_config
 from uav_swarm_defense.config.models import EnvironmentConfig
 from uav_swarm_defense.evaluation.learned_policy import evaluate_algorithm
 from uav_swarm_defense.graph_learning.checkpoint_schema import (
@@ -51,13 +53,18 @@ from uav_swarm_defense.vector_env.synchronous import SynchronousVectorEnv
 from uav_swarm_defense.version import __version__
 
 
-def validate_learning_environment(config: EnvironmentConfig) -> None:
+def validate_learning_environment(
+    config: EnvironmentConfig, *, allow_inactive_padding: bool = False
+) -> None:
     """Reject environment settings incompatible with Stage 2 motion learning."""
     if config.action.profile != "motion":
         raise ValueError("Stage 2 baselines require action.profile=motion")
     if config.action.allow_activation or config.action.allow_return_to_reserve:
         raise ValueError("Stage 2 baselines require deployment actions disabled")
-    if config.defenders.initial_active_count != config.defenders.max_count:
+    if (
+        not allow_inactive_padding
+        and config.defenders.initial_active_count != config.defenders.max_count
+    ):
         raise ValueError("all Stage 2 learning defenders must initially be active")
 
 
@@ -145,7 +152,10 @@ class Trainer:
         allow_oracle_diagnostic: bool = False,
         show_progress: bool = False,
     ) -> None:
-        validate_learning_environment(environment_config)
+        validate_learning_environment(
+            environment_config,
+            allow_inactive_padding=bool(learning_config.training_population_config_files),
+        )
         if Path(run_name).name != run_name or run_name in {"", ".", ".."}:
             raise ValueError("run_name must be one safe path component")
         if resume is not None and overwrite:
@@ -190,11 +200,27 @@ class Trainer:
             learning_config.torch_deterministic,
             learning_config.cuda_benchmark,
         )
+        self.training_population_configs = [
+            load_config(path) for path in learning_config.training_population_config_files
+        ]
+        self.validation_population_configs = [
+            load_config(path) for path in learning_config.validation_population_config_files
+        ]
+        for population in self.training_population_configs + self.validation_population_configs:
+            validate_learning_environment(population, allow_inactive_padding=True)
+            if (
+                population.defenders.max_count != environment_config.defenders.max_count
+                or population.attackers.max_count != environment_config.attackers.max_count
+            ):
+                raise ValueError(
+                    "mixed-population configs must share the base environment capacities"
+                )
         self.vector = SynchronousVectorEnv(
             environment_config,
             learning_config.num_envs,
             auto_reset=True,
             oracle_reachability_features=learning_config.oracle_reachability_features,
+            population_configs=self.training_population_configs or None,
         )
         initial = self.vector.reset(
             [learning_config.seed + index * 1009 for index in range(learning_config.num_envs)]
@@ -314,6 +340,23 @@ class Trainer:
             yaml.safe_dump(self.environment_config.model_dump(mode="json"), sort_keys=True),
             encoding="utf-8",
         )
+        if self.training_population_configs:
+            population_directory = self.run_directory / "resolved_population_configs"
+            population_directory.mkdir(exist_ok=True)
+            for role, populations in (
+                ("training", self.training_population_configs),
+                ("validation", self.validation_population_configs),
+            ):
+                for index, population in enumerate(populations):
+                    label = (
+                        f"{role}_{index}_"
+                        f"{population.defenders.initial_active_count}d"
+                        f"{population.attackers.episode_total}a.yaml"
+                    )
+                    (population_directory / label).write_text(
+                        yaml.safe_dump(population.model_dump(mode="json"), sort_keys=True),
+                        encoding="utf-8",
+                    )
         layout = self.vector.adapter.layout.to_dict()
         (self.run_directory / "observation_layout.json").write_text(
             json.dumps(layout, indent=2), encoding="utf-8"
@@ -324,15 +367,30 @@ class Trainer:
                 "package_version": __version__,
                 "algorithm": self.config.algorithm,
                 "seed": self.config.seed,
+                "experiment_protocol": self.config.experiment_protocol,
                 "device": str(self.device),
                 "torch_version": torch.__version__,
                 "cuda_version": torch.version.cuda,
+                "python_version": platform.python_version(),
+                "platform": platform.platform(),
+                "gpu": (
+                    torch.cuda.get_device_name(self.device) if self.device.type == "cuda" else None
+                ),
                 "observation_dim": self.vector.adapter.flat_dim,
                 "state_dim": self.state_dim,
                 "ego_dim": self.ego_dim,
                 "validation_seed_file": self.config.validation_seed_file,
                 "final_test_seed_file": self.config.final_test_seed_file,
                 "validation_seeds": self.validation_seeds,
+                "training_population_config_files": (self.config.training_population_config_files),
+                "validation_population_config_files": (
+                    self.config.validation_population_config_files
+                ),
+                "population_sampling": (
+                    "deterministic_balanced_rotation"
+                    if self.training_population_configs
+                    else "fixed_population"
+                ),
                 "critic_variant": self.config.critic_variant,
                 "actor_encoder": self.config.actor_encoder,
                 "critic_encoder": self.config.critic_encoder,
@@ -388,6 +446,60 @@ class Trainer:
         path = self.run_directory / "checkpoints" / name
         save_checkpoint(path, checkpoint)
         return path
+
+    def _evaluate_validation(self) -> dict[str, float]:
+        """Evaluate each validation population with equal population weight."""
+        populations = self.validation_population_configs or [self.environment_config]
+        summaries: list[dict[str, float]] = []
+        for population_index, population in enumerate(populations, start=1):
+            population_label = (
+                f"{population.defenders.initial_active_count}d/"
+                f"{population.attackers.episode_total}a"
+            )
+            if self.show_progress:
+                tqdm.write(
+                    f"[{self.run_name}] validation population "
+                    f"{population_index}/{len(populations)} ({population_label}), "
+                    f"episodes={len(self.validation_seeds)}"
+                )
+            summary = evaluate_algorithm(
+                self.algorithm,
+                population,
+                self.validation_seeds,
+                self.device,
+                oracle_reachability_features=self.config.oracle_reachability_features,
+            )
+            summaries.append(summary)
+            if self.show_progress:
+                tqdm.write(
+                    f"[{self.run_name}] validation complete ({population_label}): "
+                    f"interception={summary['mean_interception_rate']:.3f}"
+                )
+        shared_numeric = set.intersection(
+            *(
+                {key for key, value in summary.items() if isinstance(value, int | float)}
+                for summary in summaries
+            )
+        )
+        result = {
+            key: float(np.mean([summary[key] for summary in summaries]))
+            for key in sorted(shared_numeric)
+        }
+        for population, summary in zip(populations, summaries, strict=True):
+            label = (
+                f"population_{population.defenders.initial_active_count}d"
+                f"{population.attackers.episode_total}a"
+            )
+            for metric in (
+                "mean_interception_rate",
+                "mean_penetrations",
+                "perfect_defense_rate",
+                "mean_collision_contact_fraction",
+                "mean_boundary_contact_fraction",
+            ):
+                result[f"{label}_{metric}"] = float(summary[metric])
+        result["population_count"] = float(len(populations))
+        return result
 
     def _collect(self, rollout_steps: int) -> tuple[RolloutBuffer, list[dict[str, Any]], float]:
         buffer = RolloutBuffer(
@@ -556,13 +668,7 @@ class Trainer:
                     and self.global_step != last_evaluation
                 )
                 if evaluate_now and self.global_step != last_evaluation:
-                    evaluation = evaluate_algorithm(
-                        self.algorithm,
-                        self.environment_config,
-                        self.validation_seeds,
-                        self.device,
-                        oracle_reachability_features=(self.config.oracle_reachability_features),
-                    )
+                    evaluation = self._evaluate_validation()
                     mission_score = validation_mission_score(evaluation, self.config)
                     evaluation["mission_score"] = mission_score
                     selection_rank = constrained_selection_rank(

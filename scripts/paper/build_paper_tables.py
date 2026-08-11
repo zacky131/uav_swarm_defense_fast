@@ -1,4 +1,4 @@
-"""Build traceable LaTeX/CSV paper tables from frozen Stage 3 artifacts."""
+"""Build traceable LaTeX/CSV paper tables from Stage 3 and its five-seed completion."""
 
 from __future__ import annotations
 
@@ -18,10 +18,30 @@ from common import (
     write_json,
 )
 
-PRIMARY_SOURCE = "outputs/stage3/stage3_primary_statistics.json"
+PRIMARY_SOURCE = "outputs/stage3/five_seed_completion/stage3_primary_statistics.json"
 OOD_SOURCE = "outputs/stage3/ood_summary.json"
 HEURISTIC_SOURCE = "outputs/stage3/sealed_primary/comparison_summary.json"
 PHASE1_SOURCE = "outputs/stage3/phase1_development/comparison_summary.json"
+MAGAT_CASEC_SOURCE = "reports/magat_casec_comparison/magat_casec_statistics.json"
+MAGAT_CASEC_METHODS = {
+    "magat_inspired_ppo": "MAGAT-inspired PPO",
+    "casec_inspired_sparse_ppo": "CASEC-inspired sparse PPO",
+}
+
+
+def _merge_magat_casec_statistics(primary: dict[str, Any], extension: dict[str, Any]) -> None:
+    """Add the two completed baselines to the canonical hierarchical schema."""
+    for method_id, display_name in MAGAT_CASEC_METHODS.items():
+        result = extension[display_name]
+        seed_metrics = result["seed_metrics"]
+        for metric, statistics in result["across_training_seeds"].items():
+            primary["hierarchical_statistics"].setdefault(metric, {})[method_id] = {
+                "training_seed_means": {
+                    str(seed): seed_metrics[str(seed)][metric] for seed in range(5)
+                },
+                "across_training_seeds": statistics,
+            }
+        primary["training_seed_counts"][method_id] = 5
 
 
 def _latex_table(
@@ -91,6 +111,7 @@ def main() -> int:
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     primary = load_json(Path(PRIMARY_SOURCE))
+    _merge_magat_casec_statistics(primary, load_json(Path(MAGAT_CASEC_SOURCE)))
     ood = load_json(Path(OOD_SOURCE))
     manifest: list[dict[str, Any]] = []
     number_rows: list[dict[str, Any]] = []
@@ -168,8 +189,8 @@ def main() -> int:
             "none",
             161796,
             133377,
-            3,
-            "frozen control",
+            5,
+            "51.2k diagnostic (post-hoc n=5)",
         ],
         ["M2 MAPPO", "flat MLP", "team value", "none", "none", 64516, 48513, 5, "500k fixed-team"],
         [
@@ -224,8 +245,8 @@ def main() -> int:
             "top-k",
             64516,
             45289,
-            3,
-            "exploratory",
+            5,
+            "200k + 500k (post-hoc n=5)",
         ],
         [
             "Graph actor + critic",
@@ -235,8 +256,30 @@ def main() -> int:
             "top-k",
             70420,
             45289,
-            3,
-            "exploratory",
+            5,
+            "200k + 500k (post-hoc n=5)",
+        ],
+        [
+            "MAGAT-inspired PPO",
+            "relation attention",
+            "team value",
+            "generic typed",
+            "learned soft attention",
+            65124,
+            48513,
+            5,
+            "200k + 500k (post-hoc baseline)",
+        ],
+        [
+            "CASEC-inspired sparse PPO",
+            "relation graph",
+            "team value",
+            "action-probe variance",
+            "learned top-k",
+            72902,
+            48513,
+            5,
+            "200k + 500k (post-hoc baseline)",
         ],
         ["Hungarian", "scripted", "none", "assignment", "one-to-one", 0, 0, 0, "not trained"],
         ["Random", "scripted", "none", "none", "none", 0, 0, 0, "not trained"],
@@ -244,7 +287,10 @@ def main() -> int:
     _write_table_pair(
         output,
         "methods",
-        "Compared methods. Three-seed graph-critic rows are exploratory.",
+        (
+            "Compared methods. M1 and graph-critic seeds 3--4 are post-hoc completions; "
+            "MAGAT and CASEC are post-hoc inspired baselines."
+        ),
         "tab:methods",
         [
             "Method",
@@ -260,6 +306,11 @@ def main() -> int:
         method_rows,
     )
     for row in method_rows:
+        method_source = (
+            "reports/magat_casec_baseline_audit.md"
+            if row[0] in set(MAGAT_CASEC_METHODS.values())
+            else "reports/stage3_performance_benchmark.md"
+        )
         for column, value in zip(
             [
                 "method",
@@ -284,7 +335,7 @@ def main() -> int:
                 method=str(row[0]),
                 training_seed=str(row[7]),
                 partition="architecture metadata",
-                source_file="reports/stage3_performance_benchmark.md",
+                source_file=method_source,
                 source_key=f"Parameter allocation/{row[0]}/{column}",
                 aggregation="reported architecture metadata",
                 generated_artifact="paper/tables/methods.tex",
@@ -298,6 +349,14 @@ def main() -> int:
     seed_statistics_rows = []
     seed_statistics_csv = []
     for method in PRIMARY_METHODS:
+        extension_method = method in MAGAT_CASEC_METHODS
+        statistics_source = MAGAT_CASEC_SOURCE if extension_method else PRIMARY_SOURCE
+        statistics_prefix = f"{METHODS[method]}/" if extension_method else ""
+        evaluation_partition = (
+            "frozen common in-distribution test"
+            if extension_method
+            else "stage3 sealed in-distribution"
+        )
         mission_values = {}
         for metric in (
             "interception_rate",
@@ -318,9 +377,13 @@ def main() -> int:
                     metric=metric,
                     method=METHODS[method],
                     training_seed=f"n={int(stats['count'])}",
-                    partition="stage3 sealed in-distribution",
-                    source_file=PRIMARY_SOURCE,
-                    source_key=f"hierarchical_statistics/{metric}/{method}/across_training_seeds/{field}",
+                    partition=evaluation_partition,
+                    source_file=statistics_source,
+                    source_key=(
+                        f"{statistics_prefix}across_training_seeds/{metric}/{field}"
+                        if extension_method
+                        else f"hierarchical_statistics/{metric}/{method}/across_training_seeds/{field}"
+                    ),
                     aggregation=(
                         "episode mean within training seed; bootstrap across "
                         "training seeds (10,000 resamples; metric seed 300+index)"
@@ -373,9 +436,13 @@ def main() -> int:
                         metric=metric,
                         method=METHODS[method],
                         training_seed=f"n={int(stats['count'])}",
-                        partition="stage3 sealed in-distribution",
-                        source_file=PRIMARY_SOURCE,
-                        source_key=f"hierarchical_statistics/{metric}/{method}/across_training_seeds/{field}",
+                        partition=evaluation_partition,
+                        source_file=statistics_source,
+                        source_key=(
+                            f"{statistics_prefix}across_training_seeds/{metric}/{field}"
+                            if extension_method
+                            else f"hierarchical_statistics/{metric}/{method}/across_training_seeds/{field}"
+                        ),
                         aggregation="training-seed descriptive statistic",
                         generated_artifact="paper/tables/per_seed_statistics.tex",
                         value=stats[field],
@@ -389,9 +456,13 @@ def main() -> int:
                         metric=metric,
                         method=METHODS[method],
                         training_seed=seed,
-                        partition="stage3 sealed in-distribution",
-                        source_file=PRIMARY_SOURCE,
-                        source_key=f"hierarchical_statistics/{metric}/{method}/training_seed_means/{seed}",
+                        partition=evaluation_partition,
+                        source_file=statistics_source,
+                        source_key=(
+                            f"{statistics_prefix}seed_metrics/{seed}/{metric}"
+                            if extension_method
+                            else f"hierarchical_statistics/{metric}/{method}/training_seed_means/{seed}"
+                        ),
                         aggregation="mean across 100 sealed scenarios for one trained policy",
                         generated_artifact="paper/tables/per_seed_statistics.tex",
                         value=value,
@@ -405,9 +476,13 @@ def main() -> int:
             metric="training_seed_count",
             method=METHODS[method],
             training_seed=f"n={int(interception['count'])}",
-            partition="stage3 sealed in-distribution",
-            source_file=PRIMARY_SOURCE,
-            source_key=f"training_seed_counts/{method}",
+            partition=evaluation_partition,
+            source_file=statistics_source,
+            source_key=(
+                f"{statistics_prefix}across_training_seeds/interception_rate/count"
+                if extension_method
+                else f"training_seed_counts/{method}"
+            ),
             aggregation="number of independently trained policies",
             generated_artifact="paper/tables/primary_results.tex",
             value=int(interception["count"]),
@@ -421,9 +496,13 @@ def main() -> int:
                 metric="interception_rate",
                 method=METHODS[method],
                 training_seed=f"n={int(interception['count'])}",
-                partition="stage3 sealed in-distribution",
-                source_file=PRIMARY_SOURCE,
-                source_key=f"hierarchical_statistics/interception_rate/{method}/across_training_seeds/{field}",
+                partition=evaluation_partition,
+                source_file=statistics_source,
+                source_key=(
+                    f"{statistics_prefix}across_training_seeds/interception_rate/{field}"
+                    if extension_method
+                    else f"hierarchical_statistics/interception_rate/{method}/across_training_seeds/{field}"
+                ),
                 aggregation="across-training-seed statistic",
                 generated_artifact="paper/tables/per_seed_statistics.tex",
                 value=interception[field],
@@ -431,6 +510,7 @@ def main() -> int:
         primary_rows.append(
             [
                 METHODS[method],
+                int(interception["count"]),
                 f"{interception['mean']:.3f} [{interception['ci95_lower']:.3f}, {interception['ci95_upper']:.3f}]",
                 f"{mission_values['penetrations']['mean']:.2f}",
                 f"{mission_values['perfect_defense']['mean']:.3f}",
@@ -471,9 +551,13 @@ def main() -> int:
                 metric=metric,
                 method=METHODS[method],
                 training_seed=f"n={int(stats['count'])}",
-                partition="stage3 sealed in-distribution",
-                source_file=PRIMARY_SOURCE,
-                source_key=f"hierarchical_statistics/{metric}/{method}/across_training_seeds/mean",
+                partition=evaluation_partition,
+                source_file=statistics_source,
+                source_key=(
+                    f"{statistics_prefix}across_training_seeds/{metric}/mean"
+                    if extension_method
+                    else f"hierarchical_statistics/{metric}/{method}/across_training_seeds/mean"
+                ),
                 aggregation="mean across training-seed episode means",
                 generated_artifact="paper/tables/safety_results.tex",
                 value=stats["mean"],
@@ -501,6 +585,7 @@ def main() -> int:
         primary_rows.append(
             [
                 METHODS[method],
+                "—",
                 f"{stats['mean']:.3f} [{stats['ci95_lower']:.3f}, {stats['ci95_upper']:.3f}]",
                 f"{values['penetrations']:.2f}",
                 f"{values['perfect_defense']:.3f}",
@@ -619,10 +704,14 @@ def main() -> int:
     _write_table_pair(
         output,
         "primary_results",
-        "Sealed in-distribution mission performance. Intervals use training seed as replicate.",
+        (
+            "Frozen common-test mission performance after five-seed completion and "
+            "post-hoc learned-baseline extension. Intervals use training seed as replicate."
+        ),
         "tab:primary",
         [
             "Method",
+            "Seeds",
             "Interception [95% CI]",
             "Penetrations",
             "Perfect",
@@ -635,7 +724,7 @@ def main() -> int:
     _write_table_pair(
         output,
         "safety_results",
-        "Sealed safety exposure. Events, pair-steps, and contact duration are distinct.",
+        "Frozen common-test safety exposure. Events, pair-steps, and contact duration are distinct.",
         "tab:safety",
         [
             "Method",
@@ -653,7 +742,7 @@ def main() -> int:
     _write_table_pair(
         output,
         "per_seed_statistics",
-        "Per-training-seed sealed interception and across-seed descriptive statistics.",
+        "Per-training-seed frozen common-test interception and across-seed statistics.",
         "tab:seed-statistics",
         [
             "Method",
@@ -912,17 +1001,17 @@ def main() -> int:
             "Graph critic only",
             "critic graph",
             "top-k",
-            3,
+            5,
             "gc_flat_graph_critic",
-            "exploratory",
+            "post-hoc completion",
         ),
         (
             "Graph actor + critic",
             "reachability",
             "top-k",
-            3,
+            5,
             "gac_reachability_graph_critic",
-            "exploratory",
+            "post-hoc completion",
         ),
     ]
     ablation_rows = []
@@ -943,7 +1032,10 @@ def main() -> int:
     _write_table_pair(
         output,
         "ablation_results",
-        "Representation ablations. One- and three-seed rows are not promoted to primary evidence.",
+        (
+            "Representation ablations. One-seed rows are development screens; graph-critic "
+            "seeds 3--4 are post-hoc completions."
+        ),
         "tab:ablation",
         ["Method", "Relation", "Pruning", "Seeds", "Interception", "Status"],
         ablation_rows,
@@ -1001,6 +1093,31 @@ def main() -> int:
             ),
             generated_artifact="paper/manuscript.tex",
             value=effect[field],
+        )
+    graph_effect = primary["training_seed_paired_effects"]["graph_actor_critic_minus_distance"][
+        "interception_rate"
+    ]
+    for field in ("difference_mean", "difference_ci95_lower", "difference_ci95_upper"):
+        _record(
+            manifest,
+            number_rows,
+            claims,
+            key=f"effects.graph_actor_critic_minus_distance.interception.{field}",
+            metric="paired interception-rate difference",
+            method="Graph actor + graph critic",
+            training_seed="n=5 paired training seeds (post-hoc completion)",
+            partition="stage3 sealed in-distribution",
+            source_file=PRIMARY_SOURCE,
+            source_key=(
+                "training_seed_paired_effects/graph_actor_critic_minus_distance/"
+                f"interception_rate/{field}"
+            ),
+            aggregation=(
+                "paired bootstrap across five training seeds "
+                "(10,000 resamples; metric seed 330+index)"
+            ),
+            generated_artifact="paper/manuscript.tex",
+            value=graph_effect[field],
         )
     scenario_effect = primary["scenario_level_mean_policy_paired_vs_heuristics"][
         "assignment_policy"
@@ -1123,7 +1240,7 @@ def main() -> int:
         )
 
     numbers = {
-        "source_tag": "stage3-v0.3.0",
+        "source_tag": "stage3-v0.3.0 plus post-hoc five-seed completion",
         "bootstrap": {
             "resamples": 10000,
             "hierarchical_metric_seed": "300 + metric index",

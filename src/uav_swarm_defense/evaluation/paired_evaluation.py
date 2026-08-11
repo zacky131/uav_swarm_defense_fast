@@ -29,62 +29,45 @@ def checkpoint_output_identifier(checkpoint: str | Path) -> str:
     return identifier
 
 
-def compare_policies(
-    config: EnvironmentConfig,
-    seeds: list[int],
-    heuristics: list[str],
-    checkpoints: list[str],
+def _decode_csv_value(value: Any) -> Any:
+    """Restore scalar and collection values loaded through ``csv.DictReader``."""
+    if not isinstance(value, str):
+        return value
+    if value in {"True", "False"}:
+        return value == "True"
+    try:
+        return json.loads(value)
+    except (json.JSONDecodeError, TypeError):
+        return value
+
+
+def _normalize_episode_metric_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Normalize checkpoint-evaluator rows to the paired-output schema."""
+    normalized = {key: _decode_csv_value(value) for key, value in row.items()}
+    aliases = {
+        "collisions": "collision_count",
+        "energy_consumption": "total_energy_consumed",
+    }
+    for paired_name, evaluator_name in aliases.items():
+        if paired_name not in normalized and evaluator_name in normalized:
+            normalized[paired_name] = normalized[evaluator_name]
+    return normalized
+
+
+def write_paired_policy_outputs(
+    rows: list[dict[str, Any]],
     output: str | Path,
-    device: torch.device,
-    *,
-    allow_oracle_diagnostic: bool = False,
 ) -> list[dict[str, Any]]:
-    """Evaluate every policy on the exact same scenario seeds."""
+    """Write combined episode metrics and comparison summaries for evaluated policies."""
+    if not rows:
+        raise ValueError("cannot write an empty paired-policy comparison")
+    rows = [_normalize_episode_metric_row(row) for row in rows]
     target = Path(output)
     target.mkdir(parents=True, exist_ok=True)
-    rows: list[dict[str, Any]] = []
-    aliases = {"assignment_policy": "assignment"}
-    for name in heuristics:
-        policy = create_policy(aliases.get(name, name))
-        env = UAVSwarmDefenseParallelEnv(config)
-        for seed in seeds:
-            metrics, _trajectory = run_episode(env, policy, seed)
-            rows.append(
-                {
-                    "policy": name,
-                    **metrics,
-                    "collisions": metrics["collision_count"],
-                    "energy_consumption": metrics["total_energy_consumed"],
-                }
-            )
-        env.close()
-    checkpoint_identifiers = [
-        checkpoint_output_identifier(checkpoint) for checkpoint in checkpoints
-    ]
-    if len(set(checkpoint_identifiers)) != len(checkpoint_identifiers):
-        raise ValueError("checkpoint paths resolve to duplicate output identifiers")
-    for checkpoint, identifier in zip(checkpoints, checkpoint_identifiers, strict=True):
-        checkpoint_target = target / identifier
-        checkpoint_rows, _summary = evaluate_checkpoint(
-            checkpoint,
-            config,
-            seeds,
-            checkpoint_target,
-            device,
-            allow_oracle_diagnostic=allow_oracle_diagnostic,
-        )
-        label = identifier
-        rows.extend(
-            {
-                "policy": label,
-                **row,
-                "collisions": row["collision_count"],
-                "energy_consumption": row["total_energy_consumed"],
-            }
-            for row in checkpoint_rows
-        )
     fields = sorted(set().union(*(row.keys() for row in rows)))
-    with (target / "paired_episode_metrics.csv").open("w", newline="", encoding="utf-8") as stream:
+    with (target / "paired_episode_metrics.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
@@ -188,3 +171,60 @@ def compare_policies(
         json.dumps(summaries, indent=2, allow_nan=False), encoding="utf-8"
     )
     return summaries
+
+
+def compare_policies(
+    config: EnvironmentConfig,
+    seeds: list[int],
+    heuristics: list[str],
+    checkpoints: list[str],
+    output: str | Path,
+    device: torch.device,
+    *,
+    allow_oracle_diagnostic: bool = False,
+) -> list[dict[str, Any]]:
+    """Evaluate every policy on the exact same scenario seeds."""
+    target = Path(output)
+    target.mkdir(parents=True, exist_ok=True)
+    rows: list[dict[str, Any]] = []
+    aliases = {"assignment_policy": "assignment"}
+    for name in heuristics:
+        policy = create_policy(aliases.get(name, name))
+        env = UAVSwarmDefenseParallelEnv(config)
+        for seed in seeds:
+            metrics, _trajectory = run_episode(env, policy, seed)
+            rows.append(
+                {
+                    "policy": name,
+                    **metrics,
+                    "collisions": metrics["collision_count"],
+                    "energy_consumption": metrics["total_energy_consumed"],
+                }
+            )
+        env.close()
+    checkpoint_identifiers = [
+        checkpoint_output_identifier(checkpoint) for checkpoint in checkpoints
+    ]
+    if len(set(checkpoint_identifiers)) != len(checkpoint_identifiers):
+        raise ValueError("checkpoint paths resolve to duplicate output identifiers")
+    for checkpoint, identifier in zip(checkpoints, checkpoint_identifiers, strict=True):
+        checkpoint_target = target / identifier
+        checkpoint_rows, _summary = evaluate_checkpoint(
+            checkpoint,
+            config,
+            seeds,
+            checkpoint_target,
+            device,
+            allow_oracle_diagnostic=allow_oracle_diagnostic,
+        )
+        label = identifier
+        rows.extend(
+            {
+                "policy": label,
+                **row,
+                "collisions": row["collision_count"],
+                "energy_consumption": row["total_energy_consumed"],
+            }
+            for row in checkpoint_rows
+        )
+    return write_paired_policy_outputs(rows, target)

@@ -72,3 +72,15 @@ class EncodedActor(nn.Module):
 
     def deterministic(self, observations: Tensor) -> Tensor:
         return self.distribution(observations).deterministic()
+
+    def auxiliary_loss(
+        self, observations: Tensor, actions: Tensor, targets: Tensor
+    ) -> Tensor | None:
+        """Delegate an optional actor-specific auxiliary objective."""
+        method = getattr(self.encoder, "auxiliary_loss", None)
+        return None if method is None else method(observations, actions, targets)
+
+    def diagnostics(self) -> dict[str, float]:
+        """Return optional encoder diagnostics for CSV and TensorBoard logging."""
+        method = getattr(self.encoder, "diagnostics", None)
+        return {} if method is None else method()

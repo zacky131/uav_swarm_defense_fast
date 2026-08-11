@@ -1,0 +1,3 @@
+defenders: {max_speed: 7.2}
+attackers: {min_speed: 4.5, max_speed: 6.0}
+scenario: {name: journal_ood_speed_ratio}

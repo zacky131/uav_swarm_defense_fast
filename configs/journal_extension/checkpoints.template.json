@@ -1,0 +1,79 @@
+{
+  "fixed_distance": [
+    {"seed": 0, "checkpoint": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt"}
+  ],
+  "fixed_deepsets": [
+    {"seed": 0, "checkpoint": "runs/stage3_deepsets_final_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/stage3_deepsets_final_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/stage3_deepsets_final_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/stage3_deepsets_final_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/stage3_deepsets_final_seed4/checkpoints/best_mission.pt"}
+  ],
+  "fixed_reachability_topk": [
+    {"seed": 0, "checkpoint": "runs/stage3_reachability_topk_final_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/stage3_reachability_topk_final_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/stage3_reachability_topk_final_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/stage3_reachability_topk_final_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/stage3_reachability_topk_final_seed4/checkpoints/best_mission.pt"}
+  ],
+  "fixed_m2": [
+    {"seed": 0, "checkpoint": "runs/stage27_mappo_fixed_full_transfer_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/stage27_mappo_fixed_full_transfer_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/stage27_mappo_fixed_full_transfer_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/stage27_mappo_fixed_full_transfer_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/stage27_mappo_fixed_full_transfer_seed4/checkpoints/best_mission.pt"}
+  ],
+  "fixed_flat_ippo": [
+    {"seed": 0, "checkpoint": "runs/stage27_ippo_fixed_phaseb_full_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/stage27_ippo_fixed_phaseb_full_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/stage27_ippo_fixed_phaseb_full_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/stage27_ippo_fixed_phaseb_full_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/stage27_ippo_fixed_phaseb_full_seed4/checkpoints/best_mission.pt"}
+  ],
+  "mixed_distance": [
+    {"seed": 0, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_distance_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_distance_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_distance_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_distance_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_distance_seed4/checkpoints/best_mission.pt"}
+  ],
+  "mixed_relation_full": [
+    {"seed": 0, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_relation_full_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_relation_full_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_relation_full_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_relation_full_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_relation_full_seed4/checkpoints/best_mission.pt"}
+  ],
+  "mixed_deepsets": [
+    {"seed": 0, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_deepsets_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_deepsets_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_deepsets_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_deepsets_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_deepsets_seed4/checkpoints/best_mission.pt"}
+  ],
+  "mixed_reachability_topk": [
+    {"seed": 0, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed4/checkpoints/best_mission.pt"}
+  ],
+  "mixed_m2": [
+    {"seed": 0, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_m2_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_m2_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_m2_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_m2_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_m2_seed4/checkpoints/best_mission.pt"}
+  ],
+  "mixed_flat_ippo": [
+    {"seed": 0, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed0/checkpoints/best_mission.pt"},
+    {"seed": 1, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed1/checkpoints/best_mission.pt"},
+    {"seed": 2, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed2/checkpoints/best_mission.pt"},
+    {"seed": 3, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed3/checkpoints/best_mission.pt"},
+    {"seed": 4, "checkpoint": "runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed4/checkpoints/best_mission.pt"}
+  ]
+}

@@ -10,15 +10,17 @@ from typing import Any
 
 METHODS = {
     "f0_ippo_phaseb": "Flat IPPO",
-    "c0_m1_mappo": "M1 MAPPO (3 seeds)",
+    "c0_m1_mappo": "M1 MAPPO",
     "c1_m2_mappo": "M2 MAPPO",
     "c1_m2_actor_only": "M2 actor only",
     "s1_deepsets": "DeepSets",
     "g2_relation_distance": "Distance relation",
     "g4_reachability": "Reachability relation",
     "g5_reachability_topk": "Reachability top-k",
-    "gc_flat_graph_critic": "Flat actor + graph critic (3 seeds)",
-    "gac_reachability_graph_critic": "Graph actor + graph critic (3 seeds)",
+    "gc_flat_graph_critic": "Flat actor + graph critic",
+    "gac_reachability_graph_critic": "Graph actor + graph critic",
+    "magat_inspired_ppo": "MAGAT-inspired PPO",
+    "casec_inspired_sparse_ppo": "CASEC-inspired sparse PPO",
     "assignment_policy": "Hungarian",
     "random": "Random",
     "random_policy": "Random",
@@ -34,6 +36,8 @@ PRIMARY_METHODS = [
     "g5_reachability_topk",
     "gc_flat_graph_critic",
     "gac_reachability_graph_critic",
+    "magat_inspired_ppo",
+    "casec_inspired_sparse_ppo",
 ]
 
 
@@ -68,7 +72,7 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = sorted({key for row in rows for key in row})
     with path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

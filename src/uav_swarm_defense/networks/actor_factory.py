@@ -9,8 +9,12 @@ from uav_swarm_defense.graph_learning.schema import GraphFeatureSpec
 from uav_swarm_defense.learning.config import TrainingConfig
 from uav_swarm_defense.networks.actor import SharedActor
 from uav_swarm_defense.networks.attention_actor import AttentionActorEncoder
+from uav_swarm_defense.networks.casec_sparse_relation_actor import (
+    CASECSparseRelationActorEncoder,
+)
 from uav_swarm_defense.networks.deepsets_actor import DeepSetsActorEncoder
 from uav_swarm_defense.networks.encoded_actor import EncodedActor
+from uav_swarm_defense.networks.magat_relation_actor import MAGATRelationActorEncoder
 from uav_swarm_defense.networks.relation_actor import RelationActorEncoder
 
 
@@ -54,12 +58,40 @@ def build_actor(
             config.orthogonal_initialization,
         )
         output_dim = config.graph_embedding_dim
+    elif config.actor_encoder == "magat_relation_attention":
+        encoder = MAGATRelationActorEncoder(
+            environment.defenders.max_count,
+            environment.attackers.max_count,
+            GraphFeatureSpec.from_environment(environment),
+            config.graph_embedding_dim,
+            config.graph_message_layers,
+            config.graph_attention_heads,
+            config.activation,
+            config.orthogonal_initialization,
+            config.graph_edge_embedding_dim,
+        )
+        output_dim = config.graph_embedding_dim
+    elif config.actor_encoder == "casec_sparse_relation":
+        encoder = CASECSparseRelationActorEncoder(
+            environment.defenders.max_count,
+            environment.attackers.max_count,
+            GraphFeatureSpec.from_environment(environment),
+            config.graph_top_k,
+            action_dim,
+            config.graph_embedding_dim,
+            config.graph_message_layers,
+            config.activation,
+            config.orthogonal_initialization,
+            config.graph_edge_embedding_dim,
+        )
+        output_dim = config.graph_embedding_dim
     else:
         top_k = (
             config.graph_top_k
             if config.actor_encoder
             in {
                 "relation_distance",
+                "relation_distance_geometry_only",
                 "relation_reachability_topk",
                 "relation_distance_reachability",
             }

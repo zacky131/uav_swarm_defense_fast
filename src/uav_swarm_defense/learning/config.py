@@ -59,10 +59,13 @@ class NetworkConfig(LearningModel):
         "deepsets",
         "relation_full",
         "relation_distance",
+        "relation_distance_geometry_only",
         "attention",
         "relation_reachability",
         "relation_reachability_topk",
         "relation_distance_reachability",
+        "magat_relation_attention",
+        "casec_sparse_relation",
     ] = "flat"
     critic_encoder: (
         Literal[
@@ -78,6 +81,7 @@ class NetworkConfig(LearningModel):
     graph_message_layers: int = Field(2, gt=0)
     graph_attention_heads: int = Field(4, gt=0)
     graph_top_k: int = Field(2, gt=0)
+    casec_auxiliary_coefficient: float = Field(0.0, ge=0)
     graph_aggregation: Literal["masked_mean"] = "masked_mean"
     actor_head_hidden_sizes: list[int] = Field(default_factory=lambda: [128], min_length=1)
     reachability_variant: Literal[
@@ -187,6 +191,9 @@ class TrainingConfig(
     total_environment_steps: int = Field(50_000, gt=0)
     normalize_observations: bool = False
     normalize_returns: bool = False
+    experiment_protocol: str | None = None
+    training_population_config_files: list[str] = Field(default_factory=list)
+    validation_population_config_files: list[str] = Field(default_factory=list)
     checkpoint_selection: CheckpointSelectionConfig = Field(
         default_factory=CheckpointSelectionConfig
     )
@@ -203,10 +210,30 @@ class TrainingConfig(
             raise ValueError("minimum_learning_rate cannot exceed either initial learning rate")
         if self.graph_embedding_dim % self.graph_attention_heads:
             raise ValueError("graph_embedding_dim must be divisible by graph_attention_heads")
+        if self.actor_encoder == "casec_sparse_relation":
+            if self.casec_auxiliary_coefficient <= 0:
+                raise ValueError("CASEC sparse relation requires a positive auxiliary coefficient")
+        elif self.casec_auxiliary_coefficient != 0:
+            raise ValueError("CASEC auxiliary loss is valid only for the CASEC actor")
         if self.oracle_reachability_features != (self.reachability_variant == "oracle"):
             raise ValueError(
                 "oracle_reachability_features must be true exactly for the oracle variant"
             )
+        if bool(self.training_population_config_files) != bool(
+            self.validation_population_config_files
+        ):
+            raise ValueError(
+                "mixed-population training requires both training and validation "
+                "population config files"
+            )
+        if len(set(self.training_population_config_files)) != len(
+            self.training_population_config_files
+        ):
+            raise ValueError("training population config files must be unique")
+        if len(set(self.validation_population_config_files)) != len(
+            self.validation_population_config_files
+        ):
+            raise ValueError("validation population config files must be unique")
         return self
 
 

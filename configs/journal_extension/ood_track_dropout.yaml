@@ -1,0 +1,2 @@
+sensor: {missed_detection_probability: 0.20, max_track_age: 3}
+scenario: {name: journal_ood_track_dropout}

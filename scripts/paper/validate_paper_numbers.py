@@ -29,6 +29,18 @@ KNOWN_METHODS = set(METHODS.values()) | {
     "M2 MAPPO",
     "Reachability top-k",
     "Flat + graph critic",
+    "Flat-M2-Curriculum-Matched",
+    "Distance without derived threat features",
+    "Distance Relation",
+    "Distance",
+    "Reachability Top-k",
+    "Flat + M2",
+    "Flat + GraphCritic",
+    "Distance + M2",
+    "Distance + GraphCritic",
+    "MAGAT",
+    "CASEC",
+    "Hungarian",
 }
 
 
@@ -128,8 +140,19 @@ def main() -> int:
             ("M1 ", "M2 ", "Reachability top-k ")
         ):
             errors.append(f"inconsistent method name: {method}")
-        if "graph actor + graph critic" in method.lower() and entry["training_seed"] == "n=5":
-            errors.append(f"three-seed result mislabeled five-seed: {entry['key']}")
+        if (
+            method
+            in {
+                "M1 MAPPO",
+                "Flat actor + graph critic",
+                "Graph actor + graph critic",
+                "Flat + graph critic",
+                "Graph actor + critic",
+            }
+            and str(entry["training_seed"]).startswith("n=")
+            and not str(entry["training_seed"]).startswith("n=5")
+        ):
+            errors.append(f"completed control is not labeled five-seed: {entry['key']}")
         if "percent" in entry["metric"].lower() and _is_number(entry["value"]):
             value = float(entry["value"])
             if 0.0 <= value <= 1.0:
@@ -252,9 +275,9 @@ def main() -> int:
             "",
             "## Access and seed checks",
             "",
-            "- Frozen sealed/OOD sources are present in the hashed read-only source inventory.",
+            "- Original and post-hoc-completion sealed/OOD sources are present in the hashed source inventory.",
             "- Training seed is the primary learned-policy replicate.",
-            "- Three-seed graph-critic results remain explicitly exploratory.",
+            "- M1 and graph-critic rows contain five seeds; seeds 3--4 are labeled post-hoc completions.",
             "- Confidence-interval endpoints are ordered.",
             "- No training or evaluation command is called by this validator.",
         ]
