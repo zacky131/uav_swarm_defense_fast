@@ -24,6 +24,22 @@ TABLE_SOURCES = {
     "kbs_actor_critic_factorial": "paper/generated/paper_numbers.json",
     "kbs_ood_generalization": "outputs/stage3/ood_summary.json",
     "kbs_ood_with_uncertainty": "outputs/stage3/ood_summary.json",
+    "kbs_confirmatory_results": (
+        "outputs/kbs_final_strengthening/confirmatory/paired_episode_metrics.csv"
+    ),
+    "kbs_topk_sensitivity": (
+        "outputs/kbs_final_strengthening/topk_common/paired_episode_metrics.csv"
+    ),
+    "kbs_topk_confirmatory": (
+        "outputs/kbs_final_strengthening/topk_confirmatory/paired_episode_metrics.csv"
+    ),
+}
+TABLE_CSV_PATHS = {
+    "kbs_confirmatory_results": "reports/kbs_confirmatory_results.csv",
+}
+OPTIONAL_TABLE_SOURCES = {
+    "kbs_k1_ood_results": "condition-specific raw episode rows",
+    "kbs_strict_local_results": "partition-specific raw episode rows",
 }
 PERFORMANCE_SOURCES = {
     "DeepSets": "outputs/kbs/performance/deepsets.json",
@@ -79,6 +95,43 @@ FIGURE_SOURCES = {
         "outputs/kbs/performance/magat.json",
         "outputs/kbs/performance/casec.json",
     ),
+    "kbs_confirmatory_performance": (
+        "outputs/kbs_final_strengthening/confirmatory/paired_episode_metrics.csv",
+    ),
+    "kbs_topk_sensitivity": (
+        "outputs/kbs_final_strengthening/topk_common/paired_episode_metrics.csv",
+        "outputs/kbs_final_strengthening/topk_confirmatory/paired_episode_metrics.csv",
+        "outputs/kbs_final_strengthening/topk_performance/k1.json",
+        "outputs/kbs_final_strengthening/topk_performance/k2.json",
+        "outputs/kbs_final_strengthening/topk_performance/k4.json",
+        "outputs/kbs_final_strengthening/topk_performance/all_valid.json",
+    ),
+}
+OPTIONAL_FIGURE_SOURCES = {
+    "kbs_k1_vs_k2_ood": (
+        *(
+            f"outputs/kbs_final_two_issues/k1_ood/{config}/paired_episode_metrics.csv"
+            for config in OOD_CONFIGS
+        ),
+        "outputs/stage3/ood_summary.json",
+    ),
+    "kbs_k1_ood_paired_differences": (
+        *(
+            f"outputs/kbs_final_two_issues/k1_ood/{config}/paired_episode_metrics.csv"
+            for config in OOD_CONFIGS
+        ),
+        "outputs/stage3/ood_summary.json",
+    ),
+    "kbs_strict_local_comparison": (
+        "outputs/kbs_final_two_issues/strict_local/common/paired_episode_metrics.csv",
+        "outputs/kbs_final_two_issues/strict_local/confirmatory/paired_episode_metrics.csv",
+        "outputs/kbs_final_strengthening/topk_common/paired_episode_metrics.csv",
+        "outputs/kbs_final_strengthening/topk_confirmatory/paired_episode_metrics.csv",
+    ),
+    "kbs_strict_local_mission_safety": (
+        "outputs/kbs_final_two_issues/strict_local/confirmatory/paired_episode_metrics.csv",
+        "outputs/kbs_final_strengthening/topk_confirmatory/paired_episode_metrics.csv",
+    ),
 }
 
 OOD_COLUMNS = dict(
@@ -99,10 +152,39 @@ def _numeric(value: str) -> int | float | None:
 
 
 def _method(row: dict[str, str]) -> str:
-    return row.get("method") or row.get("cell") or "Distance relation"
+    return row.get("method") or row.get("cell") or row.get("relation_budget") or "Distance relation"
 
 
 def _source(stem: str, row: dict[str, str], column: str) -> str:
+    if stem == "kbs_k1_ood_results":
+        labels = {
+            "3 defenders / 8 attackers": "ood_population_3d8a",
+            "5 defenders / 16 attackers": "ood_population_5d16a",
+            "6 defenders / 24 attackers": "ood_population_6d24a",
+            "8 defenders / 40 attackers": "ood_population_8d40a",
+            "dynamics/waves shift": "ood_dynamics",
+            "strategy shift": "ood_attacker_strategies",
+            "sector concentration": "ood_sector_concentration",
+            "observation robustness": "ood_staggered_decoys_robustness",
+        }
+        return (
+            "outputs/kbs_final_two_issues/k1_ood/"
+            f"{labels[row['condition']]}/paired_episode_metrics.csv"
+        )
+    if stem == "kbs_strict_local_results":
+        partition = "common" if column.startswith("common_") else "confirmatory"
+        return f"outputs/kbs_final_two_issues/strict_local/{partition}/paired_episode_metrics.csv"
+    if stem in {"kbs_topk_sensitivity", "kbs_topk_confirmatory"}:
+        if column == "CPU_batch4_us":
+            slug = {
+                "k=1": "k1",
+                "k=2": "k2",
+                "k=4": "k4",
+                "all valid": "all_valid",
+            }[_method(row)]
+            return f"outputs/kbs_final_strengthening/topk_performance/{slug}.json"
+        if column == "logical_relations":
+            return "reports/kbs_topk_method_freeze.json"
     if stem == "kbs_computational_cost":
         if column == "rollout_env_steps_s":
             return "reports/kbs_computational_comparison.md"
@@ -147,8 +229,11 @@ def main() -> int:
     ]
     paper = Path(args.paper_dir)
     registered = 0
-    for stem in (*TABLE_SOURCES, "kbs_computational_cost"):
-        csv_path = paper / "tables" / f"{stem}.csv"
+    available_optional_tables = tuple(
+        stem for stem in OPTIONAL_TABLE_SOURCES if (paper / "tables" / f"{stem}.csv").is_file()
+    )
+    for stem in (*TABLE_SOURCES, "kbs_computational_cost", *available_optional_tables):
+        csv_path = Path(TABLE_CSV_PATHS.get(stem, str(paper / "tables" / f"{stem}.csv")))
         with csv_path.open(newline="", encoding="utf-8") as stream:
             rows = list(csv.DictReader(stream))
         for row_index, row in enumerate(rows):
@@ -171,7 +256,11 @@ def main() -> int:
                     }
                 )
                 registered += 1
-    for stem, sources in FIGURE_SOURCES.items():
+    figure_sources = dict(FIGURE_SOURCES)
+    for stem, sources in OPTIONAL_FIGURE_SOURCES.items():
+        if (paper / "figures" / f"{stem}.pdf").is_file():
+            figure_sources[stem] = sources
+    for stem, sources in figure_sources.items():
         for source_index, source in enumerate(sources):
             entries.append(
                 {

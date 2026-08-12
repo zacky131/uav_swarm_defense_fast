@@ -1,4 +1,4 @@
-# Prepared ablation only; not part of the frozen primary method set.
+# Canonical Stage 2.7 bridge with only strict_local_actor enabled.
 simulation: {dt: 0.2, max_steps: 380, strict_debug: false}
 arena: {x_min: -5.0, x_max: 100.0, y_min: -40.0, y_max: 40.0, defense_line_x: 0.0}
 defenders:
@@ -23,4 +23,4 @@ communication: {mode: range_limited, range: 60.0, top_k: 3, delay_steps: 0, pack
 observation: {strict_local_actor: true}
 reward: {team_share: 1.0}
 action: {profile: motion, allow_activation: false, allow_return_to_reserve: false}
-scenario: {name: kbs_strict_local_bridge, seed: 42}
+scenario: {name: stage27_fixed_layout_mixed_curriculum, seed: 42}

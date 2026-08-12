@@ -1,4 +1,4 @@
-# Prepared ablation only; not part of the frozen primary method set.
+# Canonical fixed-team task with only strict_local_actor enabled.
 simulation: {dt: 0.2, max_steps: 450, strict_debug: false}
 defenders: {max_count: 4, initial_active_count: 4, capture_support_radius: 3.0}
 attackers: {max_count: 20, episode_total: 12, strategy: direct}
@@ -17,4 +17,4 @@ communication: {mode: range_limited, range: 50.0, top_k: 3, delay_steps: 0, pack
 observation: {strict_local_actor: true}
 reward: {team_share: 1.0}
 action: {profile: motion, allow_activation: false, allow_return_to_reserve: false}
-scenario: {name: kbs_strict_local_final, seed: 42}
+scenario: {name: stage2_fixed_team_multi_wave, seed: 42}
