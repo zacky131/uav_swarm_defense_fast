@@ -64,6 +64,8 @@ def graph_checkpoint_schema(
         if config.actor_encoder
         in {
             "relation_distance",
+            "relation_distance_random",
+            "relation_distance_shared",
             "relation_distance_geometry_only",
             "relation_reachability_topk",
             "relation_distance_reachability",

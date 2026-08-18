@@ -20,40 +20,62 @@ class RelationUpdateBlock(nn.Module):
         edge_embedding_dim: int,
         activation: str,
         orthogonal: bool,
+        shared_relation_map: bool = False,
     ) -> None:
         super().__init__()
-        self.dd_edge_encoder = build_mlp(
-            dd_edge_dim,
-            [edge_embedding_dim],
-            edge_embedding_dim,
-            activation,
-            1.0,
-            orthogonal,
-        )
-        self.da_edge_encoder = build_mlp(
-            da_edge_dim,
-            [edge_embedding_dim],
-            edge_embedding_dim,
-            activation,
-            1.0,
-            orthogonal,
-        )
-        self.dd_message = build_mlp(
-            embedding_dim * 2 + edge_embedding_dim,
-            [embedding_dim],
-            embedding_dim,
-            activation,
-            1.0,
-            orthogonal,
-        )
-        self.da_message = build_mlp(
-            embedding_dim * 2 + edge_embedding_dim,
-            [embedding_dim],
-            embedding_dim,
-            activation,
-            1.0,
-            orthogonal,
-        )
+        self.shared_relation_map = shared_relation_map
+        if shared_relation_map:
+            if dd_edge_dim != da_edge_dim:
+                raise ValueError("shared relation processing requires equal DD and AD edge widths")
+            self.shared_edge_encoder = build_mlp(
+                dd_edge_dim,
+                [edge_embedding_dim],
+                edge_embedding_dim,
+                activation,
+                1.0,
+                orthogonal,
+            )
+            self.shared_message = build_mlp(
+                embedding_dim * 2 + edge_embedding_dim,
+                [embedding_dim],
+                embedding_dim,
+                activation,
+                1.0,
+                orthogonal,
+            )
+        else:
+            self.dd_edge_encoder = build_mlp(
+                dd_edge_dim,
+                [edge_embedding_dim],
+                edge_embedding_dim,
+                activation,
+                1.0,
+                orthogonal,
+            )
+            self.da_edge_encoder = build_mlp(
+                da_edge_dim,
+                [edge_embedding_dim],
+                edge_embedding_dim,
+                activation,
+                1.0,
+                orthogonal,
+            )
+            self.dd_message = build_mlp(
+                embedding_dim * 2 + edge_embedding_dim,
+                [embedding_dim],
+                embedding_dim,
+                activation,
+                1.0,
+                orthogonal,
+            )
+            self.da_message = build_mlp(
+                embedding_dim * 2 + edge_embedding_dim,
+                [embedding_dim],
+                embedding_dim,
+                activation,
+                1.0,
+                orthogonal,
+            )
         self.asset_message = build_mlp(
             embedding_dim * 2,
             [embedding_dim],
@@ -72,6 +94,18 @@ class RelationUpdateBlock(nn.Module):
         )
         self.normalization = nn.LayerNorm(embedding_dim)
 
+    def relation_edge_encoder(self, relation_type: str) -> nn.Module:
+        """Return the trainable edge map used by one semantic relation."""
+        if self.shared_relation_map:
+            return self.shared_edge_encoder
+        return self.dd_edge_encoder if relation_type == "dd" else self.da_edge_encoder
+
+    def relation_message(self, relation_type: str) -> nn.Module:
+        """Return the trainable message map used by one semantic relation."""
+        if self.shared_relation_map:
+            return self.shared_message
+        return self.dd_message if relation_type == "dd" else self.da_message
+
     def forward(
         self,
         ego: Tensor,
@@ -86,10 +120,14 @@ class RelationUpdateBlock(nn.Module):
         """Apply one residual message-passing layer."""
         dd_ego = ego.unsqueeze(-2).expand(*defenders.shape[:-1], ego.shape[-1])
         da_ego = ego.unsqueeze(-2).expand(*attackers.shape[:-1], ego.shape[-1])
-        dd_edge_embeddings = self.dd_edge_encoder(dd_edges)
-        da_edge_embeddings = self.da_edge_encoder(da_edges)
-        dd_messages = self.dd_message(torch.cat((defenders, dd_ego, dd_edge_embeddings), dim=-1))
-        da_messages = self.da_message(torch.cat((attackers, da_ego, da_edge_embeddings), dim=-1))
+        dd_edge_embeddings = self.relation_edge_encoder("dd")(dd_edges)
+        da_edge_embeddings = self.relation_edge_encoder("da")(da_edges)
+        dd_messages = self.relation_message("dd")(
+            torch.cat((defenders, dd_ego, dd_edge_embeddings), dim=-1)
+        )
+        da_messages = self.relation_message("da")(
+            torch.cat((attackers, da_ego, da_edge_embeddings), dim=-1)
+        )
         asset_message = self.asset_message(torch.cat((asset, ego), dim=-1))
         combined = torch.cat(
             (

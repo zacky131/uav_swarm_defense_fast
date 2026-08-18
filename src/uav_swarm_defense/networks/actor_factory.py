@@ -91,6 +91,8 @@ def build_actor(
             if config.actor_encoder
             in {
                 "relation_distance",
+                "relation_distance_random",
+                "relation_distance_shared",
                 "relation_distance_geometry_only",
                 "relation_reachability_topk",
                 "relation_distance_reachability",
@@ -109,6 +111,7 @@ def build_actor(
             config.orthogonal_initialization,
             config.graph_edge_embedding_dim,
             config.reachability_variant,
+            config.seed,
         )
         output_dim = config.graph_embedding_dim
     return EncodedActor(

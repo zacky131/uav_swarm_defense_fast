@@ -12,6 +12,66 @@ from uav_swarm_defense.graph_learning.schema import (
     StructuredActorBatch,
 )
 
+_HASH_MODULUS = 2_147_483_647
+
+
+def deterministic_uniform_valid_mask(
+    valid_mask: Tensor,
+    candidate_features: Tensor,
+    context_features: Tensor,
+    selection_seed: int,
+    relation_stream: int,
+) -> Tensor:
+    """Choose one valid slot with a replayable pseudo-random uniform rank.
+
+    The rank is a deterministic hash of the frozen policy seed, semantic
+    relation stream, quantized ego/candidate observations, and stable slot.
+    For a fixed observation and seed this is replayable on CPU or CUDA and it
+    does not consume global Torch RNG state. Varying the seed supplies the
+    uniform pseudo-random realizations used by the random-k1 control.
+    """
+    if valid_mask.ndim != 2 or candidate_features.ndim != 3:
+        raise ValueError("random relation selection expects [batch, slots] tensors")
+    if candidate_features.shape[:2] != valid_mask.shape:
+        raise ValueError("candidate features and validity mask have incompatible shapes")
+    if context_features.ndim != 2 or context_features.shape[0] != valid_mask.shape[0]:
+        raise ValueError("context features must have shape [batch, features]")
+    batch, slots = valid_mask.shape
+    device = valid_mask.device
+    row_hash = torch.full(
+        (batch,),
+        int(selection_seed + 104_729 * (relation_stream + 1)) % _HASH_MODULUS,
+        dtype=torch.int64,
+        device=device,
+    )
+    context = torch.round(context_features.detach() * 1_000_003).to(torch.int64)
+    for index in range(context.shape[-1]):
+        value = torch.remainder(context[:, index], _HASH_MODULUS)
+        row_hash = torch.remainder(row_hash * 1_103_515_245 + value + 12_345, _HASH_MODULUS)
+        row_hash = torch.bitwise_xor(row_hash, torch.bitwise_right_shift(row_hash, 16))
+    slot = torch.arange(slots, dtype=torch.int64, device=device).unsqueeze(0) + 1
+    candidate_hash = torch.remainder(
+        row_hash.unsqueeze(1) * (slot * 2 + 1) + slot * 1_664_525 + 1_013_904_223,
+        _HASH_MODULUS,
+    )
+    quantized = torch.round(candidate_features.detach() * 1_000_003).to(torch.int64)
+    for index in range(quantized.shape[-1]):
+        value = torch.remainder(quantized[..., index], _HASH_MODULUS)
+        candidate_hash = torch.remainder(
+            candidate_hash * 1_103_515_245 + value + (index + 1) * 12_345,
+            _HASH_MODULUS,
+        )
+        candidate_hash = torch.bitwise_xor(
+            candidate_hash,
+            torch.bitwise_right_shift(candidate_hash, 16),
+        )
+    scores = candidate_hash.to(torch.float64).masked_fill(~valid_mask.bool(), -1.0)
+    chosen = scores.argmax(dim=-1)
+    result = torch.zeros_like(valid_mask, dtype=torch.bool)
+    has_valid = valid_mask.bool().any(dim=-1)
+    result.scatter_(1, chosen.unsqueeze(-1), has_valid.unsqueeze(-1))
+    return result
+
 
 def masked_mean(values: Tensor, mask: Tensor, dimension: int = -2) -> Tensor:
     """Return a finite masked mean, including for an empty neighborhood."""
@@ -70,6 +130,7 @@ def build_local_actor_graph(
     spec: GraphFeatureSpec,
     relation: str,
     top_k: int | None = None,
+    selection_seed: int = 0,
 ) -> LocalActorGraphBatch:
     """Build local relation tensors while respecting every observation mask."""
     dd_edges = batch.defender_features[..., (0, 1, 2, 3, 4, 5, 6, 9)]
@@ -78,10 +139,31 @@ def build_local_actor_graph(
     da_edges = reachability_da if "reachability" in relation else generic_da
     dd_mask = batch.defender_mask.bool()
     da_mask = batch.attacker_mask.bool()
-    if top_k is not None and relation == "relation_distance":
+    distance_relations = {
+        "relation_distance",
+        "relation_distance_random",
+        "relation_distance_shared",
+    }
+    if top_k is not None and relation == "relation_distance_random":
+        dd_mask = deterministic_uniform_valid_mask(
+            dd_mask,
+            dd_edges,
+            batch.ego_features,
+            selection_seed,
+            relation_stream=0,
+        )
+    elif top_k is not None and relation in distance_relations:
         dd_mask = deterministic_topk_mask(-batch.defender_features[..., 4], dd_mask, top_k)
     if top_k is not None:
-        if relation == "relation_distance_reachability":
+        if relation == "relation_distance_random":
+            da_mask = deterministic_uniform_valid_mask(
+                da_mask,
+                da_edges,
+                batch.ego_features,
+                selection_seed,
+                relation_stream=1,
+            )
+        elif relation == "relation_distance_reachability":
             score = -batch.attacker_features[..., 4]
         elif "reachability" in relation:
             score = (
@@ -91,7 +173,8 @@ def build_local_actor_graph(
             )
         else:
             score = -batch.attacker_features[..., 4]
-        da_mask = deterministic_topk_mask(score, da_mask, top_k)
+        if relation != "relation_distance_random":
+            da_mask = deterministic_topk_mask(score, da_mask, top_k)
     return LocalActorGraphBatch(
         batch.ego_features,
         batch.defender_features,

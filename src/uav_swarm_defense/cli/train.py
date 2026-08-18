@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
             "deepsets",
             "relation_full",
             "relation_distance",
+            "relation_distance_random",
+            "relation_distance_shared",
             "relation_distance_geometry_only",
             "attention",
             "relation_reachability",
