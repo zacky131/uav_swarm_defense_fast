@@ -1,0 +1,146 @@
+{
+  "k1": {
+    "label": "k=1",
+    "logical_retained_relations_including_context": 3,
+    "checkpoints": [
+      {
+        "seed": 0,
+        "path": "runs/kbs_topk_k1_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "9b09549b3b51dd1a1a37a9dd2f761c6739e10995fefa76dca553eeb593663da1",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 1,
+        "path": "runs/kbs_topk_k1_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "e33f309d516f9a86cb38946abe061386243634affbebf690778be0f0efb0ed62",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 2,
+        "path": "runs/kbs_topk_k1_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "93339de7c47d1438cb9dd01d5f58471a775195ea6ce54b342f20c2ef881254d8",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 3,
+        "path": "runs/kbs_topk_k1_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "314348984e68d022fcfe99100cdd4da97c22c214c19d08596673c83ec530050d",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 4,
+        "path": "runs/kbs_topk_k1_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "0af32282de3d044afbc5b919c0acf87891d8bf75c1f0127253a0a944064c2d8d",
+        "actor_parameters": 70164
+      }
+    ]
+  },
+  "k2": {
+    "label": "k=2",
+    "logical_retained_relations_including_context": 5,
+    "checkpoints": [
+      {
+        "seed": 0,
+        "path": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 1,
+        "path": "runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "3d8fb0b5881111e2033a82c6361424e6c1660dc619db133607fb704ab58f260b",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 2,
+        "path": "runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "1e787d51eefffd2204e01ad2a8f7edf1d850131c89fd7ea68f8766fd2e008f45",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 3,
+        "path": "runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "a70ae7d5a7a9afe4cfe56522de2d07bedde7971c9e6876a45e25aa28a90074ae",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 4,
+        "path": "runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "e9711b9ffb726ad8344c5018ab85dcd01615ff47180cf71600e9c7047bb1fe4e",
+        "actor_parameters": 70164
+      }
+    ]
+  },
+  "k4": {
+    "label": "k=4",
+    "logical_retained_relations_including_context": 8,
+    "checkpoints": [
+      {
+        "seed": 0,
+        "path": "runs/kbs_topk_k4_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "f1655d2a9e41e1f0caa1933a59074e07fdf0a4e3c0d61778feb1c327a12cac88",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 1,
+        "path": "runs/kbs_topk_k4_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "8f90cbb54e46881f38567e46b523fa2cd8528f9b9444e08a35b0dae6f10c7780",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 2,
+        "path": "runs/kbs_topk_k4_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "977a17f282b7dcf35137a0a14cb8364703eaace19d560bf99d422e4667ac86ab",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 3,
+        "path": "runs/kbs_topk_k4_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "3ad60299adb661a84b335d2f763f1f691063c517be88fd64a9fa7acc847f6634",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 4,
+        "path": "runs/kbs_topk_k4_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "c36182b6d99a3a9c2a78696ebf4c40cfd41337375212eb05944f260e15089ce4",
+        "actor_parameters": 70164
+      }
+    ]
+  },
+  "all_valid": {
+    "label": "all valid",
+    "logical_retained_relations_including_context": "variable; at most 16",
+    "checkpoints": [
+      {
+        "seed": 0,
+        "path": "runs/kbs_topk_all_valid_final_seed0/checkpoints/best_mission.pt",
+        "sha256": "403e76787ad9bc69c8ac0ab3a7b47e95e5002b376cd1e4c79c3216d86accf6e6",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 1,
+        "path": "runs/kbs_topk_all_valid_final_seed1/checkpoints/best_mission.pt",
+        "sha256": "4e0039d2e27d15bdfaaa28ff64aafbc2ad894002f988adff77a183140dcb0530",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 2,
+        "path": "runs/kbs_topk_all_valid_final_seed2/checkpoints/best_mission.pt",
+        "sha256": "ec27a6d2f2d29ac1b6837509cc92f178b8f28d232d7004020fd3d34c79a07ed8",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 3,
+        "path": "runs/kbs_topk_all_valid_final_seed3/checkpoints/best_mission.pt",
+        "sha256": "41eb116cda7000812cc4ac661f6fc0fb30dc40cd886d3de056f187e6d2b0119b",
+        "actor_parameters": 70164
+      },
+      {
+        "seed": 4,
+        "path": "runs/kbs_topk_all_valid_final_seed4/checkpoints/best_mission.pt",
+        "sha256": "b3361be6f24190c2a6d8789fab2e2952f77b6bc0d9609a083817037d0081297f",
+        "actor_parameters": 70164
+      }
+    ]
+  }
+}

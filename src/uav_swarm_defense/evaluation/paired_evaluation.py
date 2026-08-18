@@ -65,9 +65,7 @@ def write_paired_policy_outputs(
     target = Path(output)
     target.mkdir(parents=True, exist_ok=True)
     fields = sorted(set().union(*(row.keys() for row in rows)))
-    with (target / "paired_episode_metrics.csv").open(
-        "w", newline="", encoding="utf-8"
-    ) as stream:
+    with (target / "paired_episode_metrics.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)

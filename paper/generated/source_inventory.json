@@ -1,8 +1,10 @@
 {
   "access_receipt": {
+    "completion_status": "post-hoc seeds 3--4 for three exploratory controls",
     "mode": "read-only inventory of pre-existing frozen artifacts",
     "ood_source": "outputs/stage3/ood_summary.json",
-    "sealed_primary_source": "outputs/stage3/stage3_primary_statistics.json"
+    "original_frozen_source": "outputs/stage3/stage3_primary_statistics.json",
+    "sealed_primary_source": "outputs/stage3/five_seed_completion/stage3_primary_statistics.json"
   },
   "paper_implementation_base_commit": "464f177d7f44fdcb42c01fbb3e629e7f8297fc88",
   "records": [
@@ -12,6 +14,41 @@
       "path": "outputs/stage3/stage3_primary_statistics.json",
       "role": "required",
       "sha256": "be9c213085d6062e854586409744c05e50e3361506c30ca5f2ae20cefdb00cbb"
+    },
+    {
+      "bytes": 375271,
+      "exists": true,
+      "path": "outputs/stage3/five_seed_extension/paired_episode_metrics.csv",
+      "role": "required",
+      "sha256": "75ea1b9d68bd9340863d9ce3955cd5a174853982eff6889e6087369f77e3452b"
+    },
+    {
+      "bytes": 3431274,
+      "exists": true,
+      "path": "outputs/stage3/five_seed_completion/paired_episode_metrics.csv",
+      "role": "required",
+      "sha256": "dc3338d1caf9f3f7a3fbc44e8915ba007c76d517c959cfc918fcef9ff75fb8d7"
+    },
+    {
+      "bytes": 205996,
+      "exists": true,
+      "path": "outputs/stage3/five_seed_completion/stage3_primary_statistics.json",
+      "role": "required",
+      "sha256": "f72e58da3bb469679af170e3592a5b7d025e729693a6a2c3710be60024916ad5"
+    },
+    {
+      "bytes": 25868,
+      "exists": true,
+      "path": "outputs/stage3/five_seed_completion/validation_summary.json",
+      "role": "required",
+      "sha256": "88a3245dca52660468f37e02c3dfd631d720730fd6a1aeba4ab18e98d3c96ea0"
+    },
+    {
+      "bytes": 1036,
+      "exists": true,
+      "path": "outputs/stage3/five_seed_completion/merge_manifest.json",
+      "role": "required",
+      "sha256": "3ae25028ea6c56e0d0df035d27343c50cc362848b2318157e3f4aad9042c5c13"
     },
     {
       "bytes": 232939,
@@ -98,6 +135,27 @@
       "sha256": "9cd086beda7391d350444c348d34210366dcd6ae029dfa041bc58c585668e753"
     },
     {
+      "bytes": 5993,
+      "exists": true,
+      "path": "reports/magat_casec_baseline_audit.md",
+      "role": "required",
+      "sha256": "ded034c2cbfacb6c386cbdcfcb373459872177abd0c47856b3f73924772425f9"
+    },
+    {
+      "bytes": 15654,
+      "exists": true,
+      "path": "reports/magat_casec_comparison/magat_casec_statistics.json",
+      "role": "required",
+      "sha256": "adaaa5f5965aa7283aad0321f66d370eb6c040169a120ff6d29c8bbadca02f79"
+    },
+    {
+      "bytes": 637611,
+      "exists": true,
+      "path": "outputs/stage3/magat_casec_extension/paired_episode_metrics.csv",
+      "role": "required",
+      "sha256": "e29bae0cf4e3c969a8ac414ad81c64c81685ee9a4747c3f955c89d1c7ac35810"
+    },
+    {
       "bytes": 2308,
       "exists": true,
       "path": "runs/stage3_relation_distance_final_seed0/resolved_environment_config.yaml",
@@ -140,6 +198,69 @@
       "sha256": "d5109ad984749ffec8706aee14ad702460b35e78ab0b83fdf2d6050bb36c0255"
     },
     {
+      "bytes": 2933,
+      "exists": true,
+      "path": "configs/kbs_canonical_protocol.yaml",
+      "role": "required",
+      "sha256": "d1756c2d4e61c3d76c6eb69584ce70b5ec707e57d799eb14890caafd439b212d"
+    },
+    {
+      "bytes": 7795,
+      "exists": true,
+      "path": "outputs/kbs/performance/deepsets.json",
+      "role": "required",
+      "sha256": "8c9cc4a0d4f7dc836b08e6137367a050f52868829bc98dbae74129ddb6b45a55"
+    },
+    {
+      "bytes": 7794,
+      "exists": true,
+      "path": "outputs/kbs/performance/distance.json",
+      "role": "required",
+      "sha256": "bfc320982f3b998ff3d50c885ae8fe50c83ef05af14da3ae1996c547b3a721dc"
+    },
+    {
+      "bytes": 7783,
+      "exists": true,
+      "path": "outputs/kbs/performance/magat.json",
+      "role": "required",
+      "sha256": "9adbe04b463712b7602db9466e6b985abf376b9561bffba8bdbe5d457c122b5d"
+    },
+    {
+      "bytes": 7795,
+      "exists": true,
+      "path": "outputs/kbs/performance/casec.json",
+      "role": "required",
+      "sha256": "91124fa5f5028cef0caa49ed2a901b3055803b4952fa0e4d389501ee559b86e2"
+    },
+    {
+      "bytes": 9085,
+      "exists": true,
+      "path": "reports/kbs_missing_links_audit.md",
+      "role": "required",
+      "sha256": "22b6aa0efe22ac7770c6bb9985783abbd3053e33c89368a1cfd362f498637632"
+    },
+    {
+      "bytes": 4863,
+      "exists": true,
+      "path": "reports/kbs_training_stability_analysis.md",
+      "role": "required",
+      "sha256": "f50989dca749b375a085ed392dc2d22807941d686aa44c0c3d6828e0d3d8a6d9"
+    },
+    {
+      "bytes": 7703,
+      "exists": true,
+      "path": "reports/kbs_training_stability_summary.csv",
+      "role": "required",
+      "sha256": "91cf51bdd93d89b0eb4526af57377dc7be960045abfe5ef440f06d00d0b7fa0b"
+    },
+    {
+      "bytes": 1117,
+      "exists": true,
+      "path": "reports/kbs_computational_comparison.md",
+      "role": "required",
+      "sha256": "710832f98656dcbc730e3fa31996bf50874000e15e33f5612cacbf0668d42e60"
+    },
+    {
       "bytes": 19432,
       "exists": true,
       "path": "paper/manuscript_relation_graph_uav_defense_draft.tex",
@@ -173,6 +294,27 @@
       "path": "outputs/stage3/sparsity/sparsity_summary.json",
       "role": "optional",
       "sha256": "33fdd9f2792c83810308df3913a1decd7f44de13b4b85d59c330c946616a79f8"
+    },
+    {
+      "bytes": 1047069,
+      "exists": true,
+      "path": "outputs/kbs/common_test/paired_episode_metrics.csv",
+      "role": "optional",
+      "sha256": "bb7cc47ca833f814e3798d491e39d4f96a69fd5c3b725f29ef65f8e6d138731d"
+    },
+    {
+      "bytes": 312871,
+      "exists": true,
+      "path": "outputs/kbs/ood/ood_population_3d8a/magat/paired_episode_metrics.csv",
+      "role": "optional",
+      "sha256": "7965b28a6d16e7d4fa495ebb833354fbb714b039b719e5769ddd59d982208050"
+    },
+    {
+      "bytes": 312708,
+      "exists": true,
+      "path": "outputs/kbs/ood/ood_population_3d8a/casec/paired_episode_metrics.csv",
+      "role": "optional",
+      "sha256": "6b76f8cf011512589291cf4b0d3c8361b4a36487100097f95b706e6534c1f5f4"
     }
   ],
   "repository_root": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast",

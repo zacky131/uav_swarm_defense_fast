@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "cuda": "13.0",
+    "cuda_available": true,
+    "git_commit": "fa51463ccda33c468f8dc3c72bcc5b417ca07fb9",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "package_version": "0.4.0",
+    "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+    "python": "3.14.4",
+    "torch": "2.12.0+cu130"
+  },
+  "observation_delay_steps": 2,
+  "observation_shape": [
+    4,
+    8,
+    724
+  ],
+  "population_slots": [
+    [
+      3,
+      8
+    ],
+    [
+      4,
+      12
+    ],
+    [
+      5,
+      16
+    ],
+    [
+      6,
+      24
+    ]
+  ],
+  "state_shape": [
+    4,
+    488
+  ],
+  "status": "PASS",
+  "training_performed": false
+}

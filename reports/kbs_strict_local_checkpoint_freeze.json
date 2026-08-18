@@ -1,0 +1,64 @@
+{
+  "relation_budget": 1,
+  "training_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "checkpoints": [
+    {
+      "seed": 0,
+      "path": "runs/kbs_strict_local_k1_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "65ffe845968ea963d6901596a534cf37ec11e5625bcbc506e3128a1510fc869e",
+      "actor_parameters": 70164
+    },
+    {
+      "seed": 1,
+      "path": "runs/kbs_strict_local_k1_final_seed1/checkpoints/best_mission.pt",
+      "sha256": "7c12799cf061cab3ca0398be54b0e05f7236002588b1ebc6a82b25aea47d1b71",
+      "actor_parameters": 70164
+    },
+    {
+      "seed": 2,
+      "path": "runs/kbs_strict_local_k1_final_seed2/checkpoints/best_mission.pt",
+      "sha256": "b11969227858428963fc435fe630632ee383b6b068859a9ca14e655a4c9769ec",
+      "actor_parameters": 70164
+    },
+    {
+      "seed": 3,
+      "path": "runs/kbs_strict_local_k1_final_seed3/checkpoints/best_mission.pt",
+      "sha256": "abee049cec0cc603f9ad3b4b3e1b87115fe92fdeda7e264b9074f9c0b61e9977",
+      "actor_parameters": 70164
+    },
+    {
+      "seed": 4,
+      "path": "runs/kbs_strict_local_k1_final_seed4/checkpoints/best_mission.pt",
+      "sha256": "2cc87f96f913a030673c3c192de19dfe323c78d54e105e17236b368e6501572d",
+      "actor_parameters": 70164
+    }
+  ],
+  "files": [
+    {
+      "path": "runs/kbs_strict_local_k1_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "65ffe845968ea963d6901596a534cf37ec11e5625bcbc506e3128a1510fc869e"
+    },
+    {
+      "path": "runs/kbs_strict_local_k1_final_seed1/checkpoints/best_mission.pt",
+      "sha256": "7c12799cf061cab3ca0398be54b0e05f7236002588b1ebc6a82b25aea47d1b71"
+    },
+    {
+      "path": "runs/kbs_strict_local_k1_final_seed2/checkpoints/best_mission.pt",
+      "sha256": "b11969227858428963fc435fe630632ee383b6b068859a9ca14e655a4c9769ec"
+    },
+    {
+      "path": "runs/kbs_strict_local_k1_final_seed3/checkpoints/best_mission.pt",
+      "sha256": "abee049cec0cc603f9ad3b4b3e1b87115fe92fdeda7e264b9074f9c0b61e9977"
+    },
+    {
+      "path": "runs/kbs_strict_local_k1_final_seed4/checkpoints/best_mission.pt",
+      "sha256": "2cc87f96f913a030673c3c192de19dfe323c78d54e105e17236b368e6501572d"
+    }
+  ]
+}

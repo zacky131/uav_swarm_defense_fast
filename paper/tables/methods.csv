@@ -1,12 +1,14 @@
 Actor,Actor par.,Critic,Critic par.,Method,Pruning,Relation,Seeds,Transitions
 flat MLP,64516,independent value,64385,Flat IPPO,none,none,5,500k fixed-team
-flat MLP,161796,agent-conditioned,133377,M1 MAPPO,none,none,3,frozen control
+flat MLP,161796,agent-conditioned,133377,M1 MAPPO,none,none,5,51.2k diagnostic (post-hoc n=5)
 flat MLP,64516,team value,48513,M2 MAPPO,none,none,5,500k fixed-team
 masked set,29428,team value,48513,DeepSets,validity mask,set,5,200k + 500k
 relation graph,70164,team value,48513,Distance relation,distance top-k,geometry,5,200k + 500k
 relation graph,70420,team value,48513,Reachability relation,none,reachability,5,200k + 500k
 relation graph,70420,team value,48513,Reachability top-k,top-k,reachability,5,200k + 500k
-flat MLP,64516,graph team value,45289,Flat + graph critic,top-k,critic only,3,exploratory
-relation graph,70420,graph team value,45289,Graph actor + critic,top-k,reachability,3,exploratory
+flat MLP,64516,graph team value,45289,Flat + graph critic,top-k,critic only,5,200k + 500k (post-hoc n=5)
+relation graph,70420,graph team value,45289,Graph actor + critic,top-k,reachability,5,200k + 500k (post-hoc n=5)
+relation attention,65124,team value,48513,MAGAT-inspired PPO,learned soft attention,generic typed,5,200k + 500k (post-hoc baseline)
+relation graph,72902,team value,48513,CASEC-inspired sparse PPO,learned top-k,action-probe variance,5,200k + 500k (post-hoc baseline)
 scripted,0,none,0,Hungarian,one-to-one,assignment,0,not trained
 scripted,0,none,0,Random,none,none,0,not trained

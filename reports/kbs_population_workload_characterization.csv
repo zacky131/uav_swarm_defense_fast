@@ -1,0 +1,5 @@
+condition,defenders,attackers,attackers_per_defender,horizon_s,waves,scheduled_arrival_rate_per_s,mean_simultaneous_active_attackers,mean_observed_peak_active_attackers,mean_active_defenders,mean_interception_opportunities
+3/8,3,8,2.667,120.0,3,0.258,not logged historically,3.464,3.000,8.000
+5/16,5,16,3.200,120.0,3,0.471,not logged historically,6.092,5.000,16.000
+6/24,6,24,4.000,120.0,3,0.649,not logged historically,8.556,6.000,24.000
+8/40,8,40,5.000,120.0,4,0.667,not logged historically,10.072,8.000,40.000

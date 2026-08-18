@@ -76,9 +76,7 @@ def main() -> int:
             and population_name == "4d12a"
         )
         config_path = (
-            STAGE3_FLAT_4D12_CONFIG
-            if uses_stage3_flat_layout
-            else POPULATIONS[population_name]
+            STAGE3_FLAT_4D12_CONFIG if uses_stage3_flat_layout else POPULATIONS[population_name]
         )
         config = load_config(config_path)
         target = root / population_name

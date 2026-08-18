@@ -81,9 +81,7 @@ def main() -> int:
         )
     )
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    (REPORT_DIR / "kbs_final_method_freeze.md").write_text(
-        "\n".join(lines), encoding="utf-8"
-    )
+    (REPORT_DIR / "kbs_final_method_freeze.md").write_text("\n".join(lines), encoding="utf-8")
     (REPORT_DIR / "kbs_final_method_freeze.json").write_text(
         json.dumps(
             {

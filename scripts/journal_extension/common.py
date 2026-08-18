@@ -108,10 +108,7 @@ def require_mixed_checkpoint_protocol(path: str | Path, condition: str) -> None:
     checkpoint = load_checkpoint(path, "cpu")
     protocol = checkpoint.get("learning_config", {}).get("experiment_protocol")
     if protocol != JOURNAL_PROTOCOL_VERSION:
-        raise ValueError(
-            "mixed checkpoint is from an incompatible journal protocol: "
-            f"{protocol!r}"
-        )
+        raise ValueError(f"mixed checkpoint is from an incompatible journal protocol: {protocol!r}")
 
 
 def require_frozen_checkpoint(
@@ -129,9 +126,7 @@ def require_frozen_checkpoint(
         raise ValueError(f"freeze manifest does not contain method {key!r}")
     matching = [entry for entry in entries if entry.get("seed") == training_seed]
     if len(matching) != 1 or matching[0].get("sha256") != checkpoint_sha256:
-        raise ValueError(
-            f"checkpoint does not match frozen {key} training seed {training_seed}"
-        )
+        raise ValueError(f"checkpoint does not match frozen {key} training seed {training_seed}")
 
 
 def write_json(path: str | Path, value: Any) -> None:

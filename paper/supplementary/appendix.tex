@@ -8,11 +8,11 @@ The actor has two typed message-passing layers, node embedding dimension 40, edg
 
 \input{tables/per_seed_statistics.tex}
 
-The table reports individual learned-policy seeds and the across-training-seed mean, sample standard deviation, median, interquartile range, and bootstrap interval. A dash denotes the absent fourth or fifth seed in an explicitly exploratory three-seed row.
+The table reports individual learned-policy seeds and the across-training-seed mean, sample standard deviation, median, interquartile range, and bootstrap interval. Every learned row now has five seeds. M1 and both graph-critic rows use a transparently labeled post-hoc completion for seeds 3--4.
 
 \section{Seed Partitions and Access Protocol}
 
-Validation scenarios are listed in \texttt{configs/evaluation/stage3\_validation\_seeds.json}; sealed in-distribution scenarios are listed in \texttt{configs/evaluation/stage3\_sealed\_test\_seeds.json}; and OOD scenarios are listed in \texttt{configs/evaluation/stage3\_ood\_test\_seeds.json}. The machine-readable source inventory records a SHA-256 hash for each file and for the frozen aggregate outputs. During paper preparation these files were inventoried as ordinary bytes, but no simulator evaluator, checkpoint loader, training entry point, or OOD access command was invoked.
+Validation scenarios are listed in \texttt{configs/evaluation/stage3\_validation\_seeds.json}; sealed in-distribution scenarios are listed in \texttt{configs/evaluation/stage3\_sealed\_test\_seeds.json}; and OOD scenarios are listed in \texttt{configs/evaluation/stage3\_ood\_test\_seeds.json}. The machine-readable source inventory records a SHA-256 hash for each file and for both the original and completed aggregate outputs. The later five-seed completion evaluated only the six added checkpoints on the same sealed scenarios and preserved the original frozen matrix; its merge manifest and source hashes are included in the updated inventory.
 
 \section{Checkpoint and Software Provenance}
 
@@ -24,7 +24,7 @@ Checkpoint digests are retained in \path{reports/stage3_checkpoint_hashes.sha256
 
 \section{Additional Negative Evidence}
 
-Full and top-\(k\) reachability actors are less stable than the distance actor, and logical pruning does not create physical sparsity in the padded dense implementation. The later Stage~4B and Stage~4C allocation experiments did not establish a replacement primary method; their existing reports are inventoried only as optional negative context. No later sealed or OOD partition was reopened for this paper package.
+Full and top-\(k\) reachability actors with the M2 critic are less stable than the distance actor, while the post-hoc-completed reachability graph actor with graph critic is stable and has the highest in-distribution mean. Its paired interval against distance spans zero, and it lacks the distance actor's OOD evaluation. Logical pruning still does not create physical sparsity in the padded dense implementation. The later Stage~4B and Stage~4C allocation experiments did not establish a replacement primary method; their existing reports are inventoried only as optional negative context.
 
 \section{Missing Optional Analysis}
 

@@ -41,6 +41,14 @@ KNOWN_METHODS = set(METHODS.values()) | {
     "MAGAT",
     "CASEC",
     "Hungarian",
+    "k=1",
+    "k=2",
+    "k=4",
+    "all valid",
+    "k=1 canonical actor",
+    "k=1 strict-local actor",
+    "k=2 canonical actor",
+    "Flat-M2 matched",
 }
 
 
@@ -98,15 +106,24 @@ def main() -> int:
     root = manuscript_path.resolve().parents[1]
     manuscript = manuscript_path.read_text(encoding="utf-8")
     appendix_path = manuscript_path.parent / "supplementary/appendix.tex"
+    errors: list[str] = []
+    warnings: list[str] = []
     validation_corpus = manuscript
     if appendix_path.is_file():
         validation_corpus += "\n" + appendix_path.read_text(encoding="utf-8")
+    generated_inputs = sorted(
+        set(re.findall(r"\\input\{generated/([^}]+\.tex)\}", validation_corpus))
+    )
+    for name in generated_inputs:
+        generated_path = manuscript_path.parent / "generated" / name
+        if generated_path.is_file():
+            validation_corpus += "\n" + generated_path.read_text(encoding="utf-8")
+        else:
+            errors.append(f"missing generated manuscript fragment: paper/generated/{name}")
     numbers = load_json(Path(args.numbers))
     manifest = load_json(Path(args.manifest))
     entries: list[dict[str, Any]] = manifest["entries"]
     by_key = {entry["key"]: entry for entry in entries}
-    errors: list[str] = []
-    warnings: list[str] = []
 
     claim_keys = sorted(set(CLAIM_PATTERN.findall(validation_corpus)))
     for key in claim_keys:

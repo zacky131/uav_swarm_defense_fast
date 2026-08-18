@@ -1,0 +1,314 @@
+{
+  "journal_protocol_version": "journal_scalability_v2_active_count_spacing",
+  "metadata": {
+    "cuda": "13.0",
+    "cuda_available": true,
+    "git_commit": "fa51463ccda33c468f8dc3c72bcc5b417ca07fb9",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "package_version": "0.4.0",
+    "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+    "python": "3.14.4",
+    "torch": "2.12.0+cu130"
+  },
+  "methods": {
+    "fixed_deepsets": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_deepsets_final_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "f5e13dc6c2cd4beb38a2d94a383163398e86298b05524cda4a067f781d0620c6"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_deepsets_final_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "240fceafbf59900ff8e9bc8195ffbccf0a08b23c232268ab2f379babad56e457"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_deepsets_final_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "4da6ba8c893d9ed3f04bd19ad2b5a3cb890d13af66208b1b41c7b81fb9a5a32f"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_deepsets_final_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "da4e8026e58565ddfd37bd82450df2bd09ae7b329fb3a270b2df3ffa5156a6c9"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_deepsets_final_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "7833fd88a9e04ebb2e68970e578153dbe02177447b9c4e103e02bb02c3845e1a"
+      }
+    ],
+    "fixed_distance": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "3d8fb0b5881111e2033a82c6361424e6c1660dc619db133607fb704ab58f260b"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "1e787d51eefffd2204e01ad2a8f7edf1d850131c89fd7ea68f8766fd2e008f45"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "a70ae7d5a7a9afe4cfe56522de2d07bedde7971c9e6876a45e25aa28a90074ae"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "e9711b9ffb726ad8344c5018ab85dcd01615ff47180cf71600e9c7047bb1fe4e"
+      }
+    ],
+    "fixed_flat_ippo": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_ippo_fixed_phaseb_full_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "2540bc09428f256ffc350d59aea004d884bd5d5383194d19fed798e1b0ed405e"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_ippo_fixed_phaseb_full_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "220e3b244a4ec22910a0738f0efc164a2a8af54469407dac547ee1f5cb660b93"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_ippo_fixed_phaseb_full_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "243008d359695eff2d3efe815faf3c2ea50f7a43cf74b8e0edf7fee9d7ad0508"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_ippo_fixed_phaseb_full_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "d3cbe95aa1de22ef1f8d20e27b643102513cf35230e8540109eb2b565048a6af"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_ippo_fixed_phaseb_full_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "354bc2c284fa89401ceca385f227172aea7a6c0c25bd91c7a2a06cc2b1776f6f"
+      }
+    ],
+    "fixed_m2": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_mappo_fixed_full_transfer_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "ebd4a456d252c61af841ff15592c5688dd6f65556578d6d8a43376939d130833"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_mappo_fixed_full_transfer_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "20c0330dacb90bfcc04d6e1d0d872d22045ae4d5c5a1174840063f8ec465283b"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_mappo_fixed_full_transfer_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "6341eea18a60287d5acb1e5160d81f7038409dd4416b865951d92f324e31301c"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_mappo_fixed_full_transfer_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "d327327db1ea70ce7d42e54d0f9132b6095f143ffd36222b87c8a9455cac79ae"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage27_mappo_fixed_full_transfer_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "aafe2d8ed74a0672abbcdd6f14075d52c564430e4245591182c46ca08aba51fb"
+      }
+    ],
+    "fixed_reachability_topk": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_reachability_topk_final_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "6991d37a3ce397865bc923d9432d430209590b662883968973c4e6435066bd2a"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_reachability_topk_final_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "7d8417d8de89ce00c0486fbe514635ef5f882d723e98f73850d0cc287bc9a25b"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_reachability_topk_final_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "2d6bb8b9c01342e0d0a6073f7d2e835f1e7152153caf1810bf07c30ef8c6ef66"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_reachability_topk_final_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "8d25df3aeec5ac6ce103826d94e45742fc07cf5eba040de8b6ce536e3d5624ac"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/stage3_reachability_topk_final_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "d2c8ac7e81eff29a1e390dc404a5a60d026a4c6ffa004aa9657bf49efec424c8"
+      }
+    ],
+    "mixed_deepsets": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_deepsets_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "5d202f9e4b750db15ebb346242ae94e860d54996d8e13764a8d5db7f20644826"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_deepsets_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "8dc0597208d26c796958e7d5ce3da53a525de61c09c02935a58d734e2309c4e1"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_deepsets_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "19fd9ed0d911477e297ad2f8e69d3a723a772641faaf52a4316d12cf100776b9"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_deepsets_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "d9312834dbecc21a474505e0a9ebb1b423184dcde1ee9841fa4ba8939df8ee61"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_deepsets_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "d1bd838a3452e69f5fa88abe34289f47eeb5887269855ba22210a82ec0a44fa6"
+      }
+    ],
+    "mixed_distance": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_distance_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "06fdfbfc7597cc2ff78817c846eb088c02c144a81ea5f2fd4353a6f985ba3260"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_distance_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "d9151fad15d432b3d349781d1113c4066f6ecded487cca9d0541773dd345c479"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_distance_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "bef0598365a3ddeab0ece3c4a97759c242e5f73c26030fd6f554700f3de7135f"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_distance_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "ad006291e9f13cb431feca354b36b774f62ffeb89e9fe6de4d280583bb9f5787"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_distance_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "358b628d86c6abff6f56990660d9c16c4e5205d8267d9daa1729fc5a1cfb0598"
+      }
+    ],
+    "mixed_flat_ippo": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "0c44ea4d877c559df098668a2d882d9391700943a737c03d040136e6fa34b8e4"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "1535c04a76984190beaea78e9280f102d466b049a8c7928d036f5d994046daae"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "1f6f8703a656de46b69bf2c93b6779656ba29af17570569b511ad6a32d4fbed6"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "d019430be3a2f0af3d6d4e2b7b9b8c307b8fddf137165be999a750dc52f9b1e7"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_flat_ippo_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "9020c14a4a9b797767565354de6e23aeea4659d1e46e6566fa07c4096d61d251"
+      }
+    ],
+    "mixed_m2": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_m2_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "46dcf951ca628e195ff403a40c658dc61856e1eabbc66899023924af2f4c5447"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_m2_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "9d72f0e211e7a3cd1db1e9d2ec69079ed3259b97d7add17e88ba447f90eed506"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_m2_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "e03b7a18af388a81f024e3205ae0164d3b3cb88b93e4bc72111f18aa90e36e53"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_m2_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "a8621356f6031489cb7aefd96b105593eff81cb162c59fec0dd6eb697f4bc56b"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_m2_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "d95869650ad5bf569c017a6ea200166d661339e3b29243b71ed29ccd9f976eee"
+      }
+    ],
+    "mixed_reachability_topk": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "e4d4fc49ed7af9608851281394c285bfb4233a773120f79f2acfd50f06997ce6"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "34e107cf24e072e40904edbd88faa71d27b195de00314b389d5d374d4b4b75d6"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "8f394b4cef0750aa0fc1d1ba8e358f541b385edb3f6b6153484d7d816cdff740"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "4226d9f1aae4c7327b6e051a8c78f924b1ace00c6037ac63477d670955b4fc1b"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_reachability_topk_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "dba1ae04ea803c0c4625d568e06166689423e266fb524085dcfbfa718642dbc9"
+      }
+    ],
+    "mixed_relation_full": [
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_relation_full_seed0/checkpoints/best_mission.pt",
+        "seed": 0,
+        "sha256": "c8103ffeeaa4a74392c86fdfe408e9050ec4d3bad42150c56c12d5b9b57a32e5"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_relation_full_seed1/checkpoints/best_mission.pt",
+        "seed": 1,
+        "sha256": "4e5071e2fa00c2cb342d104cfd7f8594a902b5e26cd655556f22b26f9b188f2a"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_relation_full_seed2/checkpoints/best_mission.pt",
+        "seed": 2,
+        "sha256": "1788b0f9eff284e96167701c100e77aa1ee114aef4362f632c9fd3859031b67c"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_relation_full_seed3/checkpoints/best_mission.pt",
+        "seed": 3,
+        "sha256": "9ad0c59396d2fe854447017772956128c5f299c8c79d787724e8c9200168e225"
+      },
+      {
+        "checkpoint": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/runs/journal_extension_v2/journal_v2_mixed_relation_full_seed4/checkpoints/best_mission.pt",
+        "seed": 4,
+        "sha256": "a8819b9ca217208fef6ed5db61b79b02c81cd1bd01631ba91f840de75dd0347d"
+      }
+    ]
+  },
+  "source_specification": "/home/t462/Documents/Zacks_research/ReinforceLearning/Reachability_aware_UAV_Swarm_Defense/uav_swarm_defense_fast/configs/journal_extension/checkpoints.template.json",
+  "status": "frozen"
+}

@@ -53,7 +53,10 @@ def _completed_rows(directory: Path, seeds: list[int]) -> list[dict[str, Any]] |
         return None
     try:
         with metrics.open(newline="", encoding="utf-8") as stream:
-            rows = [{key: _decode(value) for key, value in row.items()} for row in csv.DictReader(stream)]
+            rows = [
+                {key: _decode(value) for key, value in row.items()}
+                for row in csv.DictReader(stream)
+            ]
         summary = json.loads(aggregate.read_text(encoding="utf-8"))
         episode_seeds = [int(row["episode_seed"]) for row in rows]
         episodes = int(summary["episodes"])

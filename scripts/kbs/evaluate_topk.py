@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import subprocess
 from pathlib import Path
@@ -22,6 +23,7 @@ from scripts.kbs.final_strengthening_common import (
     FINAL_OUTPUT,
     REPORT_DIR,
     five_seed_statistics,
+    load_json,
     sha256,
     write_table,
 )
@@ -33,9 +35,9 @@ from uav_swarm_defense.learning.device import select_device
 
 CONFIRMATORY_HASH = "2ea15cc85f9c4387e4f0c1bbcec79eab406d21abafa5ea8da58e9cb9a19729f0"
 CONDITIONS = {
-    "k1": ("$k=1$", "kbs_topk_k1_final_seed{seed}", 3),
-    "k2": ("$k=2$", "stage3_relation_distance_final_seed{seed}", 5),
-    "k4": ("$k=4$", "kbs_topk_k4_final_seed{seed}", 8),
+    "k1": ("k=1", "kbs_topk_k1_final_seed{seed}", 3),
+    "k2": ("k=2", "stage3_relation_distance_final_seed{seed}", 5),
+    "k4": ("k=4", "kbs_topk_k4_final_seed{seed}", 8),
     "all_valid": ("all valid", "kbs_topk_all_valid_final_seed{seed}", "variable; at most 16"),
 }
 
@@ -109,7 +111,6 @@ def _decode(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
 
 def _summarize(combined: list[dict[str, Any]], partition: str) -> None:
     rows = []
-    values_by_condition: dict[str, list[float]] = {}
     for index, (condition, (label, _, retained)) in enumerate(CONDITIONS.items()):
         values = []
         perfect = []
@@ -126,7 +127,13 @@ def _summarize(combined: list[dict[str, Any]], partition: str) -> None:
                 float(np.mean([float(row["collision_contact_time_seconds"]) for row in selected]))
             )
         stat = five_seed_statistics(values, seed=15100 + index)
-        values_by_condition[condition] = values
+        performance = load_json(
+            ROOT / f"outputs/kbs_final_strengthening/topk_performance/{condition}.json"
+        )
+        cpu_batch4_us = (
+            float(performance["devices"]["cpu"]["actor"]["4"]["p50_total_batch_latency_seconds"])
+            * 1e6
+        )
         rows.append(
             {
                 "relation_budget": label,
@@ -136,28 +143,41 @@ def _summarize(combined: list[dict[str, Any]], partition: str) -> None:
                 "95%_CI": f"[{stat['ci95_lower']:.3f}, {stat['ci95_upper']:.3f}]",
                 "perfect_defense": f"{np.mean(perfect):.3f}",
                 "collision_contact_s": f"{np.mean(collision):.3f}",
+                "CPU_batch4_us": f"{cpu_batch4_us:.1f}",
                 "logical_relations": retained,
             }
         )
-    if partition == "common":
-        write_table(
-            "kbs_topk_sensitivity",
-            rows,
-            "Focused relation-budget sensitivity on the frozen common-test protocol.",
-            "tab:kbs-topk-sensitivity",
-        )
-        figure, axis = plt.subplots(figsize=(6.8, 4.4))
-        for x, condition in enumerate(CONDITIONS):
-            values = values_by_condition[condition]
-            axis.scatter([x] * 5, values, color="#4C78A8", alpha=0.75)
-            axis.scatter(x, np.mean(values), color="black", marker="D", zorder=4)
-        axis.set(
-            xticks=range(4),
-            xticklabels=[item[0] for item in CONDITIONS.values()],
-            ylabel="Interception rate",
-            ylim=(0, 1.02),
-        )
-        axis.grid(axis="y", alpha=0.25)
+    stem = "kbs_topk_sensitivity" if partition == "common" else "kbs_topk_confirmatory"
+    write_table(
+        stem,
+        rows,
+        f"Focused relation-budget sensitivity on the frozen {partition} protocol.",
+        f"tab:{stem.replace('_', '-')}",
+    )
+    common_path = REPORT_DIR / "kbs_topk_sensitivity.csv"
+    confirmatory_path = REPORT_DIR / "kbs_topk_confirmatory.csv"
+    if common_path.is_file() and confirmatory_path.is_file():
+        figure, axes = plt.subplots(1, 2, figsize=(10.4, 4.2), sharey=True)
+        for axis, title, path in zip(
+            axes,
+            ("Known common test (100 scenarios)", "Precommitted confirmatory (400 scenarios)"),
+            (common_path, confirmatory_path),
+            strict=True,
+        ):
+            with path.open(newline="", encoding="utf-8") as stream:
+                plot_rows = list(csv.DictReader(stream))
+            for x, row in enumerate(plot_rows):
+                values = [float(value) for value in row["seed_means"].split("; ")]
+                axis.scatter([x] * 5, values, color="#4C78A8", alpha=0.75)
+                axis.scatter(x, np.mean(values), color="black", marker="D", zorder=4)
+            axis.set(
+                xticks=range(4),
+                xticklabels=[item[0] for item in CONDITIONS.values()],
+                title=title,
+                ylim=(0, 1.02),
+            )
+            axis.grid(axis="y", alpha=0.25)
+        axes[0].set_ylabel("Interception rate")
         figure.tight_layout()
         FIGURE_DIR.mkdir(parents=True, exist_ok=True)
         for suffix in ("png", "pdf"):

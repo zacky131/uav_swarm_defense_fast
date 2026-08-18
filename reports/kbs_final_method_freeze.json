@@ -1,0 +1,329 @@
+{
+  "branch": "kbs-final-strengthening",
+  "repository_base_commit": "2e23ab8d661eb77d543045ad805174759e0f4c17",
+  "worktree_dirty": true,
+  "training_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "methods": [
+    {
+      "method": "Flat-M2-Curriculum-Matched",
+      "training_seed": 0,
+      "actor_parameters": 64516,
+      "config": "configs/kbs/flat_m2.yaml",
+      "config_sha256": "97b1f72478f43a072c61ae4173e39cac2e9519e35bdc7f092df2536a98eb8afd",
+      "checkpoint": "runs/kbs_flat_m2_final_seed0/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "eba572f54c81e65438f6c249fc985d322d3285f25dbdb132b24a352bd86fbfc0"
+    },
+    {
+      "method": "Flat-M2-Curriculum-Matched",
+      "training_seed": 1,
+      "actor_parameters": 64516,
+      "config": "configs/kbs/flat_m2.yaml",
+      "config_sha256": "97b1f72478f43a072c61ae4173e39cac2e9519e35bdc7f092df2536a98eb8afd",
+      "checkpoint": "runs/kbs_flat_m2_final_seed1/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "57d3c6ef3a204733bf34c661aaf44c405b89c646964ec383c4b12a34bcc00a4d"
+    },
+    {
+      "method": "Flat-M2-Curriculum-Matched",
+      "training_seed": 2,
+      "actor_parameters": 64516,
+      "config": "configs/kbs/flat_m2.yaml",
+      "config_sha256": "97b1f72478f43a072c61ae4173e39cac2e9519e35bdc7f092df2536a98eb8afd",
+      "checkpoint": "runs/kbs_flat_m2_final_seed2/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "bd26e3fbb28c8e5a5248c9d70ae37d2b3a55e6755485581b491afb5458ccd53a"
+    },
+    {
+      "method": "Flat-M2-Curriculum-Matched",
+      "training_seed": 3,
+      "actor_parameters": 64516,
+      "config": "configs/kbs/flat_m2.yaml",
+      "config_sha256": "97b1f72478f43a072c61ae4173e39cac2e9519e35bdc7f092df2536a98eb8afd",
+      "checkpoint": "runs/kbs_flat_m2_final_seed3/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "d9f18198cb38afc16f219ce143f06aa11c393923e2946c2408792d09b908112d"
+    },
+    {
+      "method": "Flat-M2-Curriculum-Matched",
+      "training_seed": 4,
+      "actor_parameters": 64516,
+      "config": "configs/kbs/flat_m2.yaml",
+      "config_sha256": "97b1f72478f43a072c61ae4173e39cac2e9519e35bdc7f092df2536a98eb8afd",
+      "checkpoint": "runs/kbs_flat_m2_final_seed4/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "8e3c81e140731bdfb633ea197af170dc79de9c8e779d8296736a7e55294ba31f"
+    },
+    {
+      "method": "DeepSets",
+      "training_seed": 0,
+      "actor_parameters": 29428,
+      "config": "configs/learning/stage3_deepsets.yaml",
+      "config_sha256": "70724044f539dbce0e913ba7fa22d20f9e066a96bddf980b3a02f906ee9cf315",
+      "checkpoint": "runs/stage3_deepsets_final_seed0/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "f5e13dc6c2cd4beb38a2d94a383163398e86298b05524cda4a067f781d0620c6"
+    },
+    {
+      "method": "DeepSets",
+      "training_seed": 1,
+      "actor_parameters": 29428,
+      "config": "configs/learning/stage3_deepsets.yaml",
+      "config_sha256": "70724044f539dbce0e913ba7fa22d20f9e066a96bddf980b3a02f906ee9cf315",
+      "checkpoint": "runs/stage3_deepsets_final_seed1/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "240fceafbf59900ff8e9bc8195ffbccf0a08b23c232268ab2f379babad56e457"
+    },
+    {
+      "method": "DeepSets",
+      "training_seed": 2,
+      "actor_parameters": 29428,
+      "config": "configs/learning/stage3_deepsets.yaml",
+      "config_sha256": "70724044f539dbce0e913ba7fa22d20f9e066a96bddf980b3a02f906ee9cf315",
+      "checkpoint": "runs/stage3_deepsets_final_seed2/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "4da6ba8c893d9ed3f04bd19ad2b5a3cb890d13af66208b1b41c7b81fb9a5a32f"
+    },
+    {
+      "method": "DeepSets",
+      "training_seed": 3,
+      "actor_parameters": 29428,
+      "config": "configs/learning/stage3_deepsets.yaml",
+      "config_sha256": "70724044f539dbce0e913ba7fa22d20f9e066a96bddf980b3a02f906ee9cf315",
+      "checkpoint": "runs/stage3_deepsets_final_seed3/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "da4e8026e58565ddfd37bd82450df2bd09ae7b329fb3a270b2df3ffa5156a6c9"
+    },
+    {
+      "method": "DeepSets",
+      "training_seed": 4,
+      "actor_parameters": 29428,
+      "config": "configs/learning/stage3_deepsets.yaml",
+      "config_sha256": "70724044f539dbce0e913ba7fa22d20f9e066a96bddf980b3a02f906ee9cf315",
+      "checkpoint": "runs/stage3_deepsets_final_seed4/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "7833fd88a9e04ebb2e68970e578153dbe02177447b9c4e103e02bb02c3845e1a"
+    },
+    {
+      "method": "Distance without derived threat features",
+      "training_seed": 0,
+      "actor_parameters": 70164,
+      "config": "configs/kbs/distance_geometry_only_m2.yaml",
+      "config_sha256": "57da69fec9907d78d72690617e780541f48c579fa675d55f2f4f44c08b2f0f56",
+      "checkpoint": "runs/kbs_distance_geometry_only_final_seed0/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "a8d2fcd34fac639a0b1cb0d2d76a630ae9adeec8869e55c029c3e9e7aecc377a"
+    },
+    {
+      "method": "Distance without derived threat features",
+      "training_seed": 1,
+      "actor_parameters": 70164,
+      "config": "configs/kbs/distance_geometry_only_m2.yaml",
+      "config_sha256": "57da69fec9907d78d72690617e780541f48c579fa675d55f2f4f44c08b2f0f56",
+      "checkpoint": "runs/kbs_distance_geometry_only_final_seed1/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "1202b92f3146685b422a2aaba2327f43f64f900f5dbbba2fc4d266f097579918"
+    },
+    {
+      "method": "Distance without derived threat features",
+      "training_seed": 2,
+      "actor_parameters": 70164,
+      "config": "configs/kbs/distance_geometry_only_m2.yaml",
+      "config_sha256": "57da69fec9907d78d72690617e780541f48c579fa675d55f2f4f44c08b2f0f56",
+      "checkpoint": "runs/kbs_distance_geometry_only_final_seed2/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "168df32349ca74e5c561bc27a410c4c896ffd62e0974eeb44d67339112960ec5"
+    },
+    {
+      "method": "Distance without derived threat features",
+      "training_seed": 3,
+      "actor_parameters": 70164,
+      "config": "configs/kbs/distance_geometry_only_m2.yaml",
+      "config_sha256": "57da69fec9907d78d72690617e780541f48c579fa675d55f2f4f44c08b2f0f56",
+      "checkpoint": "runs/kbs_distance_geometry_only_final_seed3/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "6aa7a8111935d2916ea9e8bfb4829113891cc3460a0e3c860c8d936053f5db02"
+    },
+    {
+      "method": "Distance without derived threat features",
+      "training_seed": 4,
+      "actor_parameters": 70164,
+      "config": "configs/kbs/distance_geometry_only_m2.yaml",
+      "config_sha256": "57da69fec9907d78d72690617e780541f48c579fa675d55f2f4f44c08b2f0f56",
+      "checkpoint": "runs/kbs_distance_geometry_only_final_seed4/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "92cb998ba01b72df868f5da0df4f2175557394e532c9ee21a9ccd7984daad2d9"
+    },
+    {
+      "method": "Distance Relation",
+      "training_seed": 0,
+      "actor_parameters": 70164,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "checkpoint": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e"
+    },
+    {
+      "method": "Distance Relation",
+      "training_seed": 1,
+      "actor_parameters": 70164,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "checkpoint": "runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "3d8fb0b5881111e2033a82c6361424e6c1660dc619db133607fb704ab58f260b"
+    },
+    {
+      "method": "Distance Relation",
+      "training_seed": 2,
+      "actor_parameters": 70164,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "checkpoint": "runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "1e787d51eefffd2204e01ad2a8f7edf1d850131c89fd7ea68f8766fd2e008f45"
+    },
+    {
+      "method": "Distance Relation",
+      "training_seed": 3,
+      "actor_parameters": 70164,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "checkpoint": "runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "a70ae7d5a7a9afe4cfe56522de2d07bedde7971c9e6876a45e25aa28a90074ae"
+    },
+    {
+      "method": "Distance Relation",
+      "training_seed": 4,
+      "actor_parameters": 70164,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "checkpoint": "runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "e9711b9ffb726ad8344c5018ab85dcd01615ff47180cf71600e9c7047bb1fe4e"
+    },
+    {
+      "method": "Reachability Top-k",
+      "training_seed": 0,
+      "actor_parameters": 70420,
+      "config": "configs/learning/stage3_reachability_topk.yaml",
+      "config_sha256": "340ebad9308e89af5b50c8c7ccf7a2138897aec74605e26366bcfe54543dca35",
+      "checkpoint": "runs/stage3_reachability_topk_final_seed0/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "6991d37a3ce397865bc923d9432d430209590b662883968973c4e6435066bd2a"
+    },
+    {
+      "method": "Reachability Top-k",
+      "training_seed": 1,
+      "actor_parameters": 70420,
+      "config": "configs/learning/stage3_reachability_topk.yaml",
+      "config_sha256": "340ebad9308e89af5b50c8c7ccf7a2138897aec74605e26366bcfe54543dca35",
+      "checkpoint": "runs/stage3_reachability_topk_final_seed1/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "7d8417d8de89ce00c0486fbe514635ef5f882d723e98f73850d0cc287bc9a25b"
+    },
+    {
+      "method": "Reachability Top-k",
+      "training_seed": 2,
+      "actor_parameters": 70420,
+      "config": "configs/learning/stage3_reachability_topk.yaml",
+      "config_sha256": "340ebad9308e89af5b50c8c7ccf7a2138897aec74605e26366bcfe54543dca35",
+      "checkpoint": "runs/stage3_reachability_topk_final_seed2/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "2d6bb8b9c01342e0d0a6073f7d2e835f1e7152153caf1810bf07c30ef8c6ef66"
+    },
+    {
+      "method": "Reachability Top-k",
+      "training_seed": 3,
+      "actor_parameters": 70420,
+      "config": "configs/learning/stage3_reachability_topk.yaml",
+      "config_sha256": "340ebad9308e89af5b50c8c7ccf7a2138897aec74605e26366bcfe54543dca35",
+      "checkpoint": "runs/stage3_reachability_topk_final_seed3/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "8d25df3aeec5ac6ce103826d94e45742fc07cf5eba040de8b6ce536e3d5624ac"
+    },
+    {
+      "method": "Reachability Top-k",
+      "training_seed": 4,
+      "actor_parameters": 70420,
+      "config": "configs/learning/stage3_reachability_topk.yaml",
+      "config_sha256": "340ebad9308e89af5b50c8c7ccf7a2138897aec74605e26366bcfe54543dca35",
+      "checkpoint": "runs/stage3_reachability_topk_final_seed4/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "d2c8ac7e81eff29a1e390dc404a5a60d026a4c6ffa004aa9657bf49efec424c8"
+    },
+    {
+      "method": "MAGAT-inspired PPO",
+      "training_seed": 0,
+      "actor_parameters": 65124,
+      "config": "configs/baselines/magat_inspired_ppo.yaml",
+      "config_sha256": "b2908a3e8b128a95b7e7e6f1bdeecdfdaac7dd054ebea040298f9d567aad6223",
+      "checkpoint": "runs/stage3_magat_inspired_final_seed0/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "dca31366c33c48522437bab2d063b9d0a299f22b8911b350aed49a6fb08acf6f"
+    },
+    {
+      "method": "MAGAT-inspired PPO",
+      "training_seed": 1,
+      "actor_parameters": 65124,
+      "config": "configs/baselines/magat_inspired_ppo.yaml",
+      "config_sha256": "b2908a3e8b128a95b7e7e6f1bdeecdfdaac7dd054ebea040298f9d567aad6223",
+      "checkpoint": "runs/stage3_magat_inspired_final_seed1/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "373418bd4a32e9f7d54d5bd1c505057c13ea3ccd1ceb7eda6f9f2c7276e6095b"
+    },
+    {
+      "method": "MAGAT-inspired PPO",
+      "training_seed": 2,
+      "actor_parameters": 65124,
+      "config": "configs/baselines/magat_inspired_ppo.yaml",
+      "config_sha256": "b2908a3e8b128a95b7e7e6f1bdeecdfdaac7dd054ebea040298f9d567aad6223",
+      "checkpoint": "runs/stage3_magat_inspired_final_seed2/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "3357f43fa5b66428d28d50f8f2ea733afb24932f0bd3d93e6ef6f94dc1000ac2"
+    },
+    {
+      "method": "MAGAT-inspired PPO",
+      "training_seed": 3,
+      "actor_parameters": 65124,
+      "config": "configs/baselines/magat_inspired_ppo.yaml",
+      "config_sha256": "b2908a3e8b128a95b7e7e6f1bdeecdfdaac7dd054ebea040298f9d567aad6223",
+      "checkpoint": "runs/stage3_magat_inspired_final_seed3/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "98c6f1d850f325fd1296cf965277c644c101070f961b498464d3c48570fa8256"
+    },
+    {
+      "method": "MAGAT-inspired PPO",
+      "training_seed": 4,
+      "actor_parameters": 65124,
+      "config": "configs/baselines/magat_inspired_ppo.yaml",
+      "config_sha256": "b2908a3e8b128a95b7e7e6f1bdeecdfdaac7dd054ebea040298f9d567aad6223",
+      "checkpoint": "runs/stage3_magat_inspired_final_seed4/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "ec0491070c17262bca0b95138c6489665f2fdab279396cde4af4f02310fc87d4"
+    },
+    {
+      "method": "CASEC-inspired sparse PPO",
+      "training_seed": 0,
+      "actor_parameters": 72902,
+      "config": "configs/baselines/casec_inspired_sparse_ppo.yaml",
+      "config_sha256": "8793bf1de8924ea7a5348242e1bdd04ab249f8b67a24ec0299fe2940e23cff6a",
+      "checkpoint": "runs/stage3_casec_inspired_final_seed0/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "a24173398cb98a2981b99ca8bf560063642f491fb04fe7a4768573a7eda32b80"
+    },
+    {
+      "method": "CASEC-inspired sparse PPO",
+      "training_seed": 1,
+      "actor_parameters": 72902,
+      "config": "configs/baselines/casec_inspired_sparse_ppo.yaml",
+      "config_sha256": "8793bf1de8924ea7a5348242e1bdd04ab249f8b67a24ec0299fe2940e23cff6a",
+      "checkpoint": "runs/stage3_casec_inspired_final_seed1/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "f4861ffbc0246f013968580a63a75b4b2731494b1326246e81e3e067f9c771e2"
+    },
+    {
+      "method": "CASEC-inspired sparse PPO",
+      "training_seed": 2,
+      "actor_parameters": 72902,
+      "config": "configs/baselines/casec_inspired_sparse_ppo.yaml",
+      "config_sha256": "8793bf1de8924ea7a5348242e1bdd04ab249f8b67a24ec0299fe2940e23cff6a",
+      "checkpoint": "runs/stage3_casec_inspired_final_seed2/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "40eb933ede1b7feaec0f29da647fd1d3b19a1790a69714920954d7e90cd8042d"
+    },
+    {
+      "method": "CASEC-inspired sparse PPO",
+      "training_seed": 3,
+      "actor_parameters": 72902,
+      "config": "configs/baselines/casec_inspired_sparse_ppo.yaml",
+      "config_sha256": "8793bf1de8924ea7a5348242e1bdd04ab249f8b67a24ec0299fe2940e23cff6a",
+      "checkpoint": "runs/stage3_casec_inspired_final_seed3/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "7a20cf46f8897a8ec4ff1c79ceb9090b06c4f3c9ad5fd2cce107db378a2a96ef"
+    },
+    {
+      "method": "CASEC-inspired sparse PPO",
+      "training_seed": 4,
+      "actor_parameters": 72902,
+      "config": "configs/baselines/casec_inspired_sparse_ppo.yaml",
+      "config_sha256": "8793bf1de8924ea7a5348242e1bdd04ab249f8b67a24ec0299fe2940e23cff6a",
+      "checkpoint": "runs/stage3_casec_inspired_final_seed4/checkpoints/best_mission.pt",
+      "checkpoint_sha256": "2b8224cd597e9f2abd4f065fcb5ab9bb0df1cc8909d5c7eba86736915b55d714"
+    }
+  ]
+}

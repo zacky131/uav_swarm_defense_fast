@@ -19,6 +19,7 @@ from scripts.kbs.final_strengthening_common import (
     FIGURE_DIR,
     REPORT_DIR,
     five_seed_statistics,
+    latex_escape,
     write_table,
 )
 from scripts.kbs.final_two_issues_common import OOD_LABELS, OUTPUT_ROOT, read_rows
@@ -65,6 +66,31 @@ def _save(figure: Any, stem: str) -> None:
     for suffix in ("png", "pdf"):
         figure.savefig(FIGURE_DIR / f"{stem}.{suffix}", dpi=300, bbox_inches="tight")
     plt.close(figure)
+
+
+def _write_compact_paper_table(
+    stem: str,
+    rows: list[dict[str, Any]],
+    caption: str,
+    label: str,
+) -> None:
+    """Write the compact manuscript view while retaining detailed report tables."""
+    fields = list(rows[0])
+    latex = [
+        "\\begin{table*}[t]",
+        "\\centering",
+        "\\small",
+        f"\\caption{{{latex_escape(caption)}}}",
+        f"\\label{{{label}}}",
+        "\\resizebox{\\textwidth}{!}{%",
+        "\\begin{tabular}{" + "l" * len(fields) + "}",
+        "\\toprule",
+        " & ".join(latex_escape(field.replace("_", " ")) for field in fields) + r" \\",
+        "\\midrule",
+    ]
+    latex.extend(" & ".join(latex_escape(row[field]) for field in fields) + r" \\" for row in rows)
+    latex.extend(("\\bottomrule", "\\end{tabular}}", "\\end{table*}"))
+    (ROOT / "paper/tables" / f"{stem}.tex").write_text("\n".join(latex) + "\n", encoding="utf-8")
 
 
 def _comparator_ood(config: str, method: str) -> list[float]:
@@ -138,6 +164,22 @@ def k1_ood() -> None:
         "kbs_k1_ood_results",
         result_rows,
         "Frozen k=1 versus k=2 across the eight existing OOD and population/workload conditions. Training seed is the replicate.",
+        "tab:kbs-k1-ood",
+    )
+    _write_compact_paper_table(
+        "kbs_k1_ood_results",
+        [
+            {
+                "condition": row["condition"],
+                "k1_mean_(SD)": f"{row['k1_mean']} ({row['k1_sample_SD']})",
+                "k2_mean_(SD)": row["k2_mean_SD"].replace(" +/- ", " (") + ")",
+                "paired_k1_minus_k2": row["paired_k1_minus_k2"],
+                "paired_95%_CI": row["paired_95%_CI"],
+            }
+            for row in result_rows
+        ],
+        "Frozen k=1 versus k=2 on the exact OOD matrix. Values are mean (sample SD) "
+        "over five training checkpoints; differences and intervals are paired by training seed.",
         "tab:kbs-k1-ood",
     )
     _write_csv(REPORT_DIR / "kbs_k1_ood_paired_differences.csv", paired_rows)
@@ -303,6 +345,26 @@ def strict_local() -> None:
         "Strict-local ablation. Common and precommitted-bank columns are explicitly separated; seed is the replicate.",
         "tab:kbs-strict-local",
     )
+    _write_compact_paper_table(
+        "kbs_strict_local_results",
+        [
+            {
+                "method": row["method"],
+                "common_mean_(SD)": (
+                    f"{row['common_interception_mean']} ({row['common_sample_SD']})"
+                ),
+                "precommitted-bank_mean_(SD)": (
+                    f"{row['confirmatory_interception_mean']} ({row['confirmatory_sample_SD']})"
+                ),
+                "perfect_defense": row["confirmatory_perfect_defense"],
+                "collision_contact_(s)": row["confirmatory_collision_contact_s"],
+            }
+            for row in summary_rows
+        ],
+        "Strict-local ablation. Interception values are mean (sample SD) over five "
+        "training checkpoints; safety columns use the precommitted 400-scenario bank.",
+        "tab:kbs-strict-local",
+    )
     _write_csv(REPORT_DIR / "kbs_strict_local_paired_effect.csv", effects)
     with (REPORT_DIR / "kbs_strict_local_results.md").open("a", encoding="utf-8") as stream:
         stream.write("\n## Paired canonical k=1 minus strict-local effects\n\n")
@@ -444,9 +506,16 @@ def _write_manuscript_fragments() -> None:
             )
         )
     better_count = sum(left > right for left, right in zip(k1_means, k2_means, strict=True))
+    better_text = "all eight" if better_count == 8 else f"{better_count} of eight"
+    strict_better_count = sum(
+        left > right for left, right in zip(strict_ood_means, k2_means, strict=True)
+    )
+    strict_better_text = (
+        "all eight" if strict_better_count == 8 else f"{strict_better_count} of eight"
+    )
     generalization = (
         "The frozen $k=1$ actor has now been evaluated on the same eight-condition OOD matrix as "
-        f"$k=2$. It exceeds the $k=2$ mean in {better_count} of eight conditions. "
+        f"$k=2$. It exceeds the $k=2$ mean in {better_text} conditions. "
         "Exact five-seed estimates, sample SDs, and paired training-seed intervals are reported in "
         "\\cref{tab:kbs-k1-ood}. These are population/workload and environment stress tests, not an "
         "unrestricted scalability claim.\n\n"
@@ -481,6 +550,32 @@ def _write_manuscript_fragments() -> None:
     )
     common_difference = np.mean(canonical_common_values) - np.mean(strict_common_values)
     confirm_difference = np.mean(canonical_confirm_values) - np.mean(strict_confirm_values)
+    confirm_effect = five_seed_statistics(
+        (np.asarray(canonical_confirm_values) - np.asarray(strict_confirm_values)).tolist(),
+        seed=19_201,
+    )
+    canonical_perfect = np.mean(
+        _metric_values(confirm_canonical, confirm_pattern, "perfect_defense", 400)
+    )
+    strict_perfect = np.mean(
+        _metric_values(confirm_strict, "strict_local_seed{seed}", "perfect_defense", 400)
+    )
+    canonical_contact = np.mean(
+        _metric_values(
+            confirm_canonical,
+            confirm_pattern,
+            "collision_contact_time_seconds",
+            400,
+        )
+    )
+    strict_contact = np.mean(
+        _metric_values(
+            confirm_strict,
+            "strict_local_seed{seed}",
+            "collision_contact_time_seconds",
+            400,
+        )
+    )
     execution = (
         "The five-seed strict-local $k=1$ ablation preserves the actor architecture and centralized "
         "training critic while removing the mission-service fields listed above. Its mean interception "
@@ -488,7 +583,13 @@ def _write_manuscript_fragments() -> None:
         f"{np.mean(strict_confirm_values):.3f} on the precommitted 400-scenario bank, compared with "
         f"{np.mean(canonical_common_values):.3f} and {np.mean(canonical_confirm_values):.3f} for the "
         "canonical $k=1$ actor. The canonical-minus-strict gaps are therefore "
-        f"{common_difference:.3f} and {confirm_difference:.3f}.\n\n"
+        f"{common_difference:.3f} and {confirm_difference:.3f}; the latter has a paired "
+        f"95\\% bootstrap interval [{confirm_effect['ci95_lower']:.4f}, "
+        f"{confirm_effect['ci95_upper']:.4f}] over training seeds. On the 400-scenario bank, "
+        f"perfect defense changes from {canonical_perfect:.3f} to {strict_perfect:.3f} and "
+        f"collision contact from {canonical_contact:.3f} to {strict_contact:.3f}~s per episode. "
+        "Thus the mission-rate loss is small, but the strict-local actor is not safer on the "
+        "reported collision-contact measure.\n\n"
         "\\input{tables/kbs_strict_local_results.tex}\n\n"
         "\\FigureOrPlaceholder{figures/kbs_strict_local_comparison.pdf}{0.78}{Canonical and "
         "strict-local comparison.}{Canonical versus strict-local $k=1$ interception on the common "
@@ -507,7 +608,7 @@ def _write_manuscript_fragments() -> None:
         f"Removing assignment, communication-only, group-label, and global-progress inputs changes "
         f"confirmatory interception by {-confirm_difference:+.3f} relative to the canonical actor. "
         f"Across the OOD matrix the strict-local mean exceeds the original $k=2$ mean in "
-        f"{sum(left > right for left, right in zip(strict_ood_means, k2_means, strict=True))} of eight "
+        f"{strict_better_text} "
         "conditions. These measurements quantify the dependence on mission-service information; "
         "they do not convert simulation evidence into a communication-free deployment claim.\n"
     )
@@ -518,12 +619,12 @@ def _write_manuscript_fragments() -> None:
         f"ablation obtains {np.mean(strict_confirm_values):.3f} confirmatory interception versus "
         f"{np.mean(canonical_confirm_values):.3f} for canonical $k=1$; it remains a simulation result.\n"
         "\\item The strongest $k=1$ follow-up has now been evaluated on the eight enumerated OOD "
-        f"conditions and exceeds $k=2$ in {better_count} of eight means. This finite bundled matrix "
+        f"conditions and exceeds $k=2$ in {better_text} condition means. This finite bundled matrix "
         "does not establish unrestricted scalability or isolate every shifted factor.\n"
     )
     (generated / "kbs_final_two_issues_limitations.tex").write_text(limitations, encoding="utf-8")
     conclusion = (
-        f"The frozen $k=1$ actor exceeds the original $k=2$ mean in {better_count} of eight OOD "
+        f"The frozen $k=1$ actor exceeds the original $k=2$ mean in {better_text} OOD "
         "conditions. The strict-local ablation obtains "
         f"{np.mean(strict_common_values):.3f}/{np.mean(strict_confirm_values):.3f} on the "
         "common/precommitted-bank protocols. These results bound both relational-coverage robustness "

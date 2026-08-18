@@ -118,7 +118,9 @@ def _write_results(rows: list[dict[str, Any]]) -> None:
                 if row["method"] == method.label and int(row["training_seed"]) == training_seed
             ]
             if len(selected) != 400:
-                raise RuntimeError(f"incomplete confirmatory rows for {method.label} seed {training_seed}")
+                raise RuntimeError(
+                    f"incomplete confirmatory rows for {method.label} seed {training_seed}"
+                )
             values.append(float(np.mean([float(row["interception_rate"]) for row in selected])))
         stats = five_seed_statistics(values, seed=12000 + method_index)
         method_values[method.label] = values
@@ -157,11 +159,15 @@ def _write_results(rows: list[dict[str, Any]]) -> None:
         }
     )
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    csv_path = REPORT_DIR / "kbs_confirmatory_results.csv"
-    with csv_path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(method_rows[0]))
-        writer.writeheader()
-        writer.writerows(method_rows)
+    TABLE_DIR.mkdir(parents=True, exist_ok=True)
+    for csv_path in (
+        REPORT_DIR / "kbs_confirmatory_results.csv",
+        TABLE_DIR / "kbs_confirmatory_results.csv",
+    ):
+        with csv_path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(method_rows[0]))
+            writer.writeheader()
+            writer.writerows(method_rows)
     markdown = [
         "# Untouched confirmatory results",
         "",
@@ -228,13 +234,8 @@ def _write_results(rows: list[dict[str, Any]]) -> None:
         latex.append(" & ".join(latex_escape(row[field]) for field in fields) + r" \\")
     latex.extend((r"\bottomrule", r"\end{tabular}}", r"\end{table*}"))
     latex_content = "\n".join(latex) + "\n"
-    (REPORT_DIR / "kbs_confirmatory_results.tex").write_text(
-        latex_content, encoding="utf-8"
-    )
-    TABLE_DIR.mkdir(parents=True, exist_ok=True)
-    (TABLE_DIR / "kbs_confirmatory_results.tex").write_text(
-        latex_content, encoding="utf-8"
-    )
+    (REPORT_DIR / "kbs_confirmatory_results.tex").write_text(latex_content, encoding="utf-8")
+    (TABLE_DIR / "kbs_confirmatory_results.tex").write_text(latex_content, encoding="utf-8")
     FIGURE_DIR.mkdir(parents=True, exist_ok=True)
     figure, axis = plt.subplots(figsize=(10.5, 4.8))
     labels = [method.label for method in FROZEN_METHODS]

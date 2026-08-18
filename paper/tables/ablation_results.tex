@@ -1,7 +1,7 @@
 \begin{table*}[t]
 \centering
 \small
-\caption{Representation ablations. One- and three-seed rows are not promoted to primary evidence.}
+\caption{Representation ablations. One-seed rows are development screens; graph-critic seeds 3--4 are post-hoc completions.}
 \label{tab:ablation}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrr}
@@ -15,8 +15,8 @@ Distance relation & geometry & distance top-k & 5 & 0.844 & primary \\
 Learned attention & attention & mask & 1 & 0.14166666666666666 & development screen \\
 Reachability relation & reachability & none & 5 & 0.47783333333333333 & primary \\
 Reachability top-k & reachability & top-k & 5 & 0.546 & primary \\
-Graph critic only & critic graph & top-k & 3 & 0.21138888888888885 & exploratory \\
-Graph actor + critic & reachability & top-k & 3 & 0.8869444444444445 & exploratory \\
+Graph critic only & critic graph & top-k & 5 & 0.16999999999999998 & post-hoc completion \\
+Graph actor + critic & reachability & top-k & 5 & 0.8681666666666669 & post-hoc completion \\
 \bottomrule
 \end{tabular}
 }%

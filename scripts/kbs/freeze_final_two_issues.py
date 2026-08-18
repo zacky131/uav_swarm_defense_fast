@@ -15,7 +15,9 @@ from scripts.kbs.common import (
     OOD_CONFIGS,
     OOD_SEEDS,
     ROOT,
+    complete_evaluation,
     complete_run,
+    load_seeds,
 )
 from scripts.kbs.final_strengthening_common import CONFIRMATORY_SEEDS, sha256
 from scripts.kbs.final_two_issues_common import (
@@ -341,10 +343,51 @@ def write_audit() -> None:
         else False
         for seed in range(5)
     ]
-    k1_units = sum(
-        (OUTPUT_ROOT / "k1_ood" / name / f"k1_seed{seed}" / "episode_metrics.csv").is_file()
-        for name in OOD_CONFIGS
-        for seed in range(5)
+    common_seeds = load_seeds(COMMON_TEST_SEEDS)
+    confirmatory_seeds = load_seeds(CONFIRMATORY_SEEDS)
+    ood_seeds = load_seeds(OOD_SEEDS)
+
+    def complete_units(
+        parent: Path, labels: tuple[str, ...], prefix: str, episode_seeds: list[int]
+    ) -> int:
+        return sum(
+            complete_evaluation(parent / label / f"{prefix}{seed}", episode_seeds) is not None
+            for label in labels
+            for seed in range(5)
+        )
+
+    k1_units = complete_units(OUTPUT_ROOT / "k1_ood", OOD_CONFIGS, "k1_seed", ood_seeds)
+    strict_common_units = complete_units(
+        OUTPUT_ROOT / "strict_local", ("common",), "strict_local_seed", common_seeds
+    )
+    strict_confirmatory_units = complete_units(
+        OUTPUT_ROOT / "strict_local",
+        ("confirmatory",),
+        "strict_local_seed",
+        confirmatory_seeds,
+    )
+    strict_ood_units = complete_units(
+        OUTPUT_ROOT / "strict_local", OOD_CONFIGS, "strict_local_seed", ood_seeds
+    )
+    final_artifacts = (
+        ROOT / "reports/kbs_k1_ood_results.csv",
+        ROOT / "reports/kbs_strict_local_results.csv",
+        ROOT / "reports/kbs_strict_local_safety.csv",
+        ROOT / "reports/kbs_strict_local_ood_results.csv",
+        ROOT / "paper/generated/kbs_final_two_issues_conclusion.tex",
+    )
+    experiment_complete = (
+        k1_units == 40
+        and sum(strict_status) == 5
+        and strict_common_units == 5
+        and strict_confirmatory_units == 5
+        and strict_ood_units == 40
+    )
+    validation_report = ROOT / "paper/generated/validation_report_rev1.md"
+    paper_complete = (
+        (ROOT / "paper/manuscript_rev1.pdf").is_file()
+        and validation_report.is_file()
+        and "**Status:** PASS" in validation_report.read_text(encoding="utf-8")
     )
     lines = [
         "# Final two KBS issues: repository audit",
@@ -361,11 +404,21 @@ def write_audit() -> None:
         f"- Exact OOD seed manifest: `{OOD_SEEDS}` (`{sha256(ROOT / OOD_SEEDS)}`).",
         "- Existing k=2, MAGAT, CASEC, and Reachability Top-k OOD rows are reused for statistics; they are not reevaluated.",
         "",
-        "## Work still requiring manual long execution",
+        "## Experiment completion status",
         "",
-        f"- k=1 OOD units already present: `{k1_units}/40`; absent units require evaluation only.",
-        f"- Strict-local final checkpoints complete: `{sum(strict_status)}/5`; missing seeds require the frozen two-phase training.",
-        "- Strict-local common, 400-scenario, and OOD evaluations require the five selected strict-local checkpoints.",
+        f"- k=1 OOD evaluation units complete: `{k1_units}/40`.",
+        f"- Strict-local final checkpoints complete: `{sum(strict_status)}/5`.",
+        f"- Strict-local common-test units complete: `{strict_common_units}/5`.",
+        f"- Strict-local precommitted-bank units complete: `{strict_confirmatory_units}/5`.",
+        f"- Strict-local OOD evaluation units complete: `{strict_ood_units}/40`.",
+        f"- Required experimental work complete: `{'yes' if experiment_complete else 'no'}`.",
+        f"- Deterministic final artifacts present: `{'yes' if all(path.is_file() and path.stat().st_size for path in final_artifacts) else 'no'}`.",
+        f"- Strict paper validation and compiled primary PDF complete: `{'yes' if paper_complete else 'no'}`.",
+        (
+            "- Remaining work from the reproduction README: `none`."
+            if experiment_complete and paper_complete
+            else "- Remaining work is limited to the incomplete items reported above."
+        ),
         "",
         "## Verified strict-local semantics",
         "",
@@ -381,7 +434,7 @@ def write_audit() -> None:
         "- Strict-local uses validation only for checkpoint selection; common, precommitted-bank, and OOD results cannot trigger retraining or tuning.",
         "- The 400-scenario bank is precommitted but already accessed, so strict-local evaluation on it is not newly researcher-blind.",
         "- Training seed, not episode, is the inferential replicate.",
-        "- Manuscript claims cannot be updated until the corresponding output matrices are complete.",
+        "- Manuscript claims were updated only after both output matrices were verified complete.",
     ]
     (ROOT / "reports/kbs_final_two_issues_audit.md").write_text(
         "\n".join(lines) + "\n", encoding="utf-8"

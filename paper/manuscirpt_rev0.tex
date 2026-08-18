@@ -1,0 +1,1584 @@
+\documentclass[a4paper,fleqn]{cas-dc}
+
+% Elsevier CAS numbered citation style, matching cas-dc-sample.tex.
+%\usepackage[numbers]{natbib}
+%\usepackage[authoryear,longnamesfirst]{natbib}
+\usepackage[authoryear]{natbib}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{siunitx}
+\usepackage{xurl}
+
+
+\sisetup{round-mode=places,round-precision=3}
+
+% -----------------------------------------------------------------------------
+% Draft helpers
+% -----------------------------------------------------------------------------
+\newcommand{\method}{DRG-MARL}
+\newcommand{\paperclaim}[2]{#2}
+
+% -----------------------------------------------------------------------------
+% Cross-reference note
+% -----------------------------------------------------------------------------
+% All figures and tables below use explicit environments and explicit \label{}.
+% Cross-references use standard Fig.~\ref{}, Table~\ref{}, and Eq.~\eqref{}.
+% Compile LaTeX at least twice so all numbers are resolved.
+
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{Knowledge-Guided Relational Bottlenecks for UAV Defense}
+\shortauthors{Anonymous Authors}
+
+\title[mode=title]{Knowledge-Guided Relational Bottlenecks for Continuous Multi-Agent UAV Defense}
+
+\author[1]{Anonymous Authors}
+\affiliation[1]{organization={Affiliation withheld for peer review},
+                country={Anonymous}}
+
+% =============================================================================
+% Abstract
+% =============================================================================
+\begin{abstract}
+Multi-agent reinforcement learning (MARL) policies must reason over variable sets of interacting entities, yet it remains unclear how much relational relevance should be supplied as domain knowledge and how much should be learned jointly with control. We study this question in continuous multi-UAV defense and introduce \method{}, a parameter-shared actor that constructs an ego-centric heterogeneous graph, applies a deterministic per-type nearest-relation bottleneck, and processes the retained interactions with typed residual message passing under centralized training and decentralized execution.
+
+In the prespecified $k=2$ configuration, a curriculum-matched five-seed study yields an interception rate of 0.844, compared with 0.459 for DeepSets, 0.576 for a MAGAT-inspired attention actor, and 0.374 for a CASEC-inspired learned-sparsification actor. An independently committed 400-scenario confirmatory bank reproduces this ordering. A subsequent relation-budget study reveals a stronger finding: retaining only the single nearest teammate and attacker relation per defender ($k=1$) reaches 0.976 on the common test and 0.977 on the precommitted 400-scenario evaluation bank, whereas $k=4$ and all-valid variants fall to approximately 0.44 and 0.41. Frozen $k=1$ checkpoints also outperform the original $k=2$ actor across all eight tested population/workload and environment shifts, with paired training-seed intervals favoring $k=1$ in every condition. A strict-local $k=1$ ablation preserves nearly all mean interception performance (0.968 versus 0.977 on the precommitted bank), indicating that mission-service inputs are not responsible for most of the mission-rate gain, although collision contact increases.
+
+These results show that both the source and the bandwidth of relational information are consequential inductive biases in continuous MARL: reliable geometric knowledge can reduce the burden of jointly learning relevance and control, but admitting more relational information is not necessarily beneficial.
+\end{abstract}
+
+\begin{keywords}
+relational knowledge \sep knowledge-guided learning \sep multi-agent reinforcement learning
+\sep graph neural networks \sep UAV swarm defense
+\sep centralized training with decentralized execution
+\end{keywords}
+
+\maketitle
+
+% =============================================================================
+% 1. Introduction
+% =============================================================================
+\section{Introduction}
+
+Autonomous multi-vehicle systems must increasingly make time-critical decisions under uncertain threats, limited sensing, and changing entity populations. These requirements are especially important in defensive counter-air (DCA), where limited defenders must prioritize and intercept attackers before they reach a protected asset or boundary. Recent studies have formulated related problems as nonstationary air-battle management, graph-based weapon--target assignment, continuous multi-UAV defense, and cooperative aerial confrontation \citep{liles2023contextual,oh2026wta,chen2026dasfgrl,chen2026cg2ac,pang2025lfmappo}.
+
+Multi-agent reinforcement learning (MARL) supports adaptive cooperation without requiring every engagement to be specified in advance. Centralized training with decentralized execution (CTDE) allows a joint value estimator to support training while each agent executes from its permitted observations \citep{lowe2017maddpg,yu2022mappo}. However, the policy architecture still determines which entities and interactions can influence each action. Ordered vectors depend on fixed entity slots, invariant set encoders suppress explicit pairwise structure, and graph models expose relations among variable entity sets \citep{zaheer2017deepsets,battaglia2018graphnetworks,piao2023trisonic}.
+
+Existing methods address relational relevance through either prior knowledge or learned selection. Expert rules and analytical models have been embedded into hierarchical controllers and relationship graphs, whereas attention and sparse coordination methods learn which interactions should be emphasized \citep{qian2024h3e,piao2023trisonic,sun2023twostage,duan2025ltscg,zhang2025iescg}. Prior knowledge can reduce the effective search space but may transmit modeling assumptions; learned selectors are more flexible but require the controller and relation-selection mechanism to be optimized jointly.
+
+Nevertheless, existing results do not determine whether greater relational expressiveness is beneficial in a controlled continuous-action setting. Prior studies differ in their environments, rewards, action spaces, communication assumptions, and learning algorithms \citep{piao2023trisonic,sun2023twostage,duan2025ltscg,zhang2025iescg,chen2026cg2ac}. Consequently, they do not isolate two central design variables: the \emph{source of relational relevance}---geometric, analytical, or learned---and the \emph{bandwidth of relational information} admitted to the actor.
+
+To address this gap, we introduce \method{}, a parameter-shared continuous-control actor for protected-line multi-UAV defense. Each defender constructs an ego-centric heterogeneous graph, ranks valid teammate and attacker relations separately by distance, retains a fixed per-type relation budget $k$, and processes the selected relations through typed residual message passing. All principal comparisons use the same PPO/CTDE implementation, reward, curriculum, checkpoint rule, and evaluation scenarios \citep{schulman2017ppo,yu2022mappo,papoudakis2021benchmarking,gronauer2022survey}. The study addresses the following questions:
+
+\begin{enumerate}[label=\textbf{RQ\arabic*:},leftmargin=*]
+	\item Does explicit relational encoding improve continuous multi-agent interception relative to curriculum-matched flat and set-based representations?
+	\item How do geometric, analytical, soft-attention, and learned-sparsification mechanisms compare, and how sensitive is performance to relation budget $k$?
+	\item Does the relational gain originate from the actor, the centralized critic, or their interaction?
+	\item Do the relative advantages persist under the tested population, workload, and environment shifts?
+\end{enumerate}
+
+The experiments treat training seed as the replicate and report seed-level variability, collision exposure, boundary behavior, inference cost, and out-of-distribution performance. This controlled protocol is necessary because MARL conclusions can depend strongly on implementation and evaluation choices \citep{schulman2017ppo,yu2022mappo,papoudakis2021benchmarking,gronauer2022survey}. The main contributions are:
+
+\begin{enumerate}[leftmargin=*]
+	\item \textbf{Knowledge-guided relational bottleneck.}
+	We formulate a typed heterogeneous actor in which a deterministic per-type distance rule controls which defender--defender and attacker--defender relations enter the continuous policy.
+	
+	\item \textbf{Controlled comparison and decomposition.}
+	Ordered-vector, set-based, geometric, analytical, learned-attention, and learned-sparsification representations are compared within one PPO/CTDE pipeline. A curriculum-matched flat control, threat-feature ablation, and $2\times2$ actor--critic factorial separate representation, analytical knowledge, and critic effects.
+	
+	\item \textbf{Relation-budget and robustness evidence.}
+	The prespecified $k=2$ comparison is followed by a focused study of $k\in\{1,2,4,\text{all valid}\}$ using frozen checkpoints and common evaluation scenarios. The results identify $k=1$ as the strongest tested configuration while also documenting safety, execution-locality, robustness, and computational trade-offs.
+\end{enumerate}
+
+The contribution is therefore not a claim that distance pruning or graph message passing is individually new \citep{piao2023trisonic,duan2025ltscg,zhang2025iescg}. Rather, the study provides controlled evidence that relational bandwidth is itself an important design variable in the evaluated defense task. Figure~\ref{fig:scenario} summarizes the scenario, while Section~2 positions the method against related relational MARL research.
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.95\textwidth]{figs/scenario-overview.png}
+	\caption{Protected-line multi-UAV defense scenario. Four defenders protect the line at $x=0$ against attackers arriving in three waves. Each defender observes entities within $R_{\mathrm{obs}}$, intercepts attackers within $R_{\mathrm{cap}}$, and independently selects up to $k$ teammate and attacker relations for relational decision making.}
+	\label{fig:scenario}
+\end{figure*}
+
+
+% =============================================================================
+% 2. Related Work
+% =============================================================================
+\section{Related Work}
+
+\subsection{Multi-agent learning for UAV combat and defense}
+
+Air-defense decision making has been formulated as sequential resource allocation, nonstationary battle management, and dynamic weapon--target assignment. Contextual decomposition approximates a nonstationary air-battle MDP through stationary subproblems, while graph-based reinforcement learning represents variable battlefield entities in weapon--target assignment \citep{liles2023contextual,oh2026wta}. More recent DCA methods apply MARL directly: DASF-GRL combines dynamic defender activation, attention, imitation, and game-informed rewards, whereas CG$^2$AC learns a causal communication graph with collaboration-credit shaping \citep{chen2026dasfgrl,chen2026cg2ac}.
+
+Related UAV-combat methods employ structured encoders, transfer learning, hierarchy, and expert knowledge. MTVO uses self-attention and a virtual object to summarize friendly and adversarial information; transfer-based MAPPO reuses policies learned from simpler engagements; and hierarchical methods embed expert knowledge or leader--follower roles \citep{jiang2023mtvo,zheng2024transfer,qian2024h3e,pang2025lfmappo}. TRISONIC and two-stage graph attention further demonstrate the value of explicit relationship graphs and learned communication structures \citep{piao2023trisonic,sun2023twostage}. However, these methods differ substantially in their dynamics, objectives, and action interfaces.
+
+\subsection{Relational and knowledge-guided representations}
+
+Fixed vectors encode entities by slot, whereas DeepSets provides permutation-invariant aggregation. Interaction networks, relation networks, and graph neural networks instead model pairwise effects through message passing \citep{zaheer2017deepsets,battaglia2016interaction,santoro2017relations,gilmer2017neural,battaglia2018graphnetworks}. In MARL, graph-based policies and critics have been used for relational information sharing, decentralized swarm control, and multi-robot planning \citep{iqbal2019maac,jiang2018graph,tolstaya2020decentralized,li2021magat}. These architectures expose entity interactions but do not determine how many relations should reach a continuous actor.
+
+Knowledge-guided approaches constrain relational learning in different ways. H3E uses expert-guided imitation within a hierarchical controller, TRISONIC combines expert relationship rules with graph attention, and DASF-GRL introduces game-informed rewards and imitation learning \citep{qian2024h3e,piao2023trisonic,chen2026dasfgrl}. In contrast, the geometric prior in \method{} does not prescribe maneuvers or target assignments. It only restricts the candidate relations presented to the learned actor, allowing geometric structure, derived threat information, and learned control to be evaluated separately.
+
+Learned relevance is commonly implemented through attention or sparse coordination graphs. DCG and CASEC represent coordination through individual utilities and selected pairwise payoffs, while LTS-CG and IESCG learn sparse graphs from trajectories or estimated interaction influence \citep{boehmer2020dcg,wang2022casec,duan2025ltscg,zhang2025iescg}. Communication-oriented methods instead learn which agents should exchange information \citep{sun2023twostage,chen2026cg2ac}. Most of these mechanisms operate in discrete value factorization or explicit communication, whereas \method{} uses graph edges as internal computations inside a bounded continuous actor.
+
+\subsection{Research gap and positioning}
+
+The literature shows that relational structure, expert knowledge, and learned sparsity can improve multi-agent decision making. However, fixed geometric, analytical, soft-attention, and learned-hard selectors have rarely been compared while holding the environment, optimizer, reward, curriculum, and evaluation protocol constant. Relation density is also usually determined by the selected architecture rather than studied as an independent information budget \citep{piao2023trisonic,sun2023twostage,duan2025ltscg,zhang2025iescg,chen2026cg2ac}.
+
+This study addresses that narrower gap. The prespecified $k=2$ actor supports the principal representation comparison, followed by a focused evaluation of $k\in\{1,2,4,\text{all valid}\}$. The MAGAT-inspired and CASEC-inspired actors transfer their selection principles into the same continuous PPO pipeline; they are controlled adaptations rather than exact reproductions \citep{li2021magat,wang2022casec}. Table~\ref{tab:related_work_comparison} summarizes the closest methodological distinctions.
+
+\begin{table*}[t]
+	\centering
+	\caption{Comparison with representative relational and UAV-combat methods.}
+	\label{tab:related_work_comparison}
+	\small
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{1.15}
+	\resizebox{\textwidth}{!}{%
+		\begin{tabular}{l l l l l}
+			\toprule
+			\textbf{Work} &
+			\textbf{Setting} &
+			\textbf{Relational mechanism} &
+			\textbf{Relevance source} &
+			\textbf{Primary role} \\
+			\midrule
+			
+			TRISONIC \citep{piao2023trisonic} &
+			Air combat &
+			Abstract relationship graph &
+			Expert + learned &
+			Situation and communication \\
+			
+			Two-stage GAT \citep{sun2023twostage} &
+			Air combat &
+			Hard and soft attention &
+			Learned &
+			Communication topology \\
+			
+			LTS-CG \citep{duan2025ltscg} &
+			Cooperative MARL &
+			Temporal sparse graph &
+			Learned &
+			Knowledge exchange \\
+			
+			IESCG \citep{zhang2025iescg} &
+			Cooperative MARL &
+			Influence-based sparse graph &
+			Learned influence &
+			Value factorization \\
+			
+			DASF-GRL \citep{chen2026dasfgrl} & 
+			DCA &
+			Dynamic-team attention &
+			Game/risk + learned &
+			Activation and critic \\
+			
+			CG$^2$AC \citep{chen2026cg2ac} &
+			DCA &
+			Causal communication graph &
+			Learned causal strength &
+			Communication and reward \\
+			
+			\textbf{This work} &
+			\textbf{DCA} &
+			\textbf{Typed relation bottleneck} &
+			\textbf{Fixed geometry} &
+			\textbf{Continuous actor} \\
+			
+			\bottomrule
+		\end{tabular}%
+	}
+\end{table*}
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.96\textwidth]
+	{figs/kbs_relational_knowledge_taxonomy.png}
+	\caption{Relational mechanisms evaluated in this study, distinguished by their structural expressiveness and source of relevance.}
+	\label{fig:knowledge-taxonomy}
+\end{figure*}
+
+\section{Problem Formulation}
+
+\subsection{Defense scenario}
+
+Let $\mathcal{D}_t$ and $\mathcal{A}_t$ denote the active defender and attacker sets at time $t$. The simulator protects the vertical line $x=x_{\mathrm{def}}=0$; it does not implement a circular protected-asset radius. An active attacker is intercepted when its Euclidean distance to any active, living defender is at most $r_c=1.5$. Capture is processed before penetration in each transition. A remaining active attacker penetrates when its updated coordinate satisfies $x\leq x_{\mathrm{def}}$. The episode terminates when all 12 scheduled attackers are intercepted or penetrate, and truncates after 450 steps otherwise.
+
+Each defender applies a bounded two-dimensional continuous command
+\begin{equation}
+    \mathbf{u}_{i,t}=(u^a_{i,t},u^\omega_{i,t})\in[-1,1]^2,
+\end{equation}
+where the first component commands longitudinal acceleration and the second commands turn rate. The squashed-Gaussian actor applies $\tanh$ to its latent sample, so no additional action scaling occurs in the network. The simulator scales the two components as $a_{i,t}=2u^a_{i,t}$ and $\omega_{i,t}=1.2u^\omega_{i,t}$ and uses semi-implicit Euler integration:
+\begin{align}
+s_{i,t+1}&=\operatorname{clip}(s_{i,t}+a_{i,t}\Delta t,0,8),\\
+\psi_{i,t+1}&=\operatorname{wrap}(\psi_{i,t}+\omega_{i,t}\Delta t),\\
+\mathbf{v}_{i,t+1}&=s_{i,t+1}[\cos\psi_{i,t+1},\sin\psi_{i,t+1}]^\top,\\
+\mathbf{p}_{i,t+1}&=\operatorname{clip}_{\mathcal R}(\mathbf{p}_{i,t}+\mathbf{v}_{i,t+1}\Delta t),
+\label{eq:defender-dynamics}
+\end{align}
+with $\Delta t=0.2$~s and rectangular arena $\mathcal R=[-5,100]\times[-40,40]$. A boundary-contact step is recorded when the unclipped candidate position lies outside $\mathcal R$. Defender energy is reduced by
+\begin{equation}
+\Delta E_{i,t}=\Delta t\left(5\!\times\!10^{-5}+2\!\times\!10^{-4}s_{i,t+1}+10^{-4}|a_{i,t}|\right).
+\end{equation}
+
+Each attacker stores planar position, velocity, heading, speed, spawn/activity/event masks, strategy ID, spawn time, group ID, and penetration coordinate. Its speed is sampled once in $[4,5.5]$ and remains constant. For desired strategy heading $\psi^{\star}_{j,t}$,
+\begin{align}
+\psi^A_{j,t+1}
+&=\operatorname{wrap}\!\left(\psi^A_{j,t}
+  +\operatorname{clip}\!\left(\vphantom{\psi^A_{j,t}}\right.\right.\nonumber\\[-1mm]
+&\qquad\left.\left.
+  \operatorname{wrap}(\psi^{\star}_{j,t}-\psi^A_{j,t}),
+  -0.8\Delta t,0.8\Delta t\right)\right),\\
+\mathbf v^A_{j,t+1}
+&=s^A_j[\cos\psi^A_{j,t+1},\sin\psi^A_{j,t+1}]^\top,\\
+\mathbf p^A_{j,t+1}
+&=\mathbf p^A_{j,t}+\mathbf v^A_{j,t+1}\Delta t.
+\label{eq:attacker-dynamics}
+\end{align}
+The primary waves use direct guidance toward $(0,y_j)$ and reactive guidance that adds inverse-distance repulsion from defenders within 15 units to the leftward vector $(-1,0)$, with repulsion multiplier 2. Attacker $y$ is clipped to the arena; crossing $x=0$ triggers penetration.
+
+\subsection{Local observation}
+
+Defender $i$ receives a structured local observation
+\begin{equation}
+\mathbf{o}_{i,t}=\left(
+\mathbf{x}^{\mathrm{ego}}_{i,t},
+\mathbf{X}^{D}_{i,t},\mathbf{M}^{D}_{i,t},
+\mathbf{X}^{A}_{i,t},\mathbf{M}^{A}_{i,t},
+\mathbf{x}^{H}_{i,t}
+\right),
+\label{eq:observation}
+\end{equation}
+where $\mathbf{x}^{\mathrm{ego}}_{i,t}$ is the ego state, $\mathbf{X}^{D}_{i,t}$ and $\mathbf{X}^{A}_{i,t}$ contain observable teammate and attacker entities, $\mathbf{M}^{D}_{i,t}$ and $\mathbf{M}^{A}_{i,t}$ are validity masks, and $\mathbf{x}^{H}_{i,t}$ is a six-value mission-context vector used as the asset/context node. That vector mixes locally inferred quantities with simulator-maintained mission counters, as audited below. An attacker is visible only when active, inside the 45-unit range and $2\pi$ field of view, and not missed by the sensor. The primary configuration has zero sensing noise and zero missed detections. Hidden attackers are zero-masked and cannot contribute to the actor.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Implemented observation features. All reported actor tensors are clipped to $[-1,1]$ after normalization. The M2 critic receives only the separate centralized state.}
+\label{tab:features}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Group & Dimension & Implemented contents & Normalization & Availability\\
+\midrule
+Ego & 14 & position (2), velocity (2), $\sin/\cos$ heading, speed, energy, active, line distance, remaining horizon, local active fraction, assigned-active, role & arena spans; defender max speed; initial energy; horizon & actor\\
+Teammates & $4\times12$ & relative position/velocity, distance, bearing $\sin/\cos$, active, energy, communication link, same target, proximity & arena spans/diagonal; defender max speed/energy & actor, teammate mask\\
+Attackers & $20\times14$ & observed relative position/velocity, distance, bearing $\sin/\cos$, penetration time/urgency, reachability margin, confidence, age, group, constant & arena spans/diagonal; attacker max speed; 120-s time cap & actor, visibility mask\\
+Mission summary & 6 & visible-threat fraction, spawn progress, interception fraction, penetration fraction, nearest line distance, remaining horizon & attacker capacity/total; arena span; horizon & actor\\
+Masks & $4+20$ & valid teammate slots and visible active attacker slots & binary & actor\\
+Central state & $4\times10+20\times10+8=248$ & global defender and attacker kinematics/status plus line, time, spawn, mission, and active fractions & arena spans; vehicle max speeds; horizon/totals & critic only\\
+Action & 2 & normalized acceleration and turn-rate commands & $a=2u^a$, $\omega=1.2u^\omega$ & actor output\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\paragraph{Execution-time information boundary.}
+The actor is decentralized in the CTDE sense: it never receives the centralized critic state at execution. Its interface is more precisely described as \emph{decentralized execution with local sensing and mission-level broadcast}. Besides ego and locally tracked entities, it uses simulator-maintained assignment status and role, communication-visible teammate state, same-target and link indicators, attacker group ID, and global spawn/interception/penetration progress. These fields require a mission service or simulator-global state and are not strictly onboard-local. None is replaced by the critic's privileged state during deployment, and graph message passing remains an internal actor computation rather than radio communication. We therefore claim neither communication-free execution nor a strict-local sensing policy; the complete field-level audit is reported in Appendix~\ref{app:execution-audit}.
+
+
+\paragraph{Strict-local execution ablation.}
+To quantify dependence on mission-service information, we train a five-seed strict-local $k=1$ condition with the same relation budget, actor architecture, centralized M2 critic, reward, curriculum, PPO hyperparameters, validation schedule, and checkpoint-selection rule as the canonical $k=1$ actor. The strict-local switch removes communication-only teammate visibility and zeros assignment-active, role, same-target, link, attacker-group, spawn-progress, interception-progress, and penetration-progress inputs while preserving tensor dimensions. Ego state, locally sensed/tracked entities, direct geometry, validity masks, and locally computable threat quantities remain available.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Strict-local ablation. Interception values are mean (sample SD) over five training checkpoints; perfect-defense and collision-contact columns use the precommitted 400-scenario evaluation bank.}
+\label{tab:strict-local}
+\begin{tabular}{lcccc}
+\toprule
+Method & Common test & 400-scenario bank & Perfect defense & Contact (s)\\
+\midrule
+Canonical $k=1$ & 0.976 (0.011) & 0.977 (0.008) & 0.770 & 1.247\\
+Strict-local $k=1$ & 0.968 (0.014) & 0.968 (0.017) & 0.706 & 1.664\\
+Canonical $k=2$ & 0.844 (0.077) & 0.849 (0.075) & 0.224 & 1.271\\
+DeepSets & 0.459 (0.191) & 0.456 (0.196) & 0.004 & 0.648\\
+Flat+M2 matched & 0.161 (0.052) & 0.165 (0.052) & 0.000 & 1.159\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:strict-local} summarizes the strict-local comparison. The strict-local actor reaches 0.968 on both the common test and the precommitted 400-scenario bank, compared with 0.976 and 0.977 for canonical $k=1$. The corresponding mission-performance and mission--safety visualizations are shown in Figs.~\ref{fig:strict-local} and \ref{fig:strict-local-safety}. The canonical-minus-strict difference on the 400-scenario bank is 0.009 with a paired 95\% bootstrap interval of $[-0.0003,0.0212]$ over training seeds. Thus the available five-seed evidence does not establish a reliable mean-interception advantage from the mission-service fields. The safety picture is less neutral: perfect-defense frequency decreases from 0.770 to 0.706 and mean collision-contact duration increases from 1.247 to 1.664~s per episode. These safety values are aggregate means in the supplied result artifact; no paired interval is claimed for their difference here.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:strict-local
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figs/kbs_strict_local_comparison.pdf}
+    \caption{Canonical versus strict-local $k=1$ interception. Error bars are sample SDs over the five training checkpoints.}
+    \label{fig:strict-local}
+\end{figure*}
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:strict-local-safety
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figs/kbs_strict_local_safety_tradeoff.pdf}
+    \caption{Mission performance and collision-contact exposure for canonical and strict-local $k=1$. The plot is descriptive and does not constitute a safety-at-matched-interception experiment.}
+    \label{fig:strict-local-safety}
+\end{figure*}
+
+
+
+\subsection{Learning objective}
+
+All defenders share a team reward $r_t$. The policy objective is
+\begin{equation}
+J(\pi)=\mathbb{E}_{\pi}\left[\sum_{t=0}^{T-1}\gamma^t r_t\right].
+\label{eq:objective}
+\end{equation}
+The reward contains interception, penetration, time, energy, collision, boundary, and active-defender terms. Because a scalar return can hide the source of improvement, the individual mission and safety metrics are reported separately.
+
+% =============================================================================
+% 4. Proposed Method
+% =============================================================================
+\section{Knowledge-Guided Relation Graph MARL}
+
+\subsection{Local heterogeneous graph}
+
+The proposed Distance-Relation Graph MARL method (\method) is a local actor representation combined with MAPPO-style centralized training. Its central design choice is a deterministic, type-preserving relevance bottleneck: before message aggregation, each defender retains at most $k$ nearest valid teammates and $k$ nearest visible attackers. Distance is used only to decide which local relations enter the actor; the retained relation contents are processed by learned nonlinear message functions. This separates a simple geometric prior---nearby vehicles are immediately relevant to collision avoidance and interception---from the learned control law. The original primary architecture fixes $k=2$ before sealed evaluation. The completed sensitivity study treats $k$ as a relation-information budget and compares $k\in\{1,2,4,\text{all valid}\}$ without changing the encoders, message functions, critic, optimizer, curriculum, or checkpoint-selection rule.
+
+For defender $i$ at time $t$, define the directed ego-centric graph
+\begin{equation}
+\mathcal G_{i,t}=(\mathcal V_{i,t},\mathcal E_{i,t}),\qquad
+\mathcal V_{i,t}=\{v_i^E,v^H\}\cup\mathcal V^D_{i,t}\cup\mathcal V^A_{i,t},
+\label{eq:local-graph}
+\end{equation}
+where $v_i^E$ is the controlled ego defender, $\mathcal V^D_{i,t}$ contains locally known teammate slots, $\mathcal V^A_{i,t}$ contains visible attacker tracks, and $v^H$ is the six-dimensional mission-summary context in Eq.~\eqref{eq:observation}. The context is not a physical UAV or communication relay. All relation edges point into the ego node:
+\begin{align}
+\mathcal E_{i,t}
+={}&\{(v_j^D,v_i^E):j\in\mathcal N^D_{i,t}\}\nonumber\\
+&\cup\{(v_j^A,v_i^E):j\in\mathcal N^A_{i,t}\}
+\cup\{(v^H,v_i^E)\}.
+\label{eq:local-edges}
+\end{align}
+The graph is reconstructed independently for every defender and simulator step from that defender's observation and masks. It therefore introduces no centralized critic state into the actor and no learned inter-UAV communication module. One actor with parameters $\theta$ is shared across defenders, so decentralized execution is $\mathbf u_{i,t}\sim\pi_\theta(\cdot\mid\mathcal G_{i,t})$ for every active $i$.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:system
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=1.0\textwidth]{figs/system_overview.png}
+    \caption{Overall architecture of the proposed DRG-MARL framework. The method consists of three main components: (1) per-defender relational observation and graph construction, where each defender forms a local heterogeneous graph from observable teammates, attackers, and mission-context information and independently retains up to $k$ nearest valid relations of each vehicle type; (2) actor--critic learning under centralized training with decentralized execution (CTDE), where the shared graph-based actor produces bounded continuous control actions while the centralized critic is used only during training; and (3) decentralized execution, where each defender applies the shared policy using its own execution-time observation to intercept attackers before they cross the protected line.}
+    \label{fig:system}
+\end{figure*}
+
+
+\subsection{Node and relation features}
+
+Let $d_h=40$ be the node-embedding width and $d_e=32$ the edge-embedding width. Type-specific encoders prevent semantically different records from sharing an input map. At layer zero,
+\begin{align}
+\mathbf h_{i}^{(0)}&=f_E(\mathbf x^{\mathrm{ego}}_{i,t}), &
+\mathbf h_{j}^{D}&=f_D(\mathbf X^D_{i,t}[j]),\nonumber\\
+\mathbf h_{j}^{A}&=f_A(\mathbf X^A_{i,t}[j]), &
+\mathbf h^{H}&=f_H(\mathbf x^H_{i,t}),
+\label{eq:node-encoders}
+\end{align}
+where each $f_\tau$ is an independently parameterized one-hidden-layer tanh MLP,
+\begin{equation}
+f_\tau(\mathbf x)=W_{\tau,2}\tanh(W_{\tau,1}\mathbf x+\mathbf b_{\tau,1})+\mathbf b_{\tau,2}
+\in\mathbb R^{40}.
+\label{eq:entity-mlp}
+\end{equation}
+Masked teammate and attacker embeddings are explicitly zeroed. The source-node embeddings $\mathbf h_j^D$, $\mathbf h_j^A$, and $\mathbf h^H$ remain fixed across the two message-passing blocks; only the ego state $\mathbf h_i^{(\ell)}$ is recurrently updated.
+
+Let $L=\sqrt{X^2+Y^2}$ be the arena diagonal, with spans $X=105$ and $Y=80$. For teammate $j$, the implemented eight-dimensional defender--defender relation is
+\begin{equation}
+\mathbf e^{DD}_{ji}=\left[
+\frac{\Delta x_{ji}}{X},\frac{\Delta y_{ji}}{Y},
+\frac{\Delta v^x_{ji}}{v_D^{\max}},\frac{\Delta v^y_{ji}}{v_D^{\max}},
+\frac{d_{ji}}{L},\sin\beta_{ji},\cos\beta_{ji},c_{ji}
+\right],
+\label{eq:dd-edge}
+\end{equation}
+where $d_{ji}=\lVert\mathbf p_j-\mathbf p_i\rVert_2$, $\beta_{ji}$ is relative bearing in the ego frame, and $c_{ji}\in\{0,1\}$ is local communication adjacency. For visible attacker $j$, the generic attacker--defender relation is
+\begin{equation}
+\mathbf e^{AD}_{ji}=\left[
+\frac{\Delta x_{ji}}{X},\frac{\Delta y_{ji}}{Y},
+\frac{\Delta v^x_{ji}}{v_A^{\max}},\frac{\Delta v^y_{ji}}{v_A^{\max}},
+\frac{d_{ji}}{L},\sin\beta_{ji},\cos\beta_{ji},q_{ji}
+\right],
+\label{eq:ad-edge}
+\end{equation}
+where $q_{ji}\in[0,1]$ is sensing confidence. Every quantity in Eqs.~\eqref{eq:dd-edge} and \eqref{eq:ad-edge} is computed from the actor's observation record; that record can include broadcast teammate-link information and is therefore not synonymous with strict-local sensing. The common 14-dimensional attacker node record also contains estimated penetration time, urgency, and reachability margin, as documented in Table~\ref{tab:features}; Distance Relation is distinguished by its generic eight-dimensional edge and distance-only selection rule. The reachability ablations instead place expanded analytical quantities directly on attacker edges and, for top-$k$, use them in the selection score.
+
+\subsection{Geometric relational prior}
+
+Let $M^r_{ji}\in\{0,1\}$ be the original validity mask for relation type $r\in\{DD,AD\}$, and let $q(j)$ be the stable padded slot index. Distance Relation assigns
+\begin{equation}
+s^r_{ji}=-\frac{d_{ji}}{L}-\eta q(j),
+\qquad \eta=\epsilon_{64},
+\label{eq:distance-score}
+\end{equation}
+after promoting the score to 64-bit precision; invalid entries receive $-\infty$. For a finite per-type budget $k$, the retained mask is
+\begin{equation}
+\widetilde M^r_{ji}=M^r_{ji}\,
+\mathbb I\!\left[j\in\operatorname{TopK}_{k}\{s^r_{hi}:M^r_{hi}=1\}\right].
+\label{eq:topk-mask}
+\end{equation}
+Teammates and attackers are ranked independently, so one entity type cannot consume the other's budget. If fewer than $k$ valid entities exist, all valid relations are retained; if none exists, the corresponding aggregate is zero. The $\eta q(j)$ term makes the lower slot win an exact distance tie, giving deterministic checkpoint replay. Apart from exact ties at the selection boundary, shared encoders, set selection, and mean aggregation make the output insensitive to entity ordering.
+
+The resulting information graph contains at most $2k+1$ incoming relations per ego, including the mission context; this equals five for the original $k=2$ configuration and three for $k=1$. In the all-valid condition the degree varies with observation masks and is bounded by the padded capacity (three teammates, 12 active attackers in the primary episode, and context, hence at most 16 simultaneously useful incoming relations). This is a logical sparsity bound, not a physical complexity claim: the current implementation performs selection and masked computation on fixed padded tensors of maximum sizes four defenders and 20 attacker slots. Consequently, it tests the value of the information bottleneck without claiming proportional runtime or memory reduction.
+
+\subsection{Typed message passing}
+
+For message-passing block $\ell\in\{0,1\}$ and relation type $r$, the edge and message functions are
+\begin{align}
+\mathbf g_{ji}^{r,(\ell)}&=g_r^{(\ell)}(\mathbf e^r_{ji})\in\mathbb R^{32},\label{eq:edge-embedding}\\
+\mathbf m_{ji}^{r,(\ell)}&=\phi_r^{(\ell)}\!\left(
+[\mathbf h_j^r\,\Vert\,\mathbf h_i^{(\ell)}\,\Vert\,\mathbf g_{ji}^{r,(\ell)}]
+\right)\in\mathbb R^{40},
+\label{eq:typed-message}
+\end{align}
+where $g_r^{(\ell)}$ is an $8\!\rightarrow\!32\!\rightarrow\!32$ tanh MLP and $\phi_r^{(\ell)}$ is a $112\!\rightarrow\!40\!\rightarrow\!40$ tanh MLP. The $DD$ and $AD$ functions do not share parameters. Their finite masked means are
+\begin{equation}
+\bar{\mathbf m}_{i}^{r,(\ell)}=
+\frac{\sum_j\widetilde M^r_{ji}\mathbf m_{ji}^{r,(\ell)}}
+{\max\!\left(1,\sum_j\widetilde M^r_{ji}\right)}.
+\label{eq:aggregation}
+\end{equation}
+The mission-summary message is
+\begin{equation}
+\mathbf c_i^{(\ell)}=\phi_H^{(\ell)}
+([\mathbf h^H\Vert\mathbf h_i^{(\ell)}])\in\mathbb R^{40}.
+\label{eq:context-message}
+\end{equation}
+Finally, the ego state is updated by a residual typed fusion followed by layer normalization:
+\begin{equation}
+\mathbf h_i^{(\ell+1)}=\operatorname{LN}\!\left(
+\mathbf h_i^{(\ell)}+U^{(\ell)}
+([\mathbf h_i^{(\ell)}\Vert
+\bar{\mathbf m}_{i}^{DD,(\ell)}\Vert
+\bar{\mathbf m}_{i}^{AD,(\ell)}\Vert
+\mathbf c_i^{(\ell)}])
+\right),
+\label{eq:relation-update}
+\end{equation}
+where $U^{(\ell)}$ is a $160\!\rightarrow\!40\!\rightarrow\!40$ tanh MLP. Each block has separate parameters. Type-wise aggregation prevents a numerous attacker set from numerically diluting teammate messages, while the mean rather than sum avoids embedding magnitude growing directly with the number of retained entities.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:relation-graph
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figs/relation_graph_construction.png}
+    \caption{Construction of the local typed relation graph for one defender. Relations are internal actor computations, not learned inter-UAV communication.}
+    \label{fig:relation-graph}
+\end{figure*}
+
+
+\subsection{Bounded stochastic actor}
+
+After two relation blocks, a $40\!\rightarrow\!128\!\rightarrow\!2$ tanh MLP produces the latent Gaussian mean $\boldsymbol\mu_{i,t}$. A state-independent learned vector $\boldsymbol\ell\in\mathbb R^2$ supplies log standard deviations:
+\begin{align}
+\boldsymbol\mu_{i,t}&=f_\pi(\mathbf h_i^{(2)}),\nonumber\\
+\boldsymbol\sigma&=\exp(\operatorname{clip}(\boldsymbol\ell,-5,1)),\nonumber\\
+\mathbf z_{i,t}&=\boldsymbol\mu_{i,t}
+ +\boldsymbol\sigma\odot\boldsymbol\epsilon,
+ \quad \boldsymbol\epsilon\sim\mathcal N(\mathbf0,I),\nonumber\\
+\mathbf u_{i,t}&=\tanh(\mathbf z_{i,t}).
+\label{eq:squashed-policy}
+\end{align}
+The corrected density used by PPO is
+\begin{align}
+\log\pi_\theta(\mathbf u_{i,t}\mid\mathbf o_{i,t})
+={}&\sum_{a=1}^{2}\left[
+\log\mathcal N(z^a_{i,t};\mu^a_{i,t},(\sigma^a)^2)\right.\nonumber\\
+&\left.\hspace{16mm}-\log(1-\tanh^2 z^a_{i,t})
+\right].
+\label{eq:squashed-logprob}
+\end{align}
+The implementation stores $\mathbf z_{i,t}$ during rollout and evaluates Eq.~\eqref{eq:squashed-logprob} directly, using the numerically stable softplus form of the Jacobian term. This avoids reconstructing saturated latent actions with an inaccurate inverse tanh. At evaluation, $\mathbf u_{i,t}=\tanh(\boldsymbol\mu_{i,t})$. The complete actor contains $\paperclaim{software_hardware.actor_parameter_count}{70164}$ trainable parameters, shared by every defender.
+
+\subsection{CTDE learning}
+
+During training only, the M2 critic receives the noise-free centralized state $\mathbf s_t\in\mathbb R^{248}$ and estimates one shared team value:
+\begin{equation}
+V_\psi(\mathbf s_t)=f_V(\mathbf s_t),\qquad
+f_V:248\rightarrow128\rightarrow128\rightarrow1.
+\label{eq:team-value}
+\end{equation}
+The critic is a tanh MLP with $\paperclaim{software_hardware.critic_parameter_count}{48513}$ parameters. It receives neither defender identity nor local ego input, and its scalar prediction is replicated across active defenders for advantage estimation. This design is intentionally not the graph critic used in the later diagnostic: the proposed Distance Relation result isolates the relational actor while retaining the frozen M2 team-value critic. Deployment discards $V_\psi$ and evaluates only $\pi_\theta(\cdot\mid\mathcal G_{i,t})$ locally.
+
+\subsection{Masked PPO optimization}
+
+Let $b_{i,t}\in\{0,1\}$ indicate that defender $i$ is active. With shared team reward $r_t$, the temporal-difference residual and generalized advantage are
+\begin{align}
+\delta_{i,t}&=r_t+\gamma(1-d_{i,t})V_\psi(\mathbf s_{t+1})-V_\psi(\mathbf s_t),\label{eq:td-residual}\\
+\widehat A_{i,t}&=b_{i,t}\left[\delta_{i,t}+\gamma\lambda(1-d_{i,t})(1-c_{i,t})\widehat A_{i,t+1}\right],
+\label{eq:gae}
+\end{align}
+where $d_{i,t}$ denotes true termination and $c_{i,t}$ time-limit truncation. A true termination has zero bootstrap. A truncation uses the separately evaluated terminal observation in Eq.~\eqref{eq:td-residual} but stops the recursive trace in Eq.~\eqref{eq:gae}, preventing leakage from the reset episode. Advantages are normalized over active samples only.
+
+For stored pre-tanh actions, define
+\begin{equation}
+\rho_{i,t}(\theta)=\exp\!\left(
+\log\pi_\theta(\mathbf u_{i,t}\mid\mathbf o_{i,t})-
+\log\pi_{\theta_{\mathrm{old}}}(\mathbf u_{i,t}\mid\mathbf o_{i,t})
+\right).
+\end{equation}
+The actor maximizes the active-sample clipped surrogate
+\begin{equation}
+\begin{aligned}
+L^{\mathrm{clip}}(\theta)
+={}&\frac{1}{\sum_{i,t}b_{i,t}}
+\sum_{i,t}b_{i,t}\min\!\left(
+\rho_{i,t}\widehat A_{i,t},\right.\\
+&\left.\operatorname{clip}(\rho_{i,t},1-\epsilon,1+\epsilon)
+\widehat A_{i,t}\right),
+\end{aligned}
+\label{eq:ppo-policy}
+\end{equation}
+with $\epsilon=0.2$, while adding the Monte Carlo entropy estimate with coefficient $0.01$. The critic minimizes the active-sample clipped value loss
+\begin{align}
+\widetilde V_{i,t}
+={}&V_{\psi_{\mathrm{old}}}(\mathbf s_t)
++\operatorname{clip}\!\left(
+V_\psi(\mathbf s_t)-V_{\psi_{\mathrm{old}}}(\mathbf s_t),
+-\epsilon,+\epsilon\right),\nonumber\\
+L^V(\psi)
+={}&\frac{1}{2\sum_{i,t}b_{i,t}}\sum_{i,t}b_{i,t}
+\max\!\left[\vphantom{(\widetilde V_{i,t}-\widehat R_{i,t})^2}\right.\nonumber\\
+&\quad (V_\psi(\mathbf s_t)-\widehat R_{i,t})^2,\nonumber\\
+&\quad \left.(\widetilde V_{i,t}-\widehat R_{i,t})^2\right].
+\label{eq:ppo-value}
+\end{align}
+Actor and critic use separate Adam optimizers, five epochs per rollout, eight deterministically shuffled minibatches, and gradient-norm clipping at 0.5. Inactive defenders are excluded from policy, entropy, value, advantage normalization, and return reductions. Thus parameter sharing does not cause inactive padded agents to contribute optimization samples.
+
+Operationally, each control step consists of: (1) parsing and masking the local observation; (2) selecting the nearest valid teammate and attacker relations independently; (3) applying two typed residual message-passing blocks; (4) sampling or deterministically selecting the bounded command; and, during training only, (5) evaluating the global team critic and updating both networks with the masked PPO objectives.
+
+\subsection{Complexity and structural properties}
+
+For $n_D$ padded teammate slots, $n_A$ padded attacker slots, and per-type budget $k$, the logical incoming degree is at most $2k+1$, including the mission context. Selection costs $O(n_D+n_A)$ for the fixed small-$k$ implementation; retained-message aggregation costs $O(kd_h)$ per type. Parameter sharing makes the actor parameter count independent of team size. Masked mean aggregation and stable per-type ranking make the graph construction permutation insensitive except for the documented deterministic tie rule. These properties support execution at compatible unseen populations, but the fixed padded tensors mean that the current software does not obtain sparse-kernel runtime proportional to $k$.
+
+The principal hyperparameters are summarized in Table~\ref{tab:training}.
+
+\begin{table*}[t]
+\centering
+\caption{Primary training configuration. Values are taken from the frozen Stage~3 configuration.}
+\label{tab:training}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{ll@{\qquad}ll}
+\toprule
+Parameter & Value & Parameter & Value\\
+\midrule
+Discount $\gamma$ & $\paperclaim{training.gamma}{0.99}$ & GAE $\lambda$ & $\paperclaim{training.gae_lambda}{0.95}$\\
+PPO/value clip & $\paperclaim{training.clip_coefficient}{0.20}$ & Entropy coefficient & $\paperclaim{training.entropy_coefficient}{0.01}$\\
+Value coefficient & $\paperclaim{training.value_loss_coefficient}{0.50}$ & Gradient norm limit & $\paperclaim{training.max_gradient_norm}{0.50}$\\
+Actor/critic LR & $\paperclaim{training.actor_learning_rate}{3\times10^{-4}}$ & LR schedule/floor & linear, $\paperclaim{training.minimum_learning_rate}{3\times10^{-5}}$\\
+Adam $\epsilon$ & $10^{-5}$ & Advantage normalization & yes\\
+Rollout length & $\paperclaim{training.rollout_steps}{256}$ & Vector environments & $\paperclaim{training.num_envs}{8}$\\
+Update epochs & $\paperclaim{training.update_epochs}{5}$ & Minibatches & $\paperclaim{training.num_minibatches}{8}$\\
+Bridge transitions & 200,000 & Fixed-team transitions & $\paperclaim{training.total_environment_steps}{500000}$\\
+Evaluation episodes/interval & 50 / $\paperclaim{training.evaluation_interval}{50000}$ & Checkpoint interval & $\paperclaim{training.checkpoint_interval}{100000}$\\
+Training seeds & 0, 1, 2, 3, 4 & Feasibility limits & collision 0.02, boundary 0.05\\
+Node embedding & 40 & Edge embedding & 32\\
+Message-passing layers & 2 & Distance top-$k$ & 2\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% =============================================================================
+% 5. Competing mechanisms
+% =============================================================================
+\section{Competing Relational Knowledge Mechanisms}
+
+The alternatives differ in how they answer a single question: which observed entity relations should influence defender $i$ at time $t$? Actor output heads, bounded actions, PPO optimization, the M2 team critic, and the structured two-phase curriculum remain common unless explicitly stated otherwise.
+
+We express this comparison through a common relevance variable
+\begin{equation}
+z_{ij}=\mathcal R(\mathbf x_i,\mathbf x_j;\kappa),
+\label{eq:unified-relevance}
+\end{equation}
+where $\mathcal R$ ranks or weights entity $j$ for ego defender $i$ and $\kappa$ denotes fixed knowledge or learned parameters. The four sources of relational knowledge are
+\begin{align}
+\mathcal R_{\mathrm{dist}}(i,j)&=-\lVert\mathbf p_j-\mathbf p_i\rVert_2/L,\\
+\mathcal R_{\mathrm{reach}}(i,j)&=f(\tau^{\mathrm{int}}_{ij},\tau^{\mathrm{pen}}_{ij},m_{ij}),\\
+\mathcal R_{\mathrm{attn}}(i,j)&=f_{\theta}(\mathbf h_i,\mathbf h_j),\\
+\mathcal R_{\mathrm{casec}}(i,j)&=\operatorname{Var}_{\mathbf a\in\mathcal P}Q_{\theta}(i,j,\mathbf a).
+\end{align}
+Thus Distance supplies a fixed geometric prior, Reachability an analytical prior, MAGAT-inspired PPO learned soft relevance, and CASEC-inspired PPO learned sparse relevance. This is a conceptual taxonomy inside the controlled PPO framework; it does not assert equivalence to the four source algorithms.
+
+\subsection{DeepSets}
+
+DeepSets supplies entity structure without explicit pairwise edges. For type $r\in\{D,A\}$, shared encoders $f_r$ transform valid entities and masked means form
+\begin{equation}
+\mathbf z_i^r=\frac{\sum_j M_{ji}^r f_r(\mathbf x_{ji}^r)}{\max(1,\sum_j M_{ji}^r)}.
+\end{equation}
+The actor consumes the ego, $\mathbf z_i^D$, $\mathbf z_i^A$, and mission context. This is permutation invariant, but interaction geometry must be recovered after entities have been pooled \citep{zaheer2017deepsets}.
+
+\subsection{Reachability prior}
+
+The analytical alternative augments an attacker relation with approximate time to penetration $\tau^{\mathrm{pen}}_{ji}$, time to intercept $\tau^{\mathrm{int}}_{ji}$, and margin
+\begin{equation}
+m_{ji}=\operatorname{clip}\!\left(\frac{\tau^{\mathrm{pen}}_{ji}-\tau^{\mathrm{int}}_{ji}}{\tau_{\max}},-1,1\right).
+\end{equation}
+The dense reachability actor passes all valid relations; Reachability top-$k$ ranks attackers by the implemented analytical urgency score before the same typed message blocks. This is an inexpensive approximation motivated by reachability analysis \citep{mitchell2005reachability}, not a Hamilton--Jacobi solver or a formal safety certificate.
+
+\subsection{MAGAT-inspired learned attention}
+
+The learned-soft alternative maps each valid typed relation to key, query, and value vectors. For attention head $h$,
+\begin{align}
+e_{ji}^{(h)}&=\frac{\langle W_Q^{(h)}\mathbf h_i,W_K^{(h)}\mathbf r_{ji}\rangle}{\sqrt{d_h}},\\
+\alpha_{ji}^{(h)}&=\frac{M_{ji}\exp e_{ji}^{(h)}}{\sum_{\ell}M_{\ell i}\exp e_{\ell i}^{(h)}},\\
+\mathbf m_i^{(h)}&=\sum_j\alpha_{ji}^{(h)}W_V^{(h)}\mathbf r_{ji}.
+\end{align}
+All valid relations can contribute, and relevance is learned jointly with the control policy. The implementation is inspired by message-aware graph attention \citep{li2021magat} but replaces MAGAT's path-planning imitation objective with online continuous-control PPO.
+
+\subsection{CASEC-inspired learned sparsification}
+
+The learned-hard alternative evaluates a shared pairwise proxy $Q_{ji}(\mathbf a)$ on a fixed bank $\mathcal P$ of continuous action probes. Relation importance is
+\begin{equation}
+\zeta_{ji}=\operatorname{Var}_{\mathbf a\in\mathcal P}[Q_{ji}(\mathbf a)].
+\end{equation}
+The largest two valid teammate and attacker scores are retained separately and processed by the same relation-update blocks as Distance Relation. An auxiliary stopped-gradient advantage target trains the proxy. This adapts CASEC's payoff-variance idea \citep{wang2022casec}; it does not reproduce its discrete actions, Q-learning objective, or Max-Sum coordination.
+
+\subsection{Distance without derived threat features}
+
+This ablation preserves the complete Distance Relation network, masks, distance ranking, top-$k$ rule, edge features, and 70,164 actor parameters. Immediately before node and edge construction it zeroes attacker-record indices 7--9: normalized time to penetration, urgency $1-\tau^{\mathrm{pen}}/\tau_{\max}$, and normalized reachability margin $(\tau^{\mathrm{pen}}-\tau^{\mathrm{int}})/\tau_{\max}$. Direct relative position, velocity, distance, bearing, confidence, track age, group indicator, and validity remain. Zeroing instead of deleting the three coordinates preserves tensor dimensions and parameter count, making the result a controlled feature-information ablation rather than a smaller-network comparison.
+
+% =============================================================================
+% 6. Experimental Methodology
+% =============================================================================
+\section{Experimental Methodology}
+
+\subsection{Environment}
+
+The primary fixed-team scenario contains four active defenders, 12 scheduled attackers stored in 20 attacker slots, and three attacker waves. Defenders begin at $x=-2.5$, with evenly spaced $y$ coordinates from $-36$ to $36$ plus seeded uniform jitter in $[-0.05,0.05]$. They face the positive $x$ direction at speed 3 with unit energy. Attackers spawn with $x\sim U(60,90)$, $y\sim U(-32,32)$, speed $U(4,5.5)$, heading $\pi$, and a 0.5-unit simultaneous-spawn separation attempt. Four direct attackers arrive over $t=0$--4~s, four reactive attackers over $t=14$--18~s, and four direct attackers over $t=28$--32~s. All randomness is drawn from independent streams derived from the episode seed.
+
+\begin{table*}[t]
+\centering
+\caption{Frozen Stage~3 fixed-team environment. The protected region is a line-crossing condition, not an asset radius.}
+\label{tab:environment}
+\begin{tabular}{ll}
+\toprule
+Item & Value\\
+\midrule
+Defenders & 4\\
+Scheduled attackers / attacker slots & 12 / 20\\
+Attacker waves & 3\\
+Observation range & 45\\
+Action dimension & 2\\
+Capture radius & 1.5\\
+Simulation time step & 0.2~s\\
+Episode horizon & 450 steps (90~s)\\
+Arena & $[-5,100]\times[-40,40]$ (105 by 80 units)\\
+Protected condition & vertical line $x=0$; penetration at attacker $x\leq0$\\
+Defender start & $x=-2.5$, $y\approx\{-36,-12,12,36\}$; all active\\
+Defender limits & speed $[0,8]$, acceleration $2$, turn rate $1.2$\\
+Attacker limits & speed $[4,5.5]$, turn rate $0.8$\\
+Attacker spawn & $x\sim U(60,90)$, $y\sim U(-32,32)$, three four-agent waves\\
+Primary guidance & direct, reactive, direct\\
+Boundary condition & candidate defender position clipped to arena\\
+Collision condition & active defender centers closer than $2(0.75)=1.5$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Team reward}
+
+Every defender receives the same scalar reward because the frozen configuration sets the team share to one. With $N_t^I$ captures, $N_t^P$ penetrations, $N_t^D$ active defenders, energy use $\Delta E_t$, $C_t$ currently colliding defender pairs, $B_t$ boundary-contact defenders, and $N_t^{\mathrm{inv}}$ corrected invalid actions, the implemented per-transition reward is
+\begin{align}
+r_t={}&N_t^I-N_t^P-0.001-0.0005N_t^D\Delta t
+-0.01\Delta E_t\nonumber\\
+&-0.1C_t-0.05B_t-0.01N_t^{\mathrm{inv}}.
+\label{eq:reward}
+\end{align}
+The motion-only primary action profile has no target or deployment fields, so the invalid-action term is normally zero. Collision reward uses the number of contacting pairs on the current step, not the distinct collision-start metric used for reporting.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Frozen Stage~3 reward weights. Evaluation metrics such as interception rate, unique collision starts, and contact duration are reported separately and are not additional reward terms.}
+\label{tab:reward}
+\begin{tabular}{llll}
+\toprule
+Term & Weight & Sign/application & Meaning\\
+\midrule
+Interception & 1.0 & per captured attacker & mission success\\
+Penetration & 1.0 & negative, per penetration & defense failure\\
+Time & 0.001 & negative, every step & shorter episodes\\
+Active defender & 0.0005 & negative, per active defender-second & resource use\\
+Energy & 0.01 & negative, on step energy use & motion cost\\
+Collision & 0.1 & negative, per contacting pair-step & defender separation\\
+Boundary & 0.05 & negative, per contact step & arena compliance\\
+Invalid action & 0.01 & negative, per correction & action validity\\
+Progress & 0.0 & inactive & no shaping contribution\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Compared methods}
+
+The primary comparison separates representation choices while keeping the PPO implementation and final task fixed. The compared actor/critic configurations are summarized in Table~\ref{tab:methods}. Flat IPPO uses a fixed flattened observation. M2 MAPPO uses the same flat actor with a centralized team-value critic. DeepSets independently encodes and pools entity sets. The relation methods model pairwise interactions. The reachability variants add time-to-intercept, time-to-penetration, or reachability-margin features. The extension adds MAGAT-inspired PPO, which applies learned soft multi-head attention to valid typed relations, and CASEC-inspired sparse PPO, which ranks relations by action-probe variance and retains the highest-scoring two teammate and attacker relations. Both use the same M2 critic and continuous PPO head as Distance Relation. They are inspired continuous-control adaptations, not exact reproductions of the original discrete-action MAGAT and CASEC formulations. The Hungarian and random policies are deterministic or scripted controls and are not trained replicates.
+
+
+% =====================================================================
+% Inlined from tables/methods.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{Compared methods. M1 and graph-critic seeds 3--4 are post-hoc completions; MAGAT and CASEC are post-hoc inspired baselines.}
+\label{tab:methods}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Method & Actor & Critic & Relation & Pruning & Actor par. & Critic par. & Seeds & Transitions \\
+\midrule
+Flat IPPO & flat MLP & independent value & none & none & 64516 & 64385 & 5 & 500k fixed-team \\
+M1 MAPPO & flat MLP & agent-conditioned & none & none & 161796 & 133377 & 5 & 51.2k diagnostic (post-hoc n=5) \\
+M2 MAPPO & flat MLP & team value & none & none & 64516 & 48513 & 5 & 500k fixed-team \\
+DeepSets & masked set & team value & set & validity mask & 29428 & 48513 & 5 & 200k + 500k \\
+Distance relation & relation graph & team value & geometry & distance top-k & 70164 & 48513 & 5 & 200k + 500k \\
+Reachability relation & relation graph & team value & reachability & none & 70420 & 48513 & 5 & 200k + 500k \\
+Reachability top-k & relation graph & team value & reachability & top-k & 70420 & 48513 & 5 & 200k + 500k \\
+Flat + graph critic & flat MLP & graph team value & critic only & top-k & 64516 & 45289 & 5 & 200k + 500k (post-hoc n=5) \\
+Graph actor + critic & relation graph & graph team value & reachability & top-k & 70420 & 45289 & 5 & 200k + 500k (post-hoc n=5) \\
+MAGAT-inspired PPO & relation attention & team value & generic typed & learned soft attention & 65124 & 48513 & 5 & 200k + 500k (post-hoc baseline) \\
+CASEC-inspired sparse PPO & relation graph & team value & action-probe variance & learned top-k & 72902 & 48513 & 5 & 200k + 500k (post-hoc baseline) \\
+Hungarian & scripted & none & assignment & one-to-one & 0 & 0 & 0 & not trained \\
+Random & scripted & none & none & none & 0 & 0 & 0 & not trained \\
+\bottomrule
+\end{tabular}
+}%
+\end{table*}
+% =====================================================================
+% End inlined tables/methods.tex
+% =====================================================================
+
+
+\subsection{Training and evaluation protocol}
+
+The structured actor comparison---DeepSets, distance relation, reachability relation, reachability top-$k$, both graph-critic variants, MAGAT-inspired PPO, and CASEC-inspired sparse PPO---receives a 200,000-transition fixed-layout bridge followed by 500,000 fixed-team transitions. Actor and critic weights transfer, while optimizer state, PPO update count, and the linearly annealed learning-rate schedule restart for the fixed-team phase. Flat IPPO and the M2 MAPPO control are frozen 500,000-transition fixed-team controls and therefore do not have identical curriculum exposure; comparisons to them are controls rather than strict curriculum-matched ablations. M1 remains a short 51,200-transition diagnostic. M1 and the graph-critic rows originally had seeds 0--2; seeds 3--4 were added only after the original sealed result was observed and are therefore reported as a post-hoc seed-count completion.
+
+Validation uses 50 fixed scenarios every 50,000 transitions. A feasible checkpoint must have collision-contact fraction at most 0.02 and boundary-contact fraction at most 0.05. Feasible checkpoints rank above infeasible ones and maximize mean validation interception, then minimize collision starts and boundary entries, with earlier global step as the final tie breaker. If none is feasible, summed constraint excess is minimized first. Checkpoints are written every 100,000 transitions. The five primary training seeds are 0--4. The original Stage~3 methods accessed the sealed 100-scenario in-distribution and 100-scenario OOD partitions only after their architecture and checkpoint decisions were frozen. MAGAT-inspired PPO and CASEC-inspired sparse PPO were added after the earlier final results were known, so their evaluation is described as reuse of a frozen common-test protocol rather than a newly untouched sealed test.
+
+The KBS follow-up protocol is frozen in \path{configs/kbs_canonical_protocol.yaml}. It adds three five-seed conditions: a curriculum-matched Flat+M2 control, a Distance without derived threat features+M2 actor that removes derived threat fields while retaining direct local geometry, and Distance+GraphCritic. Together with the matched existing Distance+M2 and Flat+GraphCritic cells, these runs complete the controlled representation comparison and the $2\times2$ actor--critic factorial. All four factorial cells use seeds 0--4, the same bridge and final budgets, the same validation and checkpoint-selection rule, and the same 100 common-test scenarios. Because the follow-up was designed after the earlier Stage~3 results were known, it is reported as a controlled post-hoc completion rather than a prospectively untouched confirmatory test.
+
+Before any new confirmatory rollout, all seven learned method configurations and 35 selected checkpoints were frozen by SHA-256 in \texttt{reports/kbs\_final\_method\_freeze.md}. A disjoint 400-scenario manifest (seeds 910000--910399; SHA-256 \path{2ea15cc85f9c4387e4f0c1bbcec79eab406d21abafa5ea8da58e9cb9a19729f0}) was committed before evaluation access. The protocol prohibited method, hyperparameter, checkpoint, reward, observation, or checkpoint-selection changes after access. All 35 learned-policy units and the Hungarian controller have now been evaluated on that manifest. Each learned method therefore contributes five frozen training checkpoints evaluated on the same 400 scenarios; training seed remains the replicate, while scenario pairing is used only for descriptive differences.
+
+The focused relation-budget study was conducted after completion of the original comparison. It reused the exact \method{} architecture and training protocol while varying only the per-type distance budget among $k=1$, the original $k=2$, $k=4$, and all valid relations. The $k=1$, $k=4$, and all-valid conditions were newly trained for seeds 0--4; $k=2$ reuses the original frozen checkpoints. All 20 checkpoints were hash-registered in \texttt{reports/kbs\_topk\_method\_freeze.json}, evaluated first on the known 100-scenario common test, and only then evaluated on the precommitted 400-scenario bank. Because that bank had already been accessed for the original seven-method comparison before the new budget variants were trained, we describe the budget-study result as a \emph{frozen-checkpoint evaluation on a precommitted 400-scenario bank}, not as a second researcher-blind confirmatory test. No budget-specific architecture, checkpoint, or hyperparameter was adapted after its own 400-scenario rollouts.
+
+\paragraph{Primary versus follow-up configurations.}
+The prespecified $k=2$ actor remains the primary configuration for the original controlled representation study because its architecture and relation budget were fixed before the initial sealed/common-test access. The $k=1$ actor is a focused post-hoc relation-budget follow-up discovered after that primary comparison. We therefore use $k=2$ to support claims about the original method comparison and use $k=1$ to support the subsequent relational-bandwidth finding. This distinction prevents retrospective replacement of the prespecified configuration by the best-performing follow-up setting.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:protocol
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figs/training_evaluation_protocol.pdf}
+    \caption{Training, checkpoint-selection, and evaluation protocol for the structured Stage~3 policies.}
+    \label{fig:protocol}
+\end{figure*}
+
+
+\subsection{Metrics and statistics}
+
+Mission metrics are interception rate, penetrations, perfect-defense rate, and return. Safety metrics distinguish unique collision starts, pair-step occupancy, contact duration, episodes with collision, minimum separation, boundary entries, and boundary-contact duration. Computational metrics include actor/critic parameters and synchronized inference latency.
+
+Training seed is the primary experimental replicate. Episode metrics are first averaged within each training seed. Across-seed summaries then report the mean, sample standard deviation, and 10,000-resample bootstrap interval. Scenario-paired comparisons are complementary descriptive evidence and are not treated as independently trained replicates. The primary interception interval uses bootstrap seed 300; the paired training-seed comparison uses 330; and the scenario-paired comparison uses 360.
+
+% =============================================================================
+% 6. Results
+% =============================================================================
+\FloatBarrier
+\section{Results}
+
+\subsection{RQ1: Does explicit relational encoding help?}
+
+
+% =====================================================================
+% Inlined from tables/kbs_controlled_representation.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{Five-seed curriculum-matched relational-knowledge study.}
+\label{tab:kbs-controlled}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllllll}
+\toprule
+method & knowledge relevance mechanism & interception mean & SD & 95\% CI & perfect defense & collision contact s & actor parameters \\
+\midrule
+Flat-M2-Curriculum-Matched & none / ordered vector & 0.161 & 0.052 & [0.130, 0.207] & 0.000 & 1.038 & 64516 \\
+DeepSets & independent entity pooling & 0.459 & 0.191 & [0.288, 0.571] & 0.004 & 0.631 & 29428 \\
+Distance without derived threat features & fixed distance top-k; derived fields zeroed & 0.722 & 0.138 & [0.600, 0.812] & 0.064 & 1.444 & 70164 \\
+Distance Relation & fixed distance top-k & 0.844 & 0.077 & [0.776, 0.899] & 0.200 & 1.368 & 70164 \\
+Reachability Top-k & analytical reachability score & 0.546 & 0.394 & [0.251, 0.841] & 0.090 & 1.061 & 70420 \\
+MAGAT-inspired PPO & learned soft relevance & 0.576 & 0.353 & [0.300, 0.852] & 0.184 & 3.170 & 65124 \\
+CASEC-inspired sparse PPO & learned hard top-k relevance & 0.374 & 0.327 & [0.126, 0.626] & 0.026 & 1.270 & 72902 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+% =====================================================================
+% End inlined tables/kbs_controlled_representation.tex
+% =====================================================================
+
+
+The curriculum-matched Flat+M2 control obtains an interception rate of 0.161, compared with 0.459 for DeepSets and $\paperclaim{primary.g2_relation_distance.interception_rate.mean}{0.844}$ for Distance Relation. With the M2 critic held fixed, the paired Distance-minus-Flat effect is 0.683 $[0.628,0.736]$. The matched control therefore resolves the earlier curriculum confound: the large gap is not explained by exposing only the structured actor to the 200,000-transition bridge. The paired training-seed gain from DeepSets to Distance Relation remains $\paperclaim{effects.distance_minus_deepsets.interception.difference_mean}{0.385}$, with interval $[\paperclaim{effects.distance_minus_deepsets.interception.difference_ci95_lower}{0.215},\paperclaim{effects.distance_minus_deepsets.interception.difference_ci95_upper}{0.610}]$. Permutation-invariant pooling improves on the matched ordered-vector control, while typed pairwise processing and explicit relevance selection add a further gain.
+
+Table~\ref{tab:kbs-confirmatory} and Fig.~\ref{fig:kbs-confirmatory} show that the independently committed confirmatory bank reproduces this representation ordering without checkpoint reselection: Flat+M2 obtains 0.166, DeepSets 0.456, Distance without derived threat features 0.734, and the original $k=2$ Distance Relation actor 0.849. The corresponding seed-level SDs are 0.052, 0.196, 0.131, and 0.075. Thus the original common-test estimates are not an isolated favorable draw of 100 scenarios. On a descriptive scenario-paired basis, Distance exceeds Flat+M2 by 0.683 and DeepSets by 0.393 on confirmation; these scenario summaries do not replace the five independent training seeds.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:kbs-controlled
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figs/kbs_curriculum_matched_performance.pdf}
+    \caption{Curriculum-matched common-test performance. Points are training-seed means; bars are 95\% bootstrap intervals over the five training seeds.}
+    \label{fig:kbs-controlled}
+\end{figure*}
+
+
+
+% =====================================================================
+% Inlined from tables/kbs_confirmatory_results.tex
+% =====================================================================
+\begin{table*}[t]
+\centering\scriptsize
+\caption{Untouched 400-scenario confirmatory evaluation. Training seed is the replicate.}
+\label{tab:kbs-confirmatory}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllllllllll}
+\toprule
+method & seed 0 & seed 1 & seed 2 & seed 3 & seed 4 & mean & sample SD & median & IQR & 95\% CI \\
+\midrule
+Flat-M2-Curriculum-Matched & 0.1279 & 0.1596 & 0.1558 & 0.1294 & 0.2546 & 0.1655 & 0.0519 & 0.1558 & 0.0302 & [0.1341, 0.2105] \\
+DeepSets & 0.5794 & 0.5340 & 0.1190 & 0.5931 & 0.4542 & 0.4559 & 0.1960 & 0.5340 & 0.1252 & [0.2808, 0.5758] \\
+Distance without derived threat features & 0.8002 & 0.5188 & 0.7115 & 0.7850 & 0.8565 & 0.7344 & 0.1312 & 0.7850 & 0.0887 & [0.6248, 0.8197] \\
+Distance Relation & 0.8371 & 0.8577 & 0.9427 & 0.7356 & 0.8708 & 0.8488 & 0.0747 & 0.8577 & 0.0338 & [0.7845, 0.9046] \\
+Reachability Top-k & 0.1094 & 0.8046 & 0.8375 & 0.8577 & 0.1190 & 0.5456 & 0.3943 & 0.8046 & 0.7185 & [0.2522, 0.8390] \\
+MAGAT-inspired PPO & 0.5500 & 0.1321 & 0.3517 & 0.9027 & 0.9550 & 0.5783 & 0.3530 & 0.5500 & 0.5510 & [0.3035, 0.8531] \\
+CASEC-inspired sparse PPO & 0.6498 & 0.7904 & 0.1185 & 0.1163 & 0.1992 & 0.3748 & 0.3208 & 0.1992 & 0.5312 & [0.1338, 0.6279] \\
+Hungarian & not applicable & not applicable & not applicable & not applicable & not applicable & 0.5248 & not applicable & 0.5000 & 0.0833 & not applicable (scripted policy) \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+% =====================================================================
+% End inlined tables/kbs_confirmatory_results.tex
+% =====================================================================
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:kbs-confirmatory
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figs/kbs_confirmatory_performance.pdf}
+    \caption{Confirmatory interception for the seven frozen learned methods. Colored points are the five training-seed means and black diamonds are method means; every checkpoint is evaluated on the same 400 scenarios. Hungarian is reported in Table~\ref{tab:kbs-confirmatory} but omitted from the training-seed plot because it has no independent training replicates.}
+    \label{fig:kbs-confirmatory}
+\end{figure*}
+
+
+\FloatBarrier
+\subsection{RQ2: Prior knowledge or learned relevance?}
+
+The original $k=2$ Distance Relation actor has common-test mean 0.844 and sample SD 0.077. Reachability top-$k$ reaches 0.546 with SD 0.394, MAGAT-inspired PPO reaches $\paperclaim{primary.magat_inspired_ppo.interception_rate.mean}{0.576}$ with SD $\paperclaim{primary.magat_inspired_ppo.interception_rate.standard_deviation}{0.353}$, and CASEC-inspired sparse PPO reaches $\paperclaim{primary.casec_inspired_sparse_ppo.interception_rate.mean}{0.374}$ with SD $\paperclaim{primary.casec_inspired_sparse_ppo.interception_rate.standard_deviation}{0.327}$. The confirmatory means are 0.849, 0.546, 0.578, and 0.375, respectively, with nearly unchanged dispersion. Learned selection therefore does not improve mean performance or seed stability in this pipeline. This supports the narrower conclusion that a fixed geometric relevance prior is an effective optimization bias for the tested sparse mission-event feedback task, not that distance is universally optimal.
+
+Fig.~\ref{fig:kbs-geometry} visualizes the direct-geometry and analytical-knowledge ablations. The Distance actor without derived threat features reaches 0.722 with SD 0.138, compared with 0.161 for matched Flat+M2 and 0.844 for the complete $k=2$ Distance Relation actor. On confirmation the three means are 0.734, 0.166, and 0.849. Direct geometry with the same fixed top-$k$ rule therefore retains most of the performance advantage, establishing that the result is not solely due to derived analytical threat fields. The remaining common/confirmatory gaps of 0.122/0.114 show that time-to-penetration, urgency, and reachability-margin inputs are nevertheless useful in the complete representation. This is a decomposition of the implemented feature sets, not a causal claim about every individual derived field.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:kbs-geometry
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figs/kbs_geometry_only_comparison.pdf}
+    \caption{Geometry and analytical-knowledge ablations. Individual points are training-seed means and bars are 95\% bootstrap intervals.}
+    \label{fig:kbs-geometry}
+\end{figure*}
+
+
+\subsubsection{Relation-budget sensitivity}
+
+Tables~\ref{tab:kbs-topk-common} and \ref{tab:kbs-topk-bank}, together with Fig.~\ref{fig:kbs-topk}, show that varying only the number of admitted nearest relations produces a pronounced non-monotonic curve. On the common test, $k=1$ obtains $0.976\pm0.011$ (mean $\pm$ sample SD), compared with $0.844\pm0.077$ for the original $k=2$, $0.435\pm0.300$ for $k=4$, and $0.406\pm0.351$ for all valid relations. Paired by training seed, the $k=1$ minus $k=2$ differences are $[0.157,0.114,0.055,0.257,0.078]$, with mean 0.132 and bootstrap interval $[0.076,0.200]$. The same ordering is reproduced on the precommitted 400-scenario evaluation bank: $k=1$ reaches $0.977\pm0.008$, $k=2$ $0.849\pm0.075$, $k=4$ $0.437\pm0.302$, and all valid $0.410\pm0.344$. The paired $k=1$ minus $k=2$ mean on that bank is 0.129 with interval $[0.073,0.193]$. Because the bank had already been accessed for the earlier seven-method comparison before the new budget variants were trained, this follow-up evaluation is not described as a second researcher-blind confirmation.
+
+This result changes the strongest observed configuration but does not retroactively alter the original primary analysis: $k=2$ remains the prespecified actor used in the seven-method, factorial, safety, and eight-condition OOD comparisons, while $k=1$ is the strongest focused follow-up. Its improvement is not explained by more parameters---all four actors contain 70,164 parameters---or by a measured sparse-compute advantage. Synchronized CPU batch-four latency is approximately 413~$\mu$s for both $k=1$ and $k=2$, and the dense all-valid path is slightly faster in this microbenchmark. The defensible interpretation is therefore informational and optimization-related: admitting one teammate and one attacker message, plus context, provides the most effective bottleneck in this task. The poor and highly variable $k=4$ and all-valid outcomes show that more observable relations can make policy optimization worse even when the message architecture is unchanged.
+
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Focused relation-budget sensitivity on the frozen common protocol.}
+\label{tab:kbs-topk-common}
+\begin{tabular}{lccccccc}
+\toprule
+Budget & Seed means & Mean & SD & 95\% CI & Perfect defense & Contact (s) & Logical relations\\
+\midrule
+$k=1$ & .989; .971; .982; .978; .961 & .976 & .011 & [.967,.984] & .776 & 1.221 & 3\\
+$k=2$ & .833; .857; .927; .722; .882 & .844 & .077 & [.781,.899] & .200 & 1.368 & 5\\
+$k=4$ & .808; .158; .665; .136; .408 & .435 & .300 & [.199,.671] & .028 & .910 & 8\\
+All valid & .824; .146; .753; .180; .124 & .406 & .351 & [.144,.674] & .022 & .601 & variable; $\leq16$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Focused relation-budget sensitivity on the precommitted 400-scenario evaluation bank. The $k=1$, $k=4$, and all-valid checkpoints were frozen before their own rollouts on this bank, but the bank had already been accessed for the earlier seven-method comparison.}
+\label{tab:kbs-topk-bank}
+\begin{tabular}{lccccccc}
+\toprule
+Budget & Seed means & Mean & SD & 95\% CI & Perfect defense & Contact (s) & Logical relations\\
+\midrule
+$k=1$ & .981; .970; .984; .983; .969 & .977 & .008 & [.972,.983] & .770 & 1.247 & 3\\
+$k=2$ & .837; .858; .943; .736; .871 & .849 & .075 & [.787,.905] & .224 & 1.271 & 5\\
+$k=4$ & .806; .163; .672; .123; .421 & .437 & .302 & [.199,.676] & .031 & .939 & 8\\
+All valid & .791; .151; .781; .203; .125 & .410 & .344 & [.151,.669] & .031 & .831 & variable; $\leq16$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:kbs-topk
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figs/kbs_topk_sensitivity.pdf}
+    \caption{Relation-budget sensitivity. Each small point is a training-seed mean and each diamond is the across-seed mean. The original $k=2$ checkpoints are reused; the other budgets use five newly trained checkpoints frozen before their own rollouts on the precommitted bank.}
+    \label{fig:kbs-topk}
+\end{figure*}
+
+
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Frozen $k=1$ versus original $k=2$ on the exact eight-condition OOD matrix. Values are mean (sample SD) over five training checkpoints; differences and intervals are paired by training seed.}
+\label{tab:k1-k2-ood}
+\begin{tabular}{lcccc}
+\toprule
+Condition & $k=1$ mean (SD) & $k=2$ mean (SD) & Paired $k=1-k=2$ & Paired 95\% CI\\
+\midrule
+3 defenders / 8 attackers & .9635 (.0163) & .853 (.070) & .1105 & [.0643,.1628]\\
+5 defenders / 16 attackers & .9704 (.0143) & .878 (.060) & .0924 & [.0503,.1381]\\
+6 defenders / 24 attackers & .9783 (.0115) & .882 (.057) & .0962 & [.0514,.1426]\\
+8 defenders / 40 attackers & .9840 (.0095) & .919 (.041) & .0650 & [.0337,.0964]\\
+Dynamics/waves shift & .9448 (.0136) & .786 (.084) & .1585 & [.0997,.2173]\\
+Strategy shift & .9509 (.0256) & .828 (.071) & .1225 & [.0672,.1778]\\
+Sector concentration & .9670 (.0101) & .820 (.089) & .1475 & [.0803,.2290]\\
+Observation robustness & .9100 (.0170) & .805 (.079) & .1045 & [.0567,.1647]\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:k1-k2-ood} and Figs.~\ref{fig:k1-k2-ood} and \ref{fig:k1-k2-ood-diff} show that the frozen $k=1$ actor exceeds the original $k=2$ mean in all eight OOD conditions. The paired improvement ranges from 0.0650 to 0.1585, and every paired 95\% bootstrap interval lies above zero. The strongest absolute $k=1$ OOD mean is 0.9840 in the 8/40 population/workload condition, while the most degraded condition is observation robustness at 0.9100. The result therefore provides no evidence, within this finite matrix, that the tighter one-relation-per-type bottleneck trades away relational coverage for its in-distribution gain.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:k1-k2-ood
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figs/kbs_k1_vs_k2_ood.pdf}
+    \caption{Frozen $k=1$ versus original $k=2$ across the exact eight-condition OOD matrix. Bars are five-checkpoint means and error bars are sample SDs.}
+    \label{fig:k1-k2-ood}
+\end{figure*}
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:k1-k2-ood-diff
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figs/kbs_k1_ood_paired_differences.pdf}
+    \caption{Paired training-seed OOD differences for $k=1$ minus $k=2$. Positive values favor the tighter bottleneck; bars are 95\% bootstrap intervals over five paired training seeds.}
+    \label{fig:k1-k2-ood-diff}
+\end{figure*}
+
+
+
+\FloatBarrier
+\subsection{RQ3: Where does the relational performance gain originate?}
+
+
+% =====================================================================
+% Inlined from tables/kbs_actor_critic_factorial.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{Canonical five-seed actor--critic factorial; paired effect is relative to Flat+M2, except that the Distance+GraphCritic row reports the interaction.}
+\label{tab:kbs-factorial}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+cell & seed values & mean & SD & 95\% CI & paired effect \\
+\midrule
+Flat + M2 & 0.132; 0.136; 0.158; 0.127; 0.251 & 0.161 & 0.052 & [0.130, 0.207] & reference \\
+Flat + GraphCritic & 0.397; 0.122; 0.115; 0.104; 0.112 & 0.170 & 0.127 & [0.109, 0.284] & 0.009 [-0.092, 0.148] \\
+Distance + M2 & 0.833; 0.857; 0.927; 0.722; 0.882 & 0.844 & 0.077 & [0.776, 0.899] & 0.683 [0.628, 0.736] \\
+Distance + GraphCritic & 0.945; 0.782; 0.970; 0.641; 0.258 & 0.719 & 0.290 & [0.472, 0.922] & -0.134 [-0.316, 0.009] \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+% =====================================================================
+% End inlined tables/kbs_actor_critic_factorial.tex
+% =====================================================================
+
+
+Table~\ref{tab:kbs-factorial} and Fig.~\ref{fig:kbs-factorial} summarize the matched actor--critic factorial. The matched factorial reverses the implication suggested by the earlier post-hoc graph actor--graph critic observation. Averaged over critic types, the Distance actor's main effect is 0.616 $[0.484,0.737]$. Averaged over actor types, the GraphCritic main effect is $-0.058$ $[-0.239,0.094]$, and the actor-by-critic difference-in-differences is $-0.134$ $[-0.315,0.009]$. Only the actor-effect interval excludes zero. Flat+GraphCritic (0.170) is essentially unchanged from Flat+M2 (0.161), while Distance+GraphCritic (0.719, SD 0.290) is lower and much more variable than Distance+M2 (0.844, SD 0.077). Thus the controlled study supports the relational actor as the principal contributor; it does not support an independent graph-critic benefit or a positive actor--critic-alignment interaction.
+
+The historical reachability graph actor--graph critic has mean $\paperclaim{primary.gac_reachability_graph_critic.interception_rate.mean}{0.868}$, but it differs from the canonical Distance actor, was completed to five seeds after inspection of the initial result, and exceeds Distance($k=2$)+M2 by only $\paperclaim{effects.graph_actor_critic_minus_distance.interception.difference_mean}{0.024}$ with interval $[\paperclaim{effects.graph_actor_critic_minus_distance.interception.difference_ci95_lower}{-0.041},\paperclaim{effects.graph_actor_critic_minus_distance.interception.difference_ci95_upper}{0.089}]$. It is therefore retained as a post-hoc diagnostic rather than used to redefine the proposed method. The subsequently frozen $k=1$ Distance+M2 actor is higher at 0.976/0.977 on the common/precommitted-bank protocols, further weakening any claim that the strongest result requires a graph critic. The factorial therefore answers RQ3 primarily in favor of the actor representation rather than actor--critic representational alignment.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:kbs-factorial
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figs/kbs_actor_critic_factorial.pdf}
+    \caption{Canonical actor--critic factorial. Each point is a five-training-seed mean; connecting slopes visualize the critic simple effect for each actor.}
+    \label{fig:kbs-factorial}
+\end{figure*}
+
+
+\FloatBarrier
+\subsection{RQ4: OOD robustness and population/workload shifts}
+
+
+% =====================================================================
+% Inlined from tables/kbs_ood_generalization.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{OOD interception under the common Stage 3 scenario and seed manifests.}
+\label{tab:kbs-ood}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllllllll}
+\toprule
+method & 3/8 & 5/16 & 6/24 & 8/40 & dynamics & strategy & sector & observation \\
+\midrule
+Distance & 0.853 & 0.878 & 0.882 & 0.919 & 0.786 & 0.828 & 0.820 & 0.805 \\
+MAGAT & 0.562 & 0.586 & 0.604 & 0.634 & 0.505 & 0.556 & 0.626 & 0.529 \\
+CASEC & 0.387 & 0.415 & 0.437 & 0.464 & 0.328 & 0.358 & 0.413 & 0.360 \\
+Reachability Top-k & 0.540 & 0.564 & 0.604 & 0.602 & 0.502 & 0.517 & 0.581 & 0.521 \\
+Hungarian & 0.320 & 0.472 & 0.495 & 0.566 & 0.307 & 0.367 & 0.387 & 0.392 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+% =====================================================================
+% End inlined tables/kbs_ood_generalization.tex
+% =====================================================================
+
+
+The four population/workload cases change both capacity and workload: 3 defenders/8 attackers, 5/16, 6/24, and 8/40; the largest case also extends the horizon to 600 steps and uses four attacker modes. The dynamics/waves case reduces defender maximum speed to 7.2 and capture radius to 1.15, raises attacker minimum speed to 4.4, and changes wave timing. Split/Apollonius replaces the primary mix with two eight-attacker waves using coordinated-sector and candidate-line-point guidance. Sector concentration restricts attacker $y$ to $[15,28]$. Observation robustness combines staggered mixed-strategy waves with position/velocity noise (1.2/0.5), 0.15 missed detections, two-step communication delay, and 0.2 packet loss.
+
+Table~\ref{tab:kbs-ood} summarizes the OOD means, while Table~\ref{tab:kbs-ood-uncertainty} reports training-seed uncertainty and Figs.~\ref{fig:ood} and \ref{fig:ood-paired} visualize the comparison. The original $k=2$ distance-relation policy is strongest among the prespecified relational mechanisms in all eight reported OOD configurations, including the newly completed MAGAT-inspired and CASEC-inspired evaluations. Its interception ranges from 0.786 to 0.919 across these conditions, compared with 0.505--0.634 for MAGAT and 0.328--0.464 for CASEC. The focused frozen $k=1$ follow-up raises this range to 0.910--0.984 and exceeds $k=2$ in every condition, so the in-distribution gain is not obtained at the cost of relational coverage within this matrix. Learned relation selection therefore does not recover an OOD advantage over the fixed geometric prior in the tested population, dynamics, strategy, sector, or observation shifts. These experiments demonstrate compatible execution and comparative performance over the enumerated perturbation bundles; they do not establish unrestricted zero-shot scalability or isolate causal effects within a multi-factor bundle. Flat policies remain unavailable for changed population layouts because their flattened observation schemas are structurally incompatible.
+
+Checkpoint-level uncertainty is reported in Table~\ref{tab:kbs-ood-uncertainty}. Distance has sample SD 0.057--0.070 over the four population/workload cases, whereas MAGAT has SD 0.304--0.321 and CASEC 0.300--0.380. Paired by training seed, the Distance--MAGAT mean difference is 0.278--0.292 over these four cases; the bootstrap intervals exclude zero, although individual seed differences can be negative. Distance--CASEC mean differences are 0.445--0.466 and their intervals also exclude zero. These $n=5$ intervals characterize training-seed uncertainty; they are not episode-level significance tests.
+
+
+% =====================================================================
+% Inlined from tables/kbs_ood_with_uncertainty.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{Population/workload and environment generalization with training-seed uncertainty.}
+\label{tab:kbs-ood-uncertainty}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+condition & method & seed means & mean & sample SD & 95\% bootstrap CI \\
+\midrule
+3/8 & Distance Relation & 0.834; 0.865; 0.943; 0.749; 0.875 & 0.853 & 0.070 & [0.795, 0.905] \\
+3/8 & MAGAT-inspired PPO & 0.581; 0.089; 0.451; 0.750; 0.938 & 0.562 & 0.321 & [0.294, 0.795] \\
+3/8 & CASEC-inspired sparse PPO & 0.787; 0.815; 0.083; 0.075; 0.175 & 0.387 & 0.380 & [0.098, 0.676] \\
+3/8 & Reachability Top-k & 0.075; 0.871; 0.835; 0.843; 0.077 & 0.540 & 0.424 & [0.228, 0.853] \\
+5/16 & Distance Relation & 0.854; 0.893; 0.951; 0.789; 0.902 & 0.878 & 0.060 & [0.825, 0.922] \\
+5/16 & MAGAT-inspired PPO & 0.584; 0.144; 0.417; 0.870; 0.913 & 0.586 & 0.321 & [0.342, 0.830] \\
+5/16 & CASEC-inspired sparse PPO & 0.782; 0.828; 0.128; 0.120; 0.218 & 0.415 & 0.359 & [0.143, 0.688] \\
+5/16 & Reachability Top-k & 0.138; 0.824; 0.870; 0.870; 0.117 & 0.564 & 0.399 & [0.267, 0.861] \\
+6/24 & Distance Relation & 0.859; 0.884; 0.957; 0.802; 0.908 & 0.882 & 0.057 & [0.835, 0.928] \\
+6/24 & MAGAT-inspired PPO & 0.588; 0.203; 0.427; 0.875; 0.926 & 0.604 & 0.304 & [0.370, 0.838] \\
+6/24 & CASEC-inspired sparse PPO & 0.743; 0.817; 0.188; 0.175; 0.261 & 0.437 & 0.316 & [0.198, 0.676] \\
+6/24 & Reachability Top-k & 0.280; 0.822; 0.861; 0.890; 0.165 & 0.604 & 0.351 & [0.327, 0.865] \\
+8/40 & Distance Relation & 0.899; 0.913; 0.975; 0.868; 0.940 & 0.919 & 0.041 & [0.888, 0.953] \\
+8/40 & MAGAT-inspired PPO & 0.651; 0.200; 0.454; 0.906; 0.959 & 0.634 & 0.316 & [0.392, 0.876] \\
+8/40 & CASEC-inspired sparse PPO & 0.783; 0.842; 0.221; 0.179; 0.294 & 0.464 & 0.321 & [0.219, 0.709] \\
+8/40 & Reachability Top-k & 0.165; 0.866; 0.902; 0.919; 0.156 & 0.602 & 0.403 & [0.302, 0.902] \\
+dynamics/waves & Distance Relation & 0.723; 0.785; 0.902; 0.693; 0.828 & 0.786 & 0.084 & [0.723, 0.852] \\
+dynamics/waves & MAGAT-inspired PPO & 0.458; 0.071; 0.343; 0.777; 0.874 & 0.505 & 0.327 & [0.257, 0.752] \\
+dynamics/waves & CASEC-inspired sparse PPO & 0.677; 0.681; 0.078; 0.077; 0.127 & 0.328 & 0.321 & [0.088, 0.568] \\
+dynamics/waves & Reachability Top-k & 0.091; 0.758; 0.748; 0.816; 0.095 & 0.502 & 0.374 & [0.224, 0.779] \\
+strategy shift & Distance Relation & 0.798; 0.821; 0.925; 0.735; 0.863 & 0.828 & 0.071 & [0.773, 0.887] \\
+strategy shift & MAGAT-inspired PPO & 0.582; 0.112; 0.381; 0.849; 0.854 & 0.556 & 0.318 & [0.313, 0.798] \\
+strategy shift & CASEC-inspired sparse PPO & 0.677; 0.749; 0.036; 0.076; 0.250 & 0.358 & 0.335 & [0.095, 0.621] \\
+strategy shift & Reachability Top-k & 0.047; 0.809; 0.774; 0.826; 0.131 & 0.517 & 0.393 & [0.216, 0.809] \\
+sector & Distance Relation & 0.839; 0.782; 0.887; 0.686; 0.904 & 0.820 & 0.089 & [0.745, 0.884] \\
+sector & MAGAT-inspired PPO & 0.865; 0.000; 0.507; 0.818; 0.940 & 0.626 & 0.387 & [0.289, 0.886] \\
+sector & CASEC-inspired sparse PPO & 0.789; 0.830; 0.016; 0.074; 0.356 & 0.413 & 0.384 & [0.107, 0.719] \\
+sector & Reachability Top-k & 0.002; 0.834; 0.870; 0.877; 0.322 & 0.581 & 0.400 & [0.241, 0.866] \\
+observation & Distance Relation & 0.801; 0.821; 0.896; 0.680; 0.830 & 0.805 & 0.079 & [0.736, 0.862] \\
+observation & MAGAT-inspired PPO & 0.552; 0.096; 0.388; 0.722; 0.885 & 0.529 & 0.305 & [0.280, 0.753] \\
+observation & CASEC-inspired sparse PPO & 0.734; 0.706; 0.037; 0.132; 0.189 & 0.360 & 0.334 & [0.105, 0.614] \\
+observation & Reachability Top-k & 0.074; 0.758; 0.833; 0.836; 0.104 & 0.521 & 0.396 & [0.223, 0.818] \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+% =====================================================================
+% End inlined tables/kbs_ood_with_uncertainty.tex
+% =====================================================================
+
+
+The population labels are not a one-dimensional difficulty scale. The 3/8, 5/16, 6/24, and 8/40 configurations contain 2.667, 3.2, 4.0, and 5.0 scheduled attackers per defender, but also change wave counts, communication degree, arrival schedules, and engagement opportunities. All have a 120-s horizon; 8/40 uses four waves rather than three. Under Distance, the mean observed peak active-attacker counts are 3.464, 6.092, 8.556, and 10.072, while all defenders remain active on average and 8, 16, 24, and 40 attackers are spawned. A larger population can therefore create more interception opportunities and more parallel capacity rather than simply a harder normalized workload. Historical telemetry did not record time-averaged simultaneous attackers, so we report the observed peak and do not reconstruct an unlogged mean.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:ood
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figs/kbs_ood_heatmap.pdf}
+    \caption{Interception under tested population, dynamics, attacker-strategy, sector, and observation shifts. Each cell averages five frozen training checkpoints over the shared 100-scenario condition manifest.}
+    \label{fig:ood}
+\end{figure*}
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:ood-paired
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figs/kbs_ood_paired_differences.pdf}
+    \caption{Paired training-seed OOD differences. Positive values favor Distance; $n=5$ per condition and comparison.}
+    \label{fig:ood-paired}
+\end{figure*}
+
+
+\FloatBarrier
+\subsection{Training stability}
+
+Figs.~\ref{fig:kbs-stability} and \ref{fig:kbs-selectors} summarize the training trajectories and selector diagnostics. The final-phase logs contain policy loss, value loss, entropy, approximate KL divergence, clip fraction, actor and critic gradient norms, learning rate, rollout return, and rollout interception for all three relevance mechanisms. MAGAT additionally logs attention entropy, maximum attention weight, and attention mass by entity type, while CASEC logs relation-score dispersion, auxiliary loss, proxy error, and overlap with distance-selected edges. Validation interception is recorded independently of rollout interception. Across five seeds, both learned selectors exhibit substantially larger dispersion in final outcome and learning trajectories than Distance Relation. This pattern is consistent with---but does not prove---the hypothesis that learned relevance introduces an additional coupled optimization problem on top of continuous control. We therefore treat stability as supporting behavioral evidence rather than as a causal mechanism claim. Adjacent-checkpoint CASEC edge overlap cannot be reconstructed because checkpoint-specific masks were not logged.
+
+Using each selector diagnostic's mean over the final 20\% of training, MAGAT final performance has descriptive Spearman correlation $\rho=-0.80$ with attention entropy and $\rho=0.80$ with maximum attention concentration ($n=5$). CASEC performance has $\rho=0.40$ with score dispersion, $\rho=-0.90$ with pairwise-proxy error, and $\rho=-0.50$ with overlap to distance-selected edges ($n=5$). These unstable small-sample associations motivate hypotheses but provide no causal evidence; exact descriptive $p$-values are retained in the generated analysis report.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:kbs-stability
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figs/kbs_training_stability.pdf}
+    \caption{Training and validation interception across five seeds. Thin lines are individual seeds and heavy lines are seed means where logging steps align.}
+    \label{fig:kbs-stability}
+\end{figure*}
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:kbs-selectors
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figs/kbs_selector_diagnostics.pdf}
+    \caption{Selector diagnostics and final performance. Each panel contains only five training seeds and supports descriptive, not causal, interpretation.}
+    \label{fig:kbs-selectors}
+\end{figure*}
+
+
+\FloatBarrier
+\subsection{Mission--safety trade-off}
+
+
+% =====================================================================
+% Inlined from tables/safety_results.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{Frozen common-test safety exposure. Events, pair-steps, and contact duration are distinct.}
+\label{tab:safety}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & Coll. starts & Pair-steps & Contact s & Episodes & Min. sep. & Boundary starts & Boundary s \\
+\midrule
+Flat IPPO & 1.21 & 3.97 & 0.79 & 0.67 & 1.52 & 1.93 & 3.85 \\
+M1 MAPPO & 0.49 & 4.84 & 0.97 & 0.28 & 6.54 & 0.83 & 7.23 \\
+M2 MAPPO & 1.09 & 3.13 & 0.63 & 0.48 & 4.01 & 1.29 & 3.08 \\
+DeepSets & 0.94 & 3.16 & 0.63 & 0.55 & 2.18 & 1.88 & 3.39 \\
+Distance relation & 2.02 & 6.84 & 1.37 & 0.83 & 0.92 & 2.31 & 4.06 \\
+Reachability relation & 0.71 & 1.78 & 0.36 & 0.41 & 5.25 & 1.57 & 2.64 \\
+Reachability top-k & 1.09 & 5.30 & 1.06 & 0.47 & 5.69 & 1.48 & 2.51 \\
+Flat actor + graph critic & 0.58 & 2.20 & 0.44 & 0.39 & 4.42 & 0.30 & 0.45 \\
+Graph actor + graph critic & 1.81 & 6.27 & 1.25 & 0.82 & 0.97 & 2.42 & 4.05 \\
+MAGAT-inspired PPO & 1.54 & 15.85 & 3.17 & 0.62 & 3.16 & 1.15 & 2.33 \\
+CASEC-inspired sparse PPO & 1.14 & 6.35 & 1.27 & 0.49 & 4.14 & 1.29 & 2.38 \\
+Hungarian & 0.66 & 9.06 & 1.81 & 0.50 & 2.48 & 4.34 & 29.09 \\
+Random & 0.75 & 7.85 & 1.57 & 0.44 & 4.40 & 8.07 & 78.81 \\
+\bottomrule
+\end{tabular}
+}%
+\end{table*}
+% =====================================================================
+% End inlined tables/safety_results.tex
+% =====================================================================
+
+
+Table~\ref{tab:safety} and Figs.~\ref{fig:mission-safety} and \ref{fig:mission-safety-seeds} summarize the mission--safety evidence. The interception gain is not a matched-interception safety result. Relative to DeepSets, the distance-relation policy adds 1.08 collision starts and 0.74~s of collision contact per episode. MAGAT's mean collision-contact duration is $\paperclaim{safety.magat_inspired_ppo.collision_contact_time_seconds.mean}{3.17}$~s, compared with $\paperclaim{safety.casec_inspired_sparse_ppo.collision_contact_time_seconds.mean}{1.27}$~s for CASEC. The graph actor--graph critic records $\paperclaim{safety.gac_reachability_graph_critic.unique_collision_events.mean}{1.808}$ collision starts and $\paperclaim{safety.gac_reachability_graph_critic.collision_contact_time_seconds.mean}{1.254}$~s of contact. These are joint mission--safety observations, not evidence of a safety mechanism or a matched-interception comparison.
+
+Higher interception performance is accompanied by more aggressive behavior and greater collision exposure for the Distance policy. Across its five seeds, interception ranges from 0.722 to 0.927, collision starts from 1.53 to 2.44 per episode, collision contact from 0.788 to 2.076~s, and episodes-with-collision frequency from 0.77 to 0.88. The within-method interception--contact Spearman correlation is $\rho=-0.50$ at $n=5$ and is only descriptive. Seed-level minimum separation and boundary contact are reported alongside these quantities rather than collapsed into return.
+
+The focused $k=1$ actor does not obtain its gain by increasing mean contact duration relative to $k=2$: its common-test collision contact is 1.221~s per episode versus 1.368~s for $k=2$, and the corresponding confirmatory values are 1.247 and 1.271~s. This simultaneous mission improvement and modest contact reduction is encouraging, but it is not a safety-at-matched-interception experiment and does not establish formal constraint satisfaction. The more weakly performing $k=4$ and all-valid policies also have lower contact duration, illustrating why collision exposure cannot be interpreted without mission competence.
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:mission-safety
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figs/kbs_mission_safety_tradeoff.pdf}
+    \caption{Mission--safety trade-off for the relational mechanisms. Higher mission performance does not imply lower collision exposure.}
+    \label{fig:mission-safety}
+\end{figure*}
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:mission-safety-seeds
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figs/kbs_mission_safety_seed_scatter.pdf}
+    \caption{Seed-level mission--safety observations. Correlations use five training seeds per method and are descriptive.}
+    \label{fig:mission-safety-seeds}
+\end{figure*}
+
+
+\FloatBarrier
+\subsection{Computational cost}
+
+Table~\ref{tab:kbs-compute} and Fig.~\ref{fig:runtime} summarize the controlled computational comparison. The controlled synchronized benchmark uses identical devices, warm-up, iteration count, and actor batch shapes. Distance Relation has 70,164 actor parameters and median CPU latency of 350.9/418.1~$\mu$s at batches 1/4. MAGAT-inspired PPO has 65,124 parameters and 427.2/512.4~$\mu$s; CASEC-inspired sparse PPO has 72,902 and 499.2/597.8~$\mu$s. CUDA latency at these small batches is dominated by launch and synchronization overhead. Distance and CASEC logically retain at most four vehicle relations plus context, but padded dense computation prevents logical pruning from yielding proportional physical speedups. The reported rollout throughput is a median from historical final-phase logs and includes simulator and vectorization overhead; it is not a controlled actor-latency measurement. Defensible historical training wall time was not recorded.
+
+The budget-specific benchmark reaches the same conclusion. All four Distance actors contain 70,164 parameters, while CPU batch-four medians are 413.4, 413.1, 402.0, and 372.1~$\mu$s for $k=1$, $k=2$, $k=4$, and all valid. These small non-monotonic differences reflect dense padded execution and measurement variation, not complexity proportional to the logical degree. The strong $k=1$ result is therefore an accuracy and optimization finding rather than a demonstrated latency advantage.
+
+Against the 0.2-s control period, synchronized batch-four CPU latency consumes 0.052\% for DeepSets, 0.209\% for Distance, 0.205\% for Reachability Top-$k$, 0.256\% for MAGAT, and 0.299\% for CASEC. The corresponding CUDA fractions are 0.126--0.620\%. All measured actors are comfortably below the simulator's control-period budget on the benchmark hardware. This timing result does not make Distance cheaper than DeepSets and does not include sensing, communication, or flight-stack latency.
+
+
+% =====================================================================
+% Inlined from tables/kbs_computational_cost.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{Synchronized inference cost and logical relation counts.}
+\label{tab:kbs-compute}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllllllllll}
+\toprule
+method & actor params & critic params & CPU b1 us & CPU b4 us & CUDA b1 us & CUDA b4 us & CUDA peak MB & rollout env steps s & candidate relations & retained or weighted \\
+\midrule
+DeepSets & 29428 & 48513 & 84.7 & 103.2 & 233.5 & 252.9 & 46.9 & 522.6 & not explicit & not explicit \\
+Distance Relation & 70164 & 48513 & 350.9 & 418.1 & 888.5 & 929.8 & 62.8 & 508.6 & 24 & at most 4 + context \\
+MAGAT-inspired PPO & 65124 & 48513 & 427.2 & 512.4 & 1025.6 & 1076.3 & 64.6 & 654.2 & 24 + context & all valid weighted \\
+CASEC-inspired sparse PPO & 72902 & 48513 & 499.2 & 597.8 & 1219.1 & 1240.8 & 64.0 & 635.4 & 24 & at most 4 + context \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+% =====================================================================
+% End inlined tables/kbs_computational_cost.tex
+% =====================================================================
+
+
+
+% ---------------------------------------------------------------------
+% Figure: fig:runtime
+% ---------------------------------------------------------------------
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figs/kbs_computational_comparison.pdf}
+    \caption{Controlled model-size and inference-latency comparison. Latencies are synchronized complete actor calls, not per-agent amortized times.}
+    \label{fig:runtime}
+\end{figure*}
+
+
+\FloatBarrier
+% =============================================================================
+% 7. Discussion
+% =============================================================================
+\section{Discussion}
+
+\subsection{Relational inductive bias as the principal source of improvement}
+
+The matched experiments support a clear hierarchy of representational effects. A curriculum-matched ordered-vector actor reaches 0.161 interception, DeepSets reaches 0.459, the Distance actor without derived threat features reaches 0.722, and the original complete $k=2$ Distance Relation actor reaches 0.844; the confirmatory means are 0.166, 0.456, 0.734, and 0.849. This progression indicates that entity structure alone is insufficient to explain the result: the largest additional gain appears when explicit typed pairwise geometry and deterministic relevance selection are introduced. The derived threat features then provide a further, smaller improvement. The focused budget study sharpens the hierarchy: the complete $k=1$ actor reaches 0.976 on the common protocol and 0.977 on the precommitted 400-scenario bank. The evidence therefore supports the relational actor---and specifically its selective information bottleneck---as the principal source of performance rather than a generic consequence of curriculum exposure or centralized value estimation.
+
+The matched actor--critic factorial reinforces this interpretation. Averaging across critic types, the relational actor has a large positive main effect whose bootstrap interval excludes zero, whereas the graph-critic main effect and actor--critic interaction intervals span zero. Moreover, replacing the M2 critic with the graph critic increases seed dispersion for the Distance actor. The earlier high-performing reachability graph actor--graph critic configuration should therefore be interpreted as an architecture-specific post-hoc observation rather than evidence that relational alignment is generally beneficial.
+
+\subsection{Why can a fixed geometric prior outperform learned relevance?}
+
+Distance Relation, MAGAT-inspired PPO, and CASEC-inspired sparse PPO differ primarily in how they decide which observed relations deserve influence. Learned attention and learned sparsification are more expressive because relevance can vary with context. That expressiveness, however, must be optimized from the same trajectory data used to learn continuous interception control. The fixed distance rule removes one degree of freedom from the learning problem and supplies a stable neighborhood from the first rollout. The markedly smaller training-seed dispersion of Distance Relation is consistent with this optimization-bias interpretation. The budget study adds a second observation: even under the same fixed scoring rule, admitting more relations degrades both the mean and seed stability. Selection quality is therefore not exhausted by choosing a physically meaningful score; the capacity of the information channel is itself consequential.
+
+This interpretation should remain conditional. The experiments do not establish that learned attention, learned sparse graphs, or larger neighborhoods are intrinsically inferior. Different supervision, stronger regularization, a larger training budget, richer mission feedback, or a task whose decisive interaction is not the nearest one could alter the comparison. The budget curve also does not by itself distinguish credit-assignment difficulty, optimization variance, and behavioral interference among messages. The defensible conclusion is narrower: \emph{under the tested PPO pipeline and mission-feedback structure, the additional flexibility of the learned selectors and the additional information of denser fixed neighborhoods do not compensate for their optimization burden}.
+
+The threat-feature ablation further clarifies the role of domain knowledge. Removing time-to-penetration, urgency, and reachability-margin fields reduces the mean from 0.844 to 0.722, demonstrating that derived knowledge is useful after relevant relations have been selected. Conversely, replacing distance-based relevance with the tested analytical reachability ranking yields a lower and substantially more variable result. The evidence therefore favors a hybrid representation in which simple geometry determines \emph{which} relations enter the actor while learned nonlinear processing can exploit both direct and derived features within those retained relations. This result concerns the implemented approximations and normalizations and should not be generalized to formal reachability analysis \citep{mitchell2005reachability}.
+
+\subsection{Generalization, safety, and computational implications}
+
+The same parameter-shared actor executes without architectural modification across the tested population/workload shifts. The frozen $k=1$ actor exceeds $k=2$ in all eight OOD means, with paired $k=1-k=2$ differences from 0.065 to 0.159 and bootstrap intervals above zero in every condition. This supports robustness of the aggressive bottleneck over the enumerated shifts, not unrestricted scalability: population, workload, horizon, and attacker modes are not varied independently in every condition, so the matrix remains a collection of bundled stress tests rather than a causal scaling law.
+
+Mission performance is also not synonymous with safe behavior. Distance Relation improves interception while increasing collision exposure relative to several weaker methods, indicating a more aggressive interception strategy. The paper therefore reports mission and safety metrics jointly rather than presenting interception as a universal utility measure. Likewise, logical top-$k$ sparsity does not translate into proportional runtime savings in the current padded implementation. The contribution is an information-selection bias, not a sparse-kernel efficiency claim.
+
+\subsection{Implications for knowledge-guided MARL}
+
+The broader implication is that relational knowledge need not be elaborate to be useful, but it should be selective. When a domain supplies a reliable, low-dimensional cue for immediate interaction relevance, encoding that cue can reduce the burden placed on end-to-end learning while preserving expressive nonlinear control downstream. The $k=1$ result adds an information-bottleneck interpretation: retaining only the most immediate relation of each semantic type can outperform both a less selective geometric graph and learned relevance, despite identical downstream capacity. For knowledge-based intelligent systems, this suggests a practical design principle: use prior knowledge to constrain both \emph{where} and \emph{how broadly} the learner should reason when the prior is trustworthy, and reserve model capacity for learning \emph{how} to act on the retained interactions. The present UAV-defense study provides controlled evidence for this principle in one continuous multi-agent domain; confirming its generality requires new tasks and prospectively researcher-blind protocols.
+
+
+\subsection{Relational bottleneck versus mission-level information}
+
+The strict-local comparison isolates execution-time information rather than changing the learning machinery: relation budget, typed message functions, centralized critic, reward, curriculum, PPO hyperparameters, and validation rule are held fixed. Removing assignment, communication-only teammate information, attacker group labels, and global mission-progress fields changes the precommitted-bank mean interception from 0.977 to 0.968. The canonical-minus-strict paired difference is 0.009 with a 95\% bootstrap interval of $[-0.0003,0.0212]$, so the five-seed evidence does not establish that mission-service information is responsible for a reliable mean-interception advantage.
+
+The result directly addresses the deployment information boundary. Most of the mission-rate capability survives when the actor is restricted to locally available execution information. This supports the interpretation that the selective geometric bottleneck, rather than simulator-global mission counters, explains the dominant interception gain. At the same time, perfect-defense frequency decreases from 0.770 to 0.706 and collision-contact duration increases from 1.247 to 1.664~s per episode. Mission-service inputs may therefore improve coordination quality or safety-related behavior even when their effect on average interception is small. Because paired seed-level uncertainty for these safety deltas is not available in the supplied summary artifact, we treat the safety interpretation as descriptive rather than inferential.
+
+The strict-local actor also exceeds the original $k=2$ mean across all eight tested OOD conditions according to the completed repository evaluation. This demonstrates that the high-performance regime is not contingent on the canonical mission-service interface within the tested stress matrix. It does \emph{not}, however, convert the canonical configuration into a communication-free policy, nor does it establish real-world onboard feasibility. The two configurations should remain explicitly distinguished: canonical \method{} uses local sensing plus mission-service support, whereas strict-local \method{} removes those nonlocal actor inputs.
+
+% REV2 NOTE: The uploaded artifacts state that strict-local $k=1$ exceeds canonical $k=2$
+% in all eight OOD conditions, but they do not include the exact strict-local OOD seed-level
+% values. If the repository report contains those values, add a compact appendix table with
+% canonical $k=1$, strict-local $k=1$, and $k=2$ means/SDs for all eight conditions.
+
+
+
+\section{Limitations}
+
+\begin{itemize}[leftmargin=*]
+    \item The original seven-method comparison was frozen before access to the committed 400-scenario confirmatory bank, and its ranking was reproduced there. The focused budget variants were trained only after that original evaluation had been completed. Their checkpoints were frozen before their own rollouts on the same bank, but the bank was no longer researcher-blind; the $k=1/k=4$/all-valid results on that bank should therefore be interpreted as frozen-checkpoint evaluation on a precommitted bank rather than as a second untouched confirmation.
+
+    \item The canonical actor uses mission-level and simulator-maintained fields and should be described as decentralized execution with mission-service support. The completed strict-local $k=1$ ablation preserves nearly all mean interception performance (0.968 versus 0.977 on the precommitted bank), but its perfect-defense frequency is lower and its mean collision-contact duration is higher. The strict-local result remains simulation-only and does not establish onboard deployment feasibility.
+    \item The strongest $k=1$ follow-up has now been evaluated on the eight enumerated OOD conditions and exceeds the original $k=2$ actor in all eight condition means, with paired training-seed intervals above zero. This finite bundled matrix does not establish unrestricted scalability or isolate every shifted factor.
+
+    \item The evidence is simulation-only and does not establish real-world flight performance.
+    \item The distance-relation policy increases collision exposure relative to safer but weaker methods.
+    \item The OOD evidence is limited to the explicitly tested population and perturbation configurations.
+    \item Flat policies cannot be evaluated at changed capacities without changing their fixed input layout.
+    \item Distance pruning is logical; the padded dense implementation does not obtain proportional runtime or memory savings. Accordingly, the $k=1$ advantage is not a measured sparse-compute advantage.
+    \item The analytical reachability result applies only to the tested feature formulation and training setup.
+    \item The curriculum-matched controls and factorial were specified after the earlier Stage~3 results were known. They are controlled five-seed follow-up evidence on a frozen common-test protocol, not a prospectively untouched confirmatory experiment.
+    \item The factorial has only five training seeds per cell. Its critic and interaction intervals are wide, so failure to exclude zero is not proof that critic structure can never matter.
+    \item Historical graph-critic seeds 3--4 were trained and evaluated after the original three-seed sealed result was observed, and the historical reachability graph actor--graph critic has not received the full OOD matrix.
+    \item MAGAT-inspired PPO and CASEC-inspired sparse PPO were designed after earlier final results were known. Their completed common-test and OOD evaluations reuse frozen protocols, and the methods are adaptations rather than exact reproductions of the original discrete-action algorithms.
+    \item The relation-budget curve is based on four deliberately focused settings and five training seeds each. It establishes a strong non-monotonic empirical pattern in this task, but it neither identifies a universal optimal $k$ nor isolates the causal optimization mechanism behind the degradation at larger budgets.
+\end{itemize}
+
+% =============================================================================
+% 9. Conclusion
+% =============================================================================
+
+\section{Conclusion}
+
+This study examined how relational knowledge should enter continuous-control MARL using multi-UAV defense as a structured decision-making testbed. In the prespecified comparison, the $k=2$ Distance Relation actor achieved 0.844 interception, compared with 0.459 for DeepSets, 0.576 for MAGAT-inspired learned attention, and 0.374 for CASEC-inspired learned sparsification. An independently committed 400-scenario confirmatory bank reproduced the original method ordering. A curriculum-matched flat control and a derived-threat-feature ablation further showed that the dominant gain is associated with explicit relational structure rather than unequal curriculum exposure or analytical threat features alone, while a matched actor--critic factorial localized the principal effect to the actor representation rather than to a graph critic or positive actor--critic interaction.
+
+The focused relation-budget study produced the strongest result. With the architecture, parameters, critic, reward, curriculum, and optimizer unchanged, reducing the per-type relation budget from $k=2$ to $k=1$ increases common-test interception from 0.844 to 0.976 and yields 0.977 on the precommitted 400-scenario evaluation bank with a sample SD of only 0.008. In contrast, $k=4$ and all-valid variants fall to approximately 0.44 and 0.41 with much greater seed dispersion. Frozen $k=1$ checkpoints also exceed $k=2$ across all eight tested population/workload and environment shifts, with paired training-seed intervals favoring the tighter bottleneck in every condition. The evidence therefore identifies relational bandwidth, not graph density alone, as a consequential inductive bias.
+
+The strict-local ablation strengthens this interpretation. Removing mission-service and simulator-global actor inputs reduces the precommitted-bank mean only from 0.977 to 0.968, and the paired interception interval includes zero. Thus most of the mission-rate advantage persists without those inputs. However, perfect-defense frequency decreases and collision-contact duration increases, showing that mission-level information can still affect coordination quality and safety-related behavior even when mean interception changes little.
+
+The conclusion remains task-conditional. The study is simulation-only; the canonical actor is not communication-free; the learned MAGAT/CASEC baselines are continuous-control adaptations rather than exact reproductions; the padded implementation does not realize sparse-kernel computational savings; and the relation-budget variants were evaluated on a 400-scenario bank that had already been accessed for the earlier seven-method comparison. Within those boundaries, the controlled decomposition supports a clear knowledge-design principle: \emph{both the source and the bandwidth of relational information are first-order design decisions in continuous MARL}. When reliable geometry identifies the interaction manifold, aggressively restricting the learner to the most immediate semantically typed relations can improve both performance and training reproducibility while leaving nonlinear continuous control to the policy network.
+
+% =============================================================================
+% Appendices
+% =============================================================================
+\FloatBarrier
+\appendix
+
+\section{Execution-time information audit}
+\label{app:execution-audit}
+
+
+% =====================================================================
+% Inlined from tables/kbs_execution_information_audit.tex
+% =====================================================================
+\begin{table*}[t]
+\centering\scriptsize
+\caption{Execution-time information audit. A: onboard; B: local sensing/tracking; C: pre-mission fixed; D: mission broadcast; E: simulator-global; F: training-only centralized.}
+\label{tab:execution-information}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllllll}
+\toprule
+Feature & Use & Class & Local & Broadcast & Leakage & Code source \\
+\midrule
+ego pose, motion, energy, active & actor & A & yes & no & no & observations/builder.py:56-62 \\
+defense-line distance & actor & A+C & yes & no & no & observations/builder.py:63 \\
+remaining horizon & actor & A+C & yes & no & no & observations/builder.py:64,186 \\
+local active-defender fraction & actor & B & yes & no & no & observations/builder.py:81-85 \\
+assigned-target-active & actor & D/E & no & yes & yes & observations/builder.py:66-69 \\
+role & actor & D & no & yes & conditional & observations/builder.py:67-69 \\
+teammate relative state & actor & B/D & partly & remote tracks & conditional & observations/builder.py:73-113 \\
+teammate active and energy & actor & B/D & partly & remote tracks & conditional & observations/builder.py:95-111 \\
+communication-link indicator & actor & D & no & yes & no & observations/builder.py:105-109 \\
+same-target indicator & actor & D/E & no & yes & yes & observations/builder.py:90-94,110 \\
+attacker relative state & actor & B & yes & no & no & observations/builder.py:115-166 \\
+penetration time, urgency, margin & actor & B+C & yes & no & no & observations/builder.py:123-157 \\
+track confidence and age & actor & B & yes & no & no & observations/builder.py:158-159 \\
+attacker group ID & actor & E & no & yes & yes & observations/builder.py:160-164 \\
+visible-attacker fraction & actor context & B & yes & no & no & observations/builder.py:167-181 \\
+spawn progress & actor context & E & no & yes & yes & observations/builder.py:182 \\
+interception fraction & actor context & E & no & yes & yes & observations/builder.py:183 \\
+penetration fraction & actor context & E & no & yes & yes & observations/builder.py:184 \\
+nearest visible attacker line distance & actor context & B+C & yes & no & no & observations/builder.py:168-186 \\
+centralized global state & critic only & F & no & no & not in actor & observations/centralized\_state.py:13-49 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+% =====================================================================
+% End inlined tables/kbs_execution_information_audit.tex
+% =====================================================================
+
+
+Table~\ref{tab:execution-information} provides the field-level execution-information audit. The strict-local ablation sets \path{observation.strict_local_actor=true}. It removes communication-only teammate visibility and zeros assignment-active, role, same-target, link, attacker-group, spawn-progress, interception-progress, and penetration-progress inputs while preserving tensor dimensions. Its experimental definition and results are reported in the main execution-information section; this appendix records the field-level audit.
+
+\section{Exact graph and control definitions}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Distance-relation graph inputs and transformations. Position and velocity entries are relative to the ego unless identified as global.}
+\label{tab:graph-definitions}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Object & Raw dimension & Features used & Transformation/output\\
+\midrule
+Ego node & 14 & all ego features in Table~\ref{tab:features} & type MLP $14\to40\to40$\\
+Teammate node & 12 & all teammate features in Table~\ref{tab:features} & shared type MLP $12\to40\to40$\\
+Attacker node & 14 & all visible attacker features in Table~\ref{tab:features} & shared type MLP $14\to40\to40$\\
+Mission-summary node & 6 & sensed count/line distance, horizon, and global mission counters & type MLP $6\to40\to40$\\
+Defender edge & 8 & $\Delta x,\Delta y,\Delta v_x,\Delta v_y,d,\sin\beta,\cos\beta,$ communication & edge MLP $8\to32\to32$\\
+Attacker edge & 8 & $\Delta x,\Delta y,\Delta v_x,\Delta v_y,d,\sin\beta,\cos\beta,$ confidence & edge MLP $8\to32\to32$\\
+Pruning & masks & negative normalized distance within each relation type & retain nearest $k$; lower slot breaks ties\\
+Aggregation & messages & valid defender and attacker messages separately & masked means; zero for empty neighborhood\\
+Update & 160 & ego, defender mean, attacker mean, mission message & $160\to40\to40$, residual + layer norm, twice\\
+Actor head & 40 & final ego embedding & tanh $40\to128\to2$ mean; learned clipped log std\\
+Motion command & 2 & squashed Gaussian output in $[-1,1]^2$ & acceleration $2u^a$; turn rate $1.2u^\omega$\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Reward definition}
+
+The exact reward is given in Eq.~\eqref{eq:reward} and Table~\ref{tab:reward}. Interception, penetration, collision-pair occupancy, boundary contact, energy, elapsed steps, active resources, and invalid-action corrections are training terms. Interception rate, perfect defense, unique collision starts, collision contact duration, episodes with collision, minimum separation, boundary entries, and boundary-contact duration are evaluation metrics; they are not silently added to the reward.
+
+\section{Per-seed primary results}
+
+
+% =====================================================================
+% Inlined from tables/per_seed_statistics.tex
+% =====================================================================
+\begin{table*}[t]
+\centering
+\small
+\caption{Per-training-seed frozen common-test interception and across-seed statistics.}
+\label{tab:seed-statistics}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+Method & n & Seed 0 & Seed 1 & Seed 2 & Seed 3 & Seed 4 & Mean & SD & Median & IQR & CI low & CI high \\
+\midrule
+Flat IPPO & 5 & 0.403 & 0.251 & 0.307 & 0.239 & 0.344 & 0.309 & 0.068 & 0.307 & 0.093 & 0.258 & 0.361 \\
+M1 MAPPO & 5 & 0.116 & 0.119 & 0.122 & 0.093 & 0.123 & 0.115 & 0.012 & 0.119 & 0.006 & 0.104 & 0.122 \\
+M2 MAPPO & 5 & 0.255 & 0.129 & 0.266 & 0.292 & 0.127 & 0.214 & 0.079 & 0.255 & 0.137 & 0.154 & 0.274 \\
+DeepSets & 5 & 0.577 & 0.532 & 0.127 & 0.584 & 0.474 & 0.459 & 0.191 & 0.532 & 0.103 & 0.288 & 0.571 \\
+Distance relation & 5 & 0.833 & 0.857 & 0.927 & 0.722 & 0.882 & 0.844 & 0.077 & 0.857 & 0.050 & 0.776 & 0.899 \\
+Reachability relation & 5 & 0.793 & 0.807 & 0.133 & 0.132 & 0.523 & 0.478 & 0.335 & 0.523 & 0.660 & 0.211 & 0.745 \\
+Reachability top-k & 5 & 0.107 & 0.793 & 0.839 & 0.868 & 0.123 & 0.546 & 0.394 & 0.793 & 0.716 & 0.251 & 0.841 \\
+Flat actor + graph critic & 5 & 0.397 & 0.122 & 0.115 & 0.104 & 0.112 & 0.170 & 0.127 & 0.115 & 0.011 & 0.109 & 0.284 \\
+Graph actor + graph critic & 5 & 0.892 & 0.905 & 0.864 & 0.862 & 0.818 & 0.868 & 0.033 & 0.864 & 0.030 & 0.842 & 0.892 \\
+MAGAT-inspired PPO & 5 & 0.532 & 0.148 & 0.335 & 0.903 & 0.960 & 0.576 & 0.353 & 0.532 & 0.568 & 0.300 & 0.852 \\
+CASEC-inspired sparse PPO & 5 & 0.670 & 0.783 & 0.112 & 0.104 & 0.199 & 0.374 & 0.327 & 0.199 & 0.558 & 0.126 & 0.626 \\
+\bottomrule
+\end{tabular}
+}%
+\end{table*}
+% =====================================================================
+% End inlined tables/per_seed_statistics.tex
+% =====================================================================
+
+
+Table~\ref{tab:seed-statistics} reports the per-training-seed primary results. All reported learned methods now have $n=5$, and the bootstrap treats these training seeds---not the 100 evaluation episodes---as the replicate. For M1 and both graph-critic rows, seeds 3--4 are a post-hoc completion and are not presented as part of the original frozen access protocol.
+
+\section{Reproducibility information}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Frozen software, hardware, and source provenance. The training-source commit recorded in run manifests predates the final Stage~3 freeze commit; both are reported for distinct purposes.}
+\label{tab:provenance}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Item & Frozen value\\
+\midrule
+Stage~3 tag / peeled commit & \texttt{stage3-v0.3.0} / \path{dd5873fe36a3f61fa0f42f1d4ffb8f26c3ccc5f5}\\
+Training-run manifest commit & \path{7098e9b106bc5c64d068d9e9e21e55246656eed1}\\
+Package / Python & \paperclaim{software_hardware.package_version}{0.3.0} / 3.14.4\\
+PyTorch / CUDA & \paperclaim{software_hardware.torch_version}{2.12.0+cu130} / \paperclaim{software_hardware.cuda_version}{13.0}\\
+GPU & \paperclaim{software_hardware.gpu}{NVIDIA GeForce RTX 5090}\\
+Actor / critic parameters & \paperclaim{software_hardware.actor_parameter_count}{70164} / \paperclaim{software_hardware.critic_parameter_count}{48513}\\
+Validation seed-file SHA-256 & \path{6d77e7c2398fd04d6e9fb596433651352ac8bd6926ca3594c4c8bedccea68b91}\\
+Sealed seed-file SHA-256 & \path{5140f107c7edb513b36fdfbcc258319da8ea83dde6f1d77a877ea788fa186a0f}\\
+OOD seed-file SHA-256 & \path{d5109ad984749ffec8706aee14ad702460b35e78ab0b83fdf2d6050bb36c0255}\\
+Confirmatory seed-file SHA-256 & \path{2ea15cc85f9c4387e4f0c1bbcec79eab406d21abafa5ea8da58e9cb9a19729f0}\\
+Seven-method freeze registry SHA-256 & \path{a34ac484a6ebb76f99e5df163206f60377217fb1e8b0b18315d862f92e13a8a2}\\
+Relation-budget freeze registry SHA-256 & \path{76f8c52c04329560062d470100032a01ddb63b7031db816b52d8d6f5b16e5f64}\\
+Environment-config SHA-256 & \path{b6e237dba0666f745d56e3b6cebef5f08a9d48c106a8e839d6106f8c032da577}\\
+Learning-config SHA-256 & \path{08cab9acf4d4510509ea53661384bbadfc7a02877b23b466baa3ca9e5561a24d}\\
+Stage~3 archive SHA-256 & \path{edbfa5ba28b31c1f24e4f2cf3fa734def30f60aba1163b1b5c039f071b256c95}\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{SHA-256 digests of the five retained original $k=2$ distance-relation \texttt{best\_mission.pt} checkpoints. Digests for all relation-budget checkpoints are recorded in \texttt{reports/kbs\_topk\_method\_freeze.json}.}
+\label{tab:checkpoint-hashes}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{cl}
+\toprule
+Training seed & SHA-256\\
+\midrule
+0 & \texttt{2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e}\\
+1 & \texttt{3d8fb0b5881111e2033a82c6361424e6c1660dc619db133607fb704ab58f260b}\\
+2 & \texttt{1e787d51eefffd2204e01ad2a8f7edf1d850131c89fd7ea68f8766fd2e008f45}\\
+3 & \texttt{a70ae7d5a7a9afe4cfe56522de2d07bedde7971c9e6876a45e25aa28a90074ae}\\
+4 & \texttt{e9711b9ffb726ad8344c5018ab85dcd01615ff47180cf71600e9c7047bb1fe4e}\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% =============================================================================
+% References
+% =============================================================================
+\bibliographystyle{cas-model2-names}
+\bibliography{cas-refs}
+
+\end{document}

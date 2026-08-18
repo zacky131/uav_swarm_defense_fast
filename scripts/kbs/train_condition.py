@@ -100,11 +100,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.smoke:
         if args.print_only:
-            print(
-                json.dumps(
-                    [command(args.condition, "bridge", args.seed, smoke=True)], indent=2
-                )
-            )
+            print(json.dumps([command(args.condition, "bridge", args.seed, smoke=True)], indent=2))
             return 0
         _smoke(args.condition, args.seed, args.overwrite_smoke)
         return 0

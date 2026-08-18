@@ -186,9 +186,7 @@ def test_mixed_vector_has_stable_capacity_and_balanced_initial_slots() -> None:
     ("population", "active_count"),
     [("3d8a", 3), ("4d12a", 4), ("5d16a", 5), ("6d24a", 6)],
 )
-def test_active_defenders_span_line_by_active_count(
-    population: str, active_count: int
-) -> None:
+def test_active_defenders_span_line_by_active_count(population: str, active_count: int) -> None:
     config = load_config(f"configs/journal_extension/population_{population}.yaml")
     env = UAVSwarmDefenseParallelEnv(config)
     env.reset(seed=9123)

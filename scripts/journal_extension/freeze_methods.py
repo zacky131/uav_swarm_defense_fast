@@ -53,9 +53,7 @@ def main() -> int:
                 raise FileNotFoundError(checkpoint)
             if method.startswith("mixed_"):
                 payload = load_checkpoint(checkpoint, "cpu")
-                checkpoint_protocol = payload.get("learning_config", {}).get(
-                    "experiment_protocol"
-                )
+                checkpoint_protocol = payload.get("learning_config", {}).get("experiment_protocol")
                 if checkpoint_protocol != JOURNAL_PROTOCOL_VERSION:
                     raise ValueError(
                         f"{method} seed {entry['seed']} uses incompatible protocol "

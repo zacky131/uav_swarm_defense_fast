@@ -7,9 +7,7 @@ from pathlib import Path
 from typing import Any
 
 JOURNAL_PROTOCOL_VERSION = "journal_scalability_v2_active_count_spacing"
-STAGE3_FLAT_4D12_CONFIG = (
-    "configs/journal_extension/population_4d12a_stage3_flat.yaml"
-)
+STAGE3_FLAT_4D12_CONFIG = "configs/journal_extension/population_4d12a_stage3_flat.yaml"
 
 
 def load_journal_freeze_manifest(path: str | Path | None) -> dict[str, Any]:

@@ -81,7 +81,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default="outputs/journal_extension_v2")
     parser.add_argument("--output", default="reports/journal_extension_v2/statistics.json")
-    parser.add_argument("--per-seed", default="reports/journal_extension_v2/per_seed_statistics.csv")
+    parser.add_argument(
+        "--per-seed", default="reports/journal_extension_v2/per_seed_statistics.csv"
+    )
     parser.add_argument("--bootstrap-resamples", type=int, default=10000)
     args = parser.parse_args()
     rows = _load(Path(args.input))

@@ -1,0 +1,37 @@
+{
+  "hardware": {
+    "cuda": "13.0",
+    "cuda_available": true,
+    "git_commit": "fa51463ccda33c468f8dc3c72bcc5b417ca07fb9",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "package_version": "0.4.0",
+    "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.39",
+    "python": "3.14.4",
+    "torch": "2.12.0+cu130"
+  },
+  "journal_protocol_version": "journal_scalability_v2_active_count_spacing",
+  "learning_configs": [
+    "configs/journal_extension/learning_mixed_distance.yaml",
+    "configs/journal_extension/learning_mixed_relation_full.yaml",
+    "configs/journal_extension/learning_mixed_deepsets.yaml",
+    "configs/journal_extension/learning_mixed_reachability_topk.yaml",
+    "configs/journal_extension/learning_mixed_m2.yaml",
+    "configs/journal_extension/learning_mixed_flat_ippo.yaml"
+  ],
+  "population_capacities": [
+    [
+      8,
+      40
+    ]
+  ],
+  "seed_partition_sizes": {
+    "configs/evaluation/journal_dev_seeds.json": 30,
+    "configs/evaluation/journal_ood_seeds.json": 100,
+    "configs/evaluation/journal_test_seeds.json": 100,
+    "configs/evaluation/journal_validation_seeds.json": 50
+  },
+  "stage3_tag_expected_commit": "dd5873fe36a3f61fa0f42f1d4ffb8f26c3ccc5f5",
+  "stage3_tag_peeled_commit": "dd5873fe36a3f61fa0f42f1d4ffb8f26c3ccc5f5",
+  "stage3_tag_unchanged": true,
+  "status": "PASS"
+}

@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Canonical five-seed actor--critic factorial; paired effect is relative to Flat+M2, except that the Distance+GraphCritic row reports the interaction.}
+\label{tab:kbs-factorial}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+cell & seed values & mean & SD & 95\% CI & paired effect \\
+\midrule
+Flat + M2 & 0.132; 0.136; 0.158; 0.127; 0.251 & 0.161 & 0.052 & [0.130, 0.207] & reference \\
+Flat + GraphCritic & 0.397; 0.122; 0.115; 0.104; 0.112 & 0.170 & 0.127 & [0.109, 0.284] & 0.009 [-0.092, 0.148] \\
+Distance + M2 & 0.833; 0.857; 0.927; 0.722; 0.882 & 0.844 & 0.077 & [0.776, 0.899] & 0.683 [0.628, 0.736] \\
+Distance + GraphCritic & 0.945; 0.782; 0.970; 0.641; 0.258 & 0.719 & 0.290 & [0.472, 0.922] & -0.134 [-0.316, 0.009] \\
+\bottomrule
+\end{tabular}}
+\end{table*}

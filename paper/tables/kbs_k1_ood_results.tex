@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Frozen k=1 versus k=2 on the exact OOD matrix. Values are mean (sample SD) over five training checkpoints; differences and intervals are paired by training seed.}
+\label{tab:kbs-k1-ood}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+condition & k1 mean (SD) & k2 mean (SD) & paired k1 minus k2 & paired 95\% CI \\
+\midrule
+3 defenders / 8 attackers & 0.9635 (0.0163) & 0.853 (0.070) & 0.1105 & [0.0643, 0.1628] \\
+5 defenders / 16 attackers & 0.9704 (0.0143) & 0.878 (0.060) & 0.0924 & [0.0503, 0.1381] \\
+6 defenders / 24 attackers & 0.9783 (0.0115) & 0.882 (0.057) & 0.0962 & [0.0514, 0.1426] \\
+8 defenders / 40 attackers & 0.9840 (0.0095) & 0.919 (0.041) & 0.0650 & [0.0337, 0.0964] \\
+dynamics/waves shift & 0.9448 (0.0136) & 0.786 (0.084) & 0.1585 & [0.0997, 0.2173] \\
+strategy shift & 0.9509 (0.0256) & 0.828 (0.071) & 0.1225 & [0.0672, 0.1778] \\
+sector concentration & 0.9670 (0.0101) & 0.820 (0.089) & 0.1475 & [0.0803, 0.2290] \\
+observation robustness & 0.9100 (0.0170) & 0.805 (0.079) & 0.1045 & [0.0567, 0.1647] \\
+\bottomrule
+\end{tabular}}
+\end{table*}

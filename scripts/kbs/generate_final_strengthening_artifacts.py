@@ -25,7 +25,16 @@ from scripts.kbs.final_strengthening_common import (
 )
 from uav_swarm_defense.config.loader import load_config
 
-OOD_LABELS = ("3/8", "5/16", "6/24", "8/40", "dynamics/waves", "strategy shift", "sector", "observation")
+OOD_LABELS = (
+    "3/8",
+    "5/16",
+    "6/24",
+    "8/40",
+    "dynamics/waves",
+    "strategy shift",
+    "sector",
+    "observation",
+)
 METHOD_COLORS = {
     "Distance Relation": "#F58518",
     "MAGAT-inspired PPO": "#B279A2",
@@ -117,7 +126,10 @@ def ood_uncertainty() -> None:
         [[np.mean(values[method][condition]) for condition in OOD_CONFIGS] for method in methods]
     )
     deviations = np.asarray(
-        [[np.std(values[method][condition], ddof=1) for condition in OOD_CONFIGS] for method in methods]
+        [
+            [np.std(values[method][condition], ddof=1) for condition in OOD_CONFIGS]
+            for method in methods
+        ]
     )
     figure, axis = plt.subplots(figsize=(11.2, 4.6))
     image = axis.imshow(matrix, vmin=0, vmax=1, cmap="viridis", aspect="auto")
@@ -143,7 +155,9 @@ def ood_uncertainty() -> None:
     figure, axes = plt.subplots(1, 3, figsize=(12.5, 3.8), sharey=True)
     for axis, other in zip(axes, comparisons, strict=True):
         means, lowers, uppers = [], [], []
-        for condition_index, (condition, label) in enumerate(zip(OOD_CONFIGS, OOD_LABELS, strict=True)):
+        for condition_index, (condition, label) in enumerate(
+            zip(OOD_CONFIGS, OOD_LABELS, strict=True)
+        ):
             differences = np.asarray(values["Distance Relation"][condition]) - np.asarray(
                 values[other][condition]
             )
@@ -161,13 +175,19 @@ def ood_uncertainty() -> None:
                 }
             )
         x = np.arange(8)
-        axis.errorbar(x, means, yerr=[lowers, uppers], fmt="o", color=METHOD_COLORS[other], capsize=3)
+        axis.errorbar(
+            x, means, yerr=[lowers, uppers], fmt="o", color=METHOD_COLORS[other], capsize=3
+        )
         axis.axhline(0, color="black", lw=0.8)
-        axis.set(xticks=x, xticklabels=OOD_LABELS, title=f"Distance - {other.split('-')[0].strip()}")
+        axis.set(
+            xticks=x, xticklabels=OOD_LABELS, title=f"Distance - {other.split('-')[0].strip()}"
+        )
         axis.tick_params(axis="x", rotation=55, labelsize=7)
     axes[0].set_ylabel("Paired training-seed difference")
     _save(figure, "kbs_ood_paired_differences")
-    with (REPORT_DIR / "kbs_ood_paired_differences.csv").open("w", newline="", encoding="utf-8") as stream:
+    with (REPORT_DIR / "kbs_ood_paired_differences.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as stream:
         writer = csv.DictWriter(stream, fieldnames=list(paired_rows[0]))
         writer.writeheader()
         writer.writerows(paired_rows)
@@ -179,8 +199,12 @@ def population_characterization() -> None:
         relative = Path(f"configs/stage3/{condition}.yaml")
         config = load_config(ROOT / relative)
         metrics = read_csv(ROOT / f"outputs/stage3/ood/{condition}/paired_episode_metrics.csv")
-        distance_rows = [row for row in metrics if row["policy"].startswith("stage3_relation_distance")]
-        final_spawn_time = max(float(wave.start_time + wave.duration) for wave in config.spawn.waves)
+        distance_rows = [
+            row for row in metrics if row["policy"].startswith("stage3_relation_distance")
+        ]
+        final_spawn_time = max(
+            float(wave.start_time + wave.duration) for wave in config.spawn.waves
+        )
         rows.append(
             {
                 "condition": label,
@@ -235,12 +259,26 @@ def mission_safety() -> dict[str, list[float]]:
             if len(selected) != 100:
                 raise RuntimeError(f"missing common-test safety rows for {method} seed {seed}")
             metric = {
-                "interception": float(np.mean([_number(row["interception_rate"]) for row in selected])),
-                "collision_starts": float(np.mean([_number(row["unique_collision_events"]) for row in selected])),
-                "collision_contact_s": float(np.mean([_number(row["collision_contact_time_seconds"]) for row in selected])),
-                "episodes_with_collision": float(np.mean([_number(row["episodes_with_collision"]) for row in selected])),
-                "minimum_separation": float(np.mean([_number(row["minimum_defender_defender_separation"]) for row in selected])),
-                "boundary_contact_s": float(np.mean([_number(row["boundary_contact_time_seconds"]) for row in selected])),
+                "interception": float(
+                    np.mean([_number(row["interception_rate"]) for row in selected])
+                ),
+                "collision_starts": float(
+                    np.mean([_number(row["unique_collision_events"]) for row in selected])
+                ),
+                "collision_contact_s": float(
+                    np.mean([_number(row["collision_contact_time_seconds"]) for row in selected])
+                ),
+                "episodes_with_collision": float(
+                    np.mean([_number(row["episodes_with_collision"]) for row in selected])
+                ),
+                "minimum_separation": float(
+                    np.mean(
+                        [_number(row["minimum_defender_defender_separation"]) for row in selected]
+                    )
+                ),
+                "boundary_contact_s": float(
+                    np.mean([_number(row["boundary_contact_time_seconds"]) for row in selected])
+                ),
             }
             interceptions.append(metric["interception"])
             contacts.append(metric["collision_contact_s"])
@@ -273,7 +311,11 @@ def training_stability(final_performance: dict[str, list[float]]) -> None:
         ),
         "CASEC-inspired sparse PPO": (
             "stage3_casec_inspired_final_seed{seed}",
-            ["casec_zeta_standard_deviation", "pairwise_proxy_prediction_error", "casec_distance_selection_overlap"],
+            [
+                "casec_zeta_standard_deviation",
+                "pairwise_proxy_prediction_error",
+                "casec_distance_selection_overlap",
+            ],
         ),
     }
     report = [
@@ -317,7 +359,9 @@ def training_stability(final_performance: dict[str, list[float]]) -> None:
                 [record["tail_mean"] for record in selected],
                 [record["final_interception"] for record in selected],
             )
-            report.append(f"- {method}, `{diagnostic}`: rho={rho:.3f}, descriptive p={p_value:.3f}, n=5.")
+            report.append(
+                f"- {method}, `{diagnostic}`: rho={rho:.3f}, descriptive p={p_value:.3f}, n=5."
+            )
     report.extend(
         (
             "",
@@ -336,7 +380,11 @@ def training_stability(final_performance: dict[str, list[float]]) -> None:
             [record["final_interception"] for record in selected],
             color="#4C78A8",
         )
-        axis.set(title=diagnostic.replace("_", "\n"), xlabel="Final-20% mean", ylabel="Final interception")
+        axis.set(
+            title=diagnostic.replace("_", "\n"),
+            xlabel="Final-20% mean",
+            ylabel="Final interception",
+        )
         axis.grid(alpha=0.2)
     _save(figure, "kbs_selector_diagnostics")
 
@@ -378,7 +426,9 @@ def realtime_budget() -> None:
                 "candidate_relations": relations[method][0],
                 "retained_or_weighted_relations": relations[method][1],
                 "CPU_batch4_control_period_fraction": f"{cpu4 / 0.2:.5f}",
-                "CUDA_batch4_control_period_fraction": f"{cuda4 / 0.2:.5f}" if cuda else "unavailable",
+                "CUDA_batch4_control_period_fraction": f"{cuda4 / 0.2:.5f}"
+                if cuda
+                else "unavailable",
             }
         )
     with (REPORT_DIR / "kbs_realtime_budget_analysis.csv").open(

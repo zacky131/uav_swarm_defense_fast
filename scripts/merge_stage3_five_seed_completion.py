@@ -42,9 +42,7 @@ def _validate_extension(rows: list[dict[str, str]], expected_episodes: int) -> s
     if set(counts) != EXTENSION_POLICIES:
         missing = sorted(EXTENSION_POLICIES - set(counts))
         unexpected = sorted(set(counts) - EXTENSION_POLICIES)
-        raise ValueError(
-            f"extension policy mismatch; missing={missing}, unexpected={unexpected}"
-        )
+        raise ValueError(f"extension policy mismatch; missing={missing}, unexpected={unexpected}")
     wrong = {policy: count for policy, count in counts.items() if count != expected_episodes}
     if wrong:
         raise ValueError(f"extension episode counts are incomplete: {wrong}")
@@ -53,7 +51,9 @@ def _validate_extension(rows: list[dict[str, str]], expected_episodes: int) -> s
         for policy in EXTENSION_POLICIES
     }
     reference = next(iter(seed_sets.values()))
-    if len(reference) != expected_episodes or any(seeds != reference for seeds in seed_sets.values()):
+    if len(reference) != expected_episodes or any(
+        seeds != reference for seeds in seed_sets.values()
+    ):
         raise ValueError("extension policies do not share the exact protected scenario seeds")
     return reference
 
@@ -91,9 +91,7 @@ def main() -> int:
     overlap = base_policies & EXTENSION_POLICIES
     if overlap:
         raise ValueError(f"base matrix already contains extension policies: {sorted(overlap)}")
-    reference_seeds = {
-        int(row["episode_seed"]) for row in base_rows if row["policy"] == "random"
-    }
+    reference_seeds = {int(row["episode_seed"]) for row in base_rows if row["policy"] == "random"}
     if reference_seeds != extension_seeds:
         raise ValueError("base and extension evaluations use different protected scenario seeds")
 

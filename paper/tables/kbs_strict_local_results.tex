@@ -1,0 +1,18 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Strict-local ablation. Interception values are mean (sample SD) over five training checkpoints; safety columns use the precommitted 400-scenario bank.}
+\label{tab:kbs-strict-local}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+method & common mean (SD) & precommitted-bank mean (SD) & perfect defense & collision contact (s) \\
+\midrule
+k=1 canonical actor & 0.976 (0.011) & 0.977 (0.008) & 0.770 & 1.247 \\
+k=1 strict-local actor & 0.968 (0.014) & 0.968 (0.017) & 0.706 & 1.664 \\
+k=2 canonical actor & 0.844 (0.077) & 0.849 (0.075) & 0.224 & 1.271 \\
+DeepSets & 0.459 (0.191) & 0.456 (0.196) & 0.004 & 0.648 \\
+Flat-M2 matched & 0.161 (0.052) & 0.165 (0.052) & 0.000 & 1.159 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
