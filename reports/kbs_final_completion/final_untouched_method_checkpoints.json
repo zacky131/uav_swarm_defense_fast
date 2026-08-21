@@ -1,0 +1,288 @@
+{
+  "schema": "kbs-final-untouched-method-freeze-v1",
+  "prepared_at_git_commit": "ce1ff93fd5671df28aea91d36a1c4a077379dcd1",
+  "training_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "checkpoints": [
+    {
+      "method": "nearest_k1",
+      "label": "Canonical nearest k=1",
+      "training_seed": 0,
+      "config": "configs/kbs/topk_k1.yaml",
+      "config_sha256": "d63345aa14d40c2595224070bd9d2f71c664ddd38d6f470bbae04f87505d42a2",
+      "path": "runs/kbs_topk_k1_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "9b09549b3b51dd1a1a37a9dd2f761c6739e10995fefa76dca553eeb593663da1",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "nearest_k1",
+      "label": "Canonical nearest k=1",
+      "training_seed": 1,
+      "config": "configs/kbs/topk_k1.yaml",
+      "config_sha256": "d63345aa14d40c2595224070bd9d2f71c664ddd38d6f470bbae04f87505d42a2",
+      "path": "runs/kbs_topk_k1_final_seed1/checkpoints/best_mission.pt",
+      "sha256": "e33f309d516f9a86cb38946abe061386243634affbebf690778be0f0efb0ed62",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "nearest_k1",
+      "label": "Canonical nearest k=1",
+      "training_seed": 2,
+      "config": "configs/kbs/topk_k1.yaml",
+      "config_sha256": "d63345aa14d40c2595224070bd9d2f71c664ddd38d6f470bbae04f87505d42a2",
+      "path": "runs/kbs_topk_k1_final_seed2/checkpoints/best_mission.pt",
+      "sha256": "93339de7c47d1438cb9dd01d5f58471a775195ea6ce54b342f20c2ef881254d8",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "nearest_k1",
+      "label": "Canonical nearest k=1",
+      "training_seed": 3,
+      "config": "configs/kbs/topk_k1.yaml",
+      "config_sha256": "d63345aa14d40c2595224070bd9d2f71c664ddd38d6f470bbae04f87505d42a2",
+      "path": "runs/kbs_topk_k1_final_seed3/checkpoints/best_mission.pt",
+      "sha256": "314348984e68d022fcfe99100cdd4da97c22c214c19d08596673c83ec530050d",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "nearest_k1",
+      "label": "Canonical nearest k=1",
+      "training_seed": 4,
+      "config": "configs/kbs/topk_k1.yaml",
+      "config_sha256": "d63345aa14d40c2595224070bd9d2f71c664ddd38d6f470bbae04f87505d42a2",
+      "path": "runs/kbs_topk_k1_final_seed4/checkpoints/best_mission.pt",
+      "sha256": "0af32282de3d044afbc5b919c0acf87891d8bf75c1f0127253a0a944064c2d8d",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "original_k2",
+      "label": "Original prespecified k=2",
+      "training_seed": 0,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "path": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "original_k2",
+      "label": "Original prespecified k=2",
+      "training_seed": 1,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "path": "runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt",
+      "sha256": "3d8fb0b5881111e2033a82c6361424e6c1660dc619db133607fb704ab58f260b",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "original_k2",
+      "label": "Original prespecified k=2",
+      "training_seed": 2,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "path": "runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt",
+      "sha256": "1e787d51eefffd2204e01ad2a8f7edf1d850131c89fd7ea68f8766fd2e008f45",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "original_k2",
+      "label": "Original prespecified k=2",
+      "training_seed": 3,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "path": "runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt",
+      "sha256": "a70ae7d5a7a9afe4cfe56522de2d07bedde7971c9e6876a45e25aa28a90074ae",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "original_k2",
+      "label": "Original prespecified k=2",
+      "training_seed": 4,
+      "config": "configs/learning/stage3_relation_distance.yaml",
+      "config_sha256": "f7fbe63d4f13d3edb9ee76f86bcb6dd6c55dcefa46123ed5b4d1c4776c3055bf",
+      "path": "runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt",
+      "sha256": "e9711b9ffb726ad8344c5018ab85dcd01615ff47180cf71600e9c7047bb1fe4e",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "random_k1",
+      "label": "Random k=1",
+      "training_seed": 0,
+      "config": "configs/kbs_random_k1.yaml",
+      "config_sha256": "9a9bb533c13ad5b7a6ab64ab6d1a356bb4ee519f476ed44c53a394589acaafc0",
+      "path": "runs/kbs_random_k1_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "4d37956d418b91f7cda3e325376544ea30164ad543a79bf67914501e6eb6fc5f",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "random_k1",
+      "label": "Random k=1",
+      "training_seed": 1,
+      "config": "configs/kbs_random_k1.yaml",
+      "config_sha256": "9a9bb533c13ad5b7a6ab64ab6d1a356bb4ee519f476ed44c53a394589acaafc0",
+      "path": "runs/kbs_random_k1_final_seed1/checkpoints/best_mission.pt",
+      "sha256": "e0802d509f47ce7a674a3e49897f0e43ec0ce47daa185bd4b0dc361c25bf76ab",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "random_k1",
+      "label": "Random k=1",
+      "training_seed": 2,
+      "config": "configs/kbs_random_k1.yaml",
+      "config_sha256": "9a9bb533c13ad5b7a6ab64ab6d1a356bb4ee519f476ed44c53a394589acaafc0",
+      "path": "runs/kbs_random_k1_final_seed2/checkpoints/best_mission.pt",
+      "sha256": "97f1f868fa465d841d94a22354fe56fca637f0a5bb48f435d0f75224c682aa8c",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "random_k1",
+      "label": "Random k=1",
+      "training_seed": 3,
+      "config": "configs/kbs_random_k1.yaml",
+      "config_sha256": "9a9bb533c13ad5b7a6ab64ab6d1a356bb4ee519f476ed44c53a394589acaafc0",
+      "path": "runs/kbs_random_k1_final_seed3/checkpoints/best_mission.pt",
+      "sha256": "c36673496e7e6baa841483d453870c8d1c156a1c414b5dbdb659eb20853a9ad7",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "random_k1",
+      "label": "Random k=1",
+      "training_seed": 4,
+      "config": "configs/kbs_random_k1.yaml",
+      "config_sha256": "9a9bb533c13ad5b7a6ab64ab6d1a356bb4ee519f476ed44c53a394589acaafc0",
+      "path": "runs/kbs_random_k1_final_seed4/checkpoints/best_mission.pt",
+      "sha256": "a913aca6e771df8449698a5091d1e6655a32a791dbfcb777364459d0861b9be9",
+      "actor_parameter_count": 70164,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "shared_k1",
+      "label": "Shared-message k=1",
+      "training_seed": 0,
+      "config": "configs/kbs_untyped_k1.yaml",
+      "config_sha256": "e131a4ea7f1ad258bb8fb598f60c0e0d08316699208de1fdf527fd164c544437",
+      "path": "runs/kbs_untyped_k1_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "270a909de2e9b4c1e7874648034a04edb8e2b71715b87435051d2a95bb1c9980",
+      "actor_parameter_count": 55156,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "shared_k1",
+      "label": "Shared-message k=1",
+      "training_seed": 1,
+      "config": "configs/kbs_untyped_k1.yaml",
+      "config_sha256": "e131a4ea7f1ad258bb8fb598f60c0e0d08316699208de1fdf527fd164c544437",
+      "path": "runs/kbs_untyped_k1_final_seed1/checkpoints/best_mission.pt",
+      "sha256": "a65a7656267abbc94c7c9943ce9f135784d4e945db545a55b7f259fad14e2ba0",
+      "actor_parameter_count": 55156,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "shared_k1",
+      "label": "Shared-message k=1",
+      "training_seed": 2,
+      "config": "configs/kbs_untyped_k1.yaml",
+      "config_sha256": "e131a4ea7f1ad258bb8fb598f60c0e0d08316699208de1fdf527fd164c544437",
+      "path": "runs/kbs_untyped_k1_final_seed2/checkpoints/best_mission.pt",
+      "sha256": "24e780b981ef77926941ed2ae93ebd5473563ca7769eac29df654bd1bcd5ee43",
+      "actor_parameter_count": 55156,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "shared_k1",
+      "label": "Shared-message k=1",
+      "training_seed": 3,
+      "config": "configs/kbs_untyped_k1.yaml",
+      "config_sha256": "e131a4ea7f1ad258bb8fb598f60c0e0d08316699208de1fdf527fd164c544437",
+      "path": "runs/kbs_untyped_k1_final_seed3/checkpoints/best_mission.pt",
+      "sha256": "51ce4d805f8d848acdd8a92631ba1cc34bf92a4b251fb5220518b8e1d779cb4b",
+      "actor_parameter_count": 55156,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "shared_k1",
+      "label": "Shared-message k=1",
+      "training_seed": 4,
+      "config": "configs/kbs_untyped_k1.yaml",
+      "config_sha256": "e131a4ea7f1ad258bb8fb598f60c0e0d08316699208de1fdf527fd164c544437",
+      "path": "runs/kbs_untyped_k1_final_seed4/checkpoints/best_mission.pt",
+      "sha256": "73ee567134fec8903ef43aa8bd00d7dc729491f4c864f7f1d1212673136249dc",
+      "actor_parameter_count": 55156,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "reachability_k1",
+      "label": "Reachability k=1",
+      "training_seed": 0,
+      "config": "configs/kbs/reachability_k1.yaml",
+      "config_sha256": "10cab19bfa251b94231f5e9d7f2af023f8e4bdddcc9c10450f62aacaf6e116fc",
+      "path": "runs/kbs_reachability_k1_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "789881570bcc7652ff029da896801557425081995782f54d13215e5107798ac2",
+      "actor_parameter_count": 70420,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "reachability_k1",
+      "label": "Reachability k=1",
+      "training_seed": 1,
+      "config": "configs/kbs/reachability_k1.yaml",
+      "config_sha256": "10cab19bfa251b94231f5e9d7f2af023f8e4bdddcc9c10450f62aacaf6e116fc",
+      "path": "runs/kbs_reachability_k1_final_seed1/checkpoints/best_mission.pt",
+      "sha256": "309576ff42d670049f8ba78cafd58c49fcd7bc17a6e4d7b59a8d06cf48149b45",
+      "actor_parameter_count": 70420,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "reachability_k1",
+      "label": "Reachability k=1",
+      "training_seed": 2,
+      "config": "configs/kbs/reachability_k1.yaml",
+      "config_sha256": "10cab19bfa251b94231f5e9d7f2af023f8e4bdddcc9c10450f62aacaf6e116fc",
+      "path": "runs/kbs_reachability_k1_final_seed2/checkpoints/best_mission.pt",
+      "sha256": "40fdb236c0d37abb77f27210c0c07743275f5dc1cbbdd061e77c040c1b42d8fe",
+      "actor_parameter_count": 70420,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "reachability_k1",
+      "label": "Reachability k=1",
+      "training_seed": 3,
+      "config": "configs/kbs/reachability_k1.yaml",
+      "config_sha256": "10cab19bfa251b94231f5e9d7f2af023f8e4bdddcc9c10450f62aacaf6e116fc",
+      "path": "runs/kbs_reachability_k1_final_seed3/checkpoints/best_mission.pt",
+      "sha256": "475de8192d8d568a48e7e777b4bdebffe2691ed8e1560419241a26d073c40240",
+      "actor_parameter_count": 70420,
+      "selection_basis": "validation-only best_mission.pt"
+    },
+    {
+      "method": "reachability_k1",
+      "label": "Reachability k=1",
+      "training_seed": 4,
+      "config": "configs/kbs/reachability_k1.yaml",
+      "config_sha256": "10cab19bfa251b94231f5e9d7f2af023f8e4bdddcc9c10450f62aacaf6e116fc",
+      "path": "runs/kbs_reachability_k1_final_seed4/checkpoints/best_mission.pt",
+      "sha256": "949a9ecffee370c4de6d5833aa87615bee9e3ddc1a4e9a85485645cf27184a4a",
+      "actor_parameter_count": 70420,
+      "selection_basis": "validation-only best_mission.pt"
+    }
+  ]
+}
