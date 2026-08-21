@@ -1,6 +1,6 @@
 {
   "schema": "kbs-final-untouched-bank-v1",
-  "status": "prepared-not-yet-accessible",
+  "status": "sealed-before-first-policy-access",
   "scenario_generation_protocol": "fixed-team multi-wave EnvironmentConfig; each integer is passed unchanged to UAVSwarmDefenseParallelEnv.reset(seed=seed)",
   "environment_config": "configs/stage2/fixed_team_multi_wave.yaml",
   "count": 500,
@@ -9,7 +9,7 @@
   "manifest": "configs/kbs/final_untouched_bank_500.json",
   "manifest_sha256": "5d0235d20c5d2fd3d054b101e0bcc2d9218a429d46a3832e5e71d92b9f5615b0",
   "prepared_at_git_commit": "ce1ff93fd5671df28aea91d36a1c4a077379dcd1",
-  "manifest_git_commit": null,
+  "manifest_git_commit": "0e035b224a0fe7f1b0100381b387b404dd8d72ed",
   "known_seed_sources_checked": {
     "configs/evaluation/bridge_difficulty_seeds.json": 50,
     "configs/evaluation/bridge_test_seeds.json": 50,
@@ -380,5 +380,6 @@
     "runs/stage4_reach_t_pen_t_int_bridge_seed0/manifest.json": 51
   },
   "overlaps": {},
-  "policy_access_permitted": false
+  "policy_access_permitted": true,
+  "sealed_from_git_commit": "0e035b224a0fe7f1b0100381b387b404dd8d72ed"
 }
