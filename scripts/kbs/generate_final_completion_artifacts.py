@@ -57,7 +57,13 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         writer.writerows(rows)
 
 
-def _seed_metric_means(rows: list[dict[str, str]]) -> dict[str, list[float]]:
+def _seed_metric_means(
+    rows: list[dict[str, str]], *, policy_prefix: str | None = None
+) -> dict[str, list[float]]:
+    if policy_prefix is not None:
+        rows = [row for row in rows if row.get("policy", "").startswith(policy_prefix)]
+        if not rows:
+            raise RuntimeError(f"no rows matched policy prefix {policy_prefix!r}")
     grouped: dict[int, list[dict[str, str]]] = defaultdict(list)
     for row in rows:
         grouped[int(float(row["training_seed"]))].append(row)
@@ -227,7 +233,7 @@ def generate_reachability() -> dict[str, Any]:
     for partition_index, (partition, (nearest_path, reach_path)) in enumerate(
         partition_sources.items()
     ):
-        nearest = _seed_metric_means(_read(nearest_path))
+        nearest = _seed_metric_means(_read(nearest_path), policy_prefix="k1_seed")
         reachability = _seed_metric_means(_read(reach_path))
         cache["seed_means"][partition] = {
             "Canonical nearest k=1": nearest,

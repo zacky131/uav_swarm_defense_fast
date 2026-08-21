@@ -43,6 +43,20 @@ def test_seed_metric_means_uses_training_seed_as_replicate() -> None:
     assert np.allclose(means["interception_rate"], [0.1, 0.2, 0.3, 0.4, 0.5])
 
 
+def test_seed_metric_means_filters_multi_policy_reference_artifact() -> None:
+    rows = [
+        {
+            "policy": f"{policy}_seed{training_seed}",
+            "training_seed": str(training_seed),
+            "interception_rate": str(value),
+        }
+        for policy, value in (("k1", 0.9), ("k2", 0.1))
+        for training_seed in TRAINING_SEEDS
+    ]
+    means = _seed_metric_means(rows, policy_prefix="k1_seed")
+    assert means["interception_rate"] == [0.9] * 5
+
+
 def test_threat_rank_respects_direction_and_validity() -> None:
     values = np.asarray([0.5, 0.1, 0.9, 0.0])
     valid = np.asarray([True, True, True, False])
