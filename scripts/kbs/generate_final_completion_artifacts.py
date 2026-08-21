@@ -19,6 +19,7 @@ from uav_swarm_defense.evaluation.statistics import descriptive_statistics, pair
 REPORT_ROOT = ROOT / "reports/kbs_final_completion"
 TABLE_ROOT = ROOT / "paper/tables"
 GENERATED_ROOT = ROOT / "paper/generated"
+FINAL_METHOD_FREEZE = ROOT / "reports/kbs_final_completion/final_untouched_method_checkpoints.json"
 TRAINING_SEEDS = tuple(range(5))
 METRICS = {
     "interception_rate": "Interception",
@@ -180,6 +181,36 @@ def _latex_seed_table(
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def _latex_checkpoint_table(path: Path) -> None:
+    """Write the exact 25-checkpoint provenance table frozen before final-bank access."""
+    payload = json.loads(FINAL_METHOD_FREEZE.read_text(encoding="utf-8"))
+    records = payload["checkpoints"]
+    if len(records) != 25:
+        raise RuntimeError(f"expected 25 final-claim checkpoints, observed {len(records)}")
+    lines = [
+        r"\begin{longtable}{llp{0.44\textwidth}p{0.25\textwidth}}",
+        r"\caption{Frozen checkpoints used for the prospective final bank. Full SHA-256 digests are shown.}\label{tab:kbs-final-checkpoints}\\",
+        r"\toprule",
+        r"Method & Seed & Checkpoint & SHA-256 \\",
+        r"\midrule",
+        r"\endfirsthead",
+        r"\toprule",
+        r"Method & Seed & Checkpoint & SHA-256 \\",
+        r"\midrule",
+        r"\endhead",
+    ]
+    for record in records:
+        label = str(record["label"]).replace("_", r"\_")
+        checkpoint = str(record["path"])
+        lines.append(
+            f"{label} & {record['training_seed']} & \\footnotesize\\path{{{checkpoint}}} & "
+            f"\\footnotesize\\path{{{record['sha256']}}} \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{longtable}", ""])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def generate_reachability() -> dict[str, Any]:
     """Generate common/bank Reachability-k1 summaries and nearest-minus-reachability effects."""
     partition_sources = {
@@ -303,6 +334,7 @@ def generate_final_bank() -> dict[str, Any]:
         interception_rows,
         final_bank=True,
     )
+    _latex_checkpoint_table(TABLE_ROOT / "kbs_final_checkpoint_provenance.tex")
     cache = {"seed_means": all_means, "summaries": summaries, "comparisons": comparisons}
     (REPORT_ROOT / "final_untouched_bank_statistics.json").write_text(
         json.dumps(cache, indent=2, allow_nan=False) + "\n", encoding="utf-8"
