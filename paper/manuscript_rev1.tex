@@ -384,13 +384,13 @@ Frozen $k=1$ checkpoints exceed $k=2$ in all eight enumerated OOD conditions. Th
 
 The synchronized actor benchmark gives CPU batch-four medians of approximately 103~$\mu$s for DeepSets, 418~$\mu$s for Distance, 512~$\mu$s for MAGAT-inspired PPO, and 598~$\mu$s for CASEC-inspired PPO. All remain far below the 0.2-s control period. Within the distance family, $k=1$ and $k=2$ are both approximately 413~$\mu$s because padded dense computation dominates. Thus the bottleneck improves decision quality and reproducibility, not demonstrated physical sparsity.
 
-\subsection{Required follow-up evidence}
+\subsection{Mechanism ablations and descriptive same-scenario evidence}
 
-Two experiments remain necessary before strong causal claims are made about \emph{why} $k=1$ succeeds. First, a random-$k=1$ control must distinguish nearest-neighbor knowledge from sparsity alone. Second, a shared/untyped-message ablation must establish whether semantic typing contributes beyond parameter count and top-$k$ selection. These results were not present in the supplied artifacts and are intentionally left blank in Table~\ref{tab:missing-ablations}; no values should be inserted without completed runs.
+The two frozen five-seed ablations answer the remaining mechanism questions. canonical minus ablation = 0.764 [0.574, 0.878]; nearest-neighbor selection contributes beyond sparsity alone. For shared processing, canonical minus ablation = 0.002 [-0.007, 0.012]; separate DD/AD maps are not established as necessary by five seeds. The shared actor contains fewer parameters than the typed actor, so the latter comparison changes both weight sharing and capacity and does not isolate semantic typing independently of model size.
 
 \begin{table*}[t]
 \centering
-\caption{Author-action placeholder for the two critical missing ablations. Use the canonical $k=1$ protocol, five seeds, and both evaluation sets. Replace ``pending'' only after completing the experiments.}
+\caption{Final mechanism ablations. Interception values are mean (sample SD) over five training seeds. Bank denotes frozen-checkpoint evaluation on the precommitted 400-scenario bank.}
 \label{tab:missing-ablations}
 \small
 \resizebox{\textwidth}{!}{%
@@ -398,15 +398,19 @@ Two experiments remain necessary before strong causal claims are made about \emp
 \toprule
 Condition & Selection & Message functions & Common test & Bank & Required comparison \\
 \midrule
-Canonical $k=1$ & Nearest per type & Typed $DD/AD$ & .976 (.011) & .977 (.008) & Reference \\
-Random-$k=1$ & Uniform valid per type & Typed $DD/AD$ & \textit{pending} & \textit{pending} & Geometry vs. sparsity \\
-Untyped $k=1$ & Nearest per type & Shared relation map & \textit{pending} & \textit{pending} & Typing vs. shared processing \\
+Canonical k=1 & Nearest per type & Typed DD/AD & 0.976 (0.011) & 0.977 (0.008) & Reference \\
+Random-k1 & Uniform valid per type & Typed DD/AD & 0.212 (0.210) & 0.208 (0.198) & Geometry vs. sparsity \\
+Untyped/shared-message k1 & Nearest per type & Shared relation map & 0.974 (0.003) & 0.975 (0.004) & Typing vs. shared processing \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-\authorfigureplaceholder{Same-scenario qualitative comparison of entity trajectories and selected graph edges for $k=1$, $k=2$, and all-valid policies.}{Use identical initial conditions and checkpoints selected before viewing the trajectory. Plot defender/attacker paths, interception points, penetration events, and the retained $DD/AD$ edges at three representative times. This figure should test the proposed mechanism visually, not merely show a successful episode.}
-
+\begin{figure*}[t]
+\centering
+\safegraphic{0.98\textwidth}{figs/kbs_same_scenario_relational_edges.pdf}
+\caption{Descriptive same-scenario example using frozen seed-0 checkpoints and identical initial conditions. The scenario was selected before trajectory inspection by minimum summed deviation from each method's common-test mean. Defender and attacker paths, interception and penetration events, and retained DD/AD edges are shown at the fixed 25\%, 50\%, and 75\% episode fractions. This single episode illustrates policy behavior and is not causal evidence.}
+\label{fig:same-scenario-edges}
+\end{figure*}
 \section{Discussion}
 
 \subsection{What the controlled evidence supports}
@@ -415,7 +419,7 @@ The evidence supports a hierarchy of representational effects. A matched ordered
 
 This pattern is consistent with a relational information-bottleneck interpretation. A learned selector must estimate relevance from the same sparse mission feedback used to learn continuous maneuvers, while a dense graph exposes the actor to several interacting messages. A stable geometric prior removes this coupled selection problem and $k=1$ limits competing evidence. Related KBS work likewise shows benefits from heterogeneous graph abstraction, human guidance, adaptive policy structure, and domain knowledge, although in different tasks and with different mechanisms \citep{li2024emac,liu2025humanattention,zhao2024qdap,pang2025lfmappo,wang2024evolutionary}. The present contribution is the controlled isolation of relation source and bandwidth, not the invention of nearest-neighbor graphs.
 
-The conclusion must remain task-conditional. The poor learned-selector results do not imply that attention or learned sparse graphs are intrinsically inferior: additional supervision, longer training, a different reward, or a mission where the decisive entity is not the nearest could reverse the ordering. Similarly, $k=1$ is not a universal optimum. The random-selection and untyped-message experiments are required to turn the current optimization-bias interpretation into a more specific mechanistic claim.
+The conclusion must remain task-conditional. The poor learned-selector results do not imply that attention or learned sparse graphs are intrinsically inferior: additional supervision, longer training, a different reward, or a mission where the decisive entity is not the nearest could reverse the ordering. Similarly, $k=1$ is not a universal optimum. The completed random-selection and shared-message ablations bound the mechanism claim: canonical minus ablation = 0.764 [0.574, 0.878]; nearest-neighbor selection contributes beyond sparsity alone; canonical minus ablation = 0.002 [-0.007, 0.012]; separate DD/AD maps are not established as necessary by five seeds.
 
 \subsection{Safety, deployment, and validity limits}
 
@@ -427,7 +431,7 @@ Four limitations bound the claims. First, all evidence is simulation-only. Secon
 
 This paper studies how much relational information should reach a continuous multi-agent policy. \method{} uses a deterministic geometric prior to retain semantically typed teammate and attacker relations before learned message passing. Under a matched PPO/CTDE protocol, the prespecified $k=2$ actor outperforms ordered-vector, set, analytical, learned-attention, and learned-sparsification alternatives, and the ordering is reproduced on a separately committed 400-scenario bank. The focused budget study yields the central result: the $k=1$ actor reaches approximately 0.98 interception, remains strongest across eight enumerated shifts, and is substantially more stable than denser variants.
 
-The study therefore identifies both relation source and relation bandwidth as first-order design choices. Reliable geometry can reduce the burden of jointly learning relevance and control, while admitting more relations can degrade rather than improve a policy. The evidence does not yet establish whether the $k=1$ advantage is specifically geometric or whether typed processing is essential; random-$k=1$ and untyped-message ablations are marked as required follow-up experiments. Subject to those limits, the results support a practical knowledge-based design principle: when domain knowledge identifies an immediate interaction manifold, constrain the learner's relational channel and reserve nonlinear capacity for deciding how to act on the retained relations.
+The study therefore identifies both relation source and relation bandwidth as first-order design choices. Reliable geometry can reduce the burden of jointly learning relevance and control, while admitting more relations can degrade rather than improve a policy. The completed mechanism ablations further show that canonical minus ablation = 0.764 [0.574, 0.878]; nearest-neighbor selection contributes beyond sparsity alone, while canonical minus ablation = 0.002 [-0.007, 0.012]; separate DD/AD maps are not established as necessary by five seeds. Subject to those limits, the results support a practical knowledge-based design principle: when domain knowledge identifies an immediate interaction manifold, constrain the learner's relational channel and reserve nonlinear capacity for deciding how to act on the retained relations.
 
 \section*{Data and code availability}
 

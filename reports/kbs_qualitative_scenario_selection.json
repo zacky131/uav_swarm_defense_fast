@@ -1,0 +1,33 @@
+{
+  "checkpoint_rule": "training seed 0 for k1, k2, and all-valid",
+  "scenario_rule": "minimum sum of absolute per-method episode deviations from each seed-0 policy's 100-scenario common-test mean; lowest scenario seed breaks ties",
+  "snapshot_rule": "25%, 50%, and 75% of resolved episode transitions",
+  "selected_scenario_seed": 6250,
+  "selected_scenario_index": 50,
+  "representativeness_score": 0.02083333333333348,
+  "method_common_means": {
+    "k1": 0.9891666666666665,
+    "k2": 0.8325,
+    "all_valid": 0.8241666666666667
+  },
+  "selected_scenario_outcomes": {
+    "k1": 1.0,
+    "k2": 0.8333333333333334,
+    "all_valid": 0.8333333333333334
+  },
+  "checkpoints": {
+    "k1": {
+      "path": "runs/kbs_topk_k1_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "9b09549b3b51dd1a1a37a9dd2f761c6739e10995fefa76dca553eeb593663da1"
+    },
+    "k2": {
+      "path": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e"
+    },
+    "all_valid": {
+      "path": "runs/kbs_topk_all_valid_final_seed0/checkpoints/best_mission.pt",
+      "sha256": "403e76787ad9bc69c8ac0ab3a7b47e95e5002b376cd1e4c79c3216d86accf6e6"
+    }
+  },
+  "trajectory_artifacts_present_before_selection": false
+}

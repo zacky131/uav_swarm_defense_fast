@@ -1,0 +1,550 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\newcommand{\method}{DRG-MARL}
+\newcommand{\suppplaceholder}[1]{\par\noindent\textcolor{red}{\textbf{AUTHOR ACTION:} #1}\par}
+\newcommand{\suppresult}[1]{\textcolor{red}{\textbf{[RESULT REQUIRED: #1]}}}
+
+\title{Supplementary Material for\\
+\textit{Knowledge-Guided Relational Bottlenecks for Continuous Multi-Agent UAV Defense}}
+\author{Anonymous Authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This supplement is intended to make the experimental protocol auditable without expanding the main article back into a long technical report. Red text marks information that should be recovered from the frozen codebase, configuration files, manifests, or final follow-up experiments before submission. No value in red should be guessed.
+
+\section{Complete fixed-team environment specification}
+
+The primary scenario uses four active defenders and 12 scheduled attackers in a planar arena
+\[
+\mathcal R=[-5,100]\times[-40,40].
+\]
+The protected boundary is the vertical line $x=0$. An attacker is intercepted if its distance to any active defender is at most $r_c=1.5$; capture is processed before penetration. An unresolved attacker penetrates when its updated position satisfies $x\le 0$. Episodes terminate when all scheduled attackers are resolved or after 450 steps ($90$~s at $\Delta t=0.2$~s).
+
+\begin{table}[h]
+\centering
+\caption{Primary fixed-team environment.}
+\small
+\begin{tabular}{ll}
+\toprule
+Item & Value \\
+\midrule
+Defenders & 4, initially active \\
+Scheduled attackers / padded slots & 12 / 20 \\
+Attacker waves & 3 \\
+Arena & $[-5,100]\times[-40,40]$ \\
+Observation range & 45 units, full azimuth \\
+Capture radius & 1.5 \\
+Time step / horizon & 0.2~s / 450 steps \\
+Protected condition & line $x=0$; penetration at attacker $x\le0$ \\
+Defender start & $x=-2.5$, $y\approx\{-36,-12,12,36\}$ \\
+Defender speed / accel. / turn limits & $[0,8]$ / 2 / 1.2 \\
+Attacker speed / turn limit & $U(4,5.5)$ / 0.8 \\
+Attacker spawn & $x\sim U(60,90)$, $y\sim U(-32,32)$ \\
+Primary guidance sequence & direct, reactive, direct \\
+Collision condition & defender-center separation $<1.5$ \\
+Boundary behavior & candidate defender position clipped to arena \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\suppplaceholder{Recover from the final frozen environment configuration the exact seeded jitter applied to defender starting positions, exact wave spawn-time ranges, simultaneous-spawn separation rule, and the precise reactive-guidance repulsion formula/parameters. Insert the configuration file path and Git commit/tag used for the submitted experiments.}
+
+\subsection{Defender dynamics}
+
+For defender $i$,
+\begin{align}
+s_{i,t+1}&=\operatorname{clip}(s_{i,t}+a_{i,t}\Delta t,0,8),\\
+\psi_{i,t+1}&=\operatorname{wrap}(\psi_{i,t}+\omega_{i,t}\Delta t),\\
+\mathbf d_{i,t+1}&=[\cos\psi_{i,t+1},\sin\psi_{i,t+1}]^\top,\\
+\mathbf p_{i,t+1}&=\operatorname{clip}_{\mathcal R}
+(\mathbf p_{i,t}+s_{i,t+1}\mathbf d_{i,t+1}\Delta t).
+\end{align}
+The policy action is $\mathbf u_{i,t}=(u^a_{i,t},u^\omega_{i,t})\in[-1,1]^2$, mapped to $a_{i,t}=2u^a_{i,t}$ and $\omega_{i,t}=1.2u^\omega_{i,t}$.
+
+\suppplaceholder{If the submitted code logs or constrains defender energy, provide the exact energy-update equation and initial energy value here, together with the source-code function and configuration key.}
+
+\subsection{Attacker dynamics and guidance}
+
+Attackers use fixed sampled speed and bounded heading change. The main paper reports direct and reactive guidance in the primary three-wave sequence.
+
+\suppplaceholder{Insert the exact attacker state-update equations from the environment implementation, including the heading wrap, turn-rate clipping, direct-guidance target definition, and reactive-guidance repulsion term. Do not replace the implemented model with generic UAV equations.}
+
+\section{Observation interface and execution-time information boundary}
+
+The canonical actor is decentralized relative to the centralized critic, but it is not communication-free. It combines local sensing with mission-service / mission-level broadcast fields.
+
+\begin{table}[h]
+\centering
+\caption{Actor and critic information layout.}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Group & Dimension & Contents & Typical normalization & Availability \\
+\midrule
+Ego & 14 & position (2), velocity (2), heading sine/cosine, speed, energy, active, line distance, remaining horizon, local active fraction, assignment-active, role & arena spans, max speed, energy, horizon & Actor \\
+Teammates & $4\times12$ & relative position/velocity, distance, bearing sine/cosine, active, energy, communication link, same-target, proximity & arena spans/diagonal, max speed/energy & Actor + mask \\
+Attackers & $20\times14$ & relative position/velocity, distance, bearing, penetration time/urgency, reachability margin, confidence, age, group indicator & arena spans/diagonal, max speed, time cap & Actor + visibility mask \\
+Mission context & 6 & visible-threat fraction, spawn progress, interception fraction, penetration fraction, nearest line distance, remaining horizon & totals, arena span, horizon & Actor \\
+Masks & $4+20$ & valid teammate slots and visible active attacker slots & binary & Actor \\
+Central state & 248 & global defender/attacker kinematics and status plus line/time/mission fields & environment-dependent & Critic only \\
+Action & 2 & normalized acceleration and turn-rate commands & $a=2u^a$, $\omega=1.2u^\omega$ & Actor output \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Canonical versus strict-local execution}
+
+The strict-local switch preserves tensor dimensions but removes/zeros mission-service information. The currently documented removed fields include assignment-active, role, same-target, communication-link, attacker group, spawn progress, interception progress, penetration progress, and communication-only teammate visibility.
+
+\suppplaceholder{Add a field-by-field table generated directly from the observation builder showing: variable name, tensor index/range, normalization, canonical availability, strict-local availability, and whether the field is locally sensed, locally computed, or mission-service supplied. This table is important because the main manuscript explicitly avoids claiming communication-free execution.}
+
+\section{Reward definition and evaluation metrics}
+
+With $N_t^I$ captures, $N_t^P$ penetrations, $N_t^D$ active defenders, step energy use $\Delta E_t$, contacting-pair count $C_t$, boundary-contact count $B_t$, and corrected invalid actions $N_t^{\rm inv}$,
+\begin{align}
+r_t={}&N_t^I-N_t^P-0.001-0.0005N_t^D\Delta t
+-0.01\Delta E_t\nonumber\\
+&-0.1C_t-0.05B_t-0.01N_t^{\rm inv}.
+\end{align}
+
+\begin{table}[h]
+\centering
+\caption{Reward terms. Evaluation metrics are not additional reward terms.}
+\small
+\begin{tabular}{llll}
+\toprule
+Term & Weight & Sign/application & Meaning \\
+\midrule
+Interception & 1.0 & positive, per capture & mission success \\
+Penetration & 1.0 & negative, per penetration & defense failure \\
+Time & 0.001 & negative, every step & episode duration \\
+Active defender & 0.0005 & negative, per defender-second & resource use \\
+Energy & 0.01 & negative, step energy use & motion cost \\
+Collision & 0.1 & negative, per contacting pair-step & separation \\
+Boundary & 0.05 & negative, per contact step & arena compliance \\
+Invalid action & 0.01 & negative, per correction & action validity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Report separately:
+\begin{itemize}[leftmargin=*]
+\item interception rate;
+\item perfect-defense frequency;
+\item penetrations per episode;
+\item distinct collision starts;
+\item collision-contact duration;
+\item minimum defender separation;
+\item boundary entries/contact;
+\item energy use;
+\item episode duration;
+\item actor inference latency and parameter count.
+\end{itemize}
+
+\suppplaceholder{Confirm from the final code the precise denominators used for collision-contact fraction and boundary-contact fraction in checkpoint feasibility. State whether these are normalized by time, active-defender time, pair-time, or episode length.}
+
+\section{DRG-MARL architecture and parameterization}
+
+\subsection{Entity and edge encoders}
+
+The canonical actor uses node width $d_h=40$ and edge width $d_e=32$. Type-specific node encoders map ego, teammate, attacker, and mission-context records to 40-dimensional embeddings. Vehicle relations contain normalized relative position, relative velocity, distance, bearing sine/cosine, and a type-specific confidence/link indicator.
+
+\begin{table}[h]
+\centering
+\caption{Canonical actor and critic architecture.}
+\small
+\begin{tabular}{lll}
+\toprule
+Component & Architecture & Notes \\
+\midrule
+Node encoder & one-hidden-layer tanh MLP $\rightarrow 40$ & separate per entity type \\
+Edge encoder & $8\rightarrow32\rightarrow32$ tanh MLP & separate $DD/AD$ in canonical actor \\
+Message MLP & $112\rightarrow40\rightarrow40$ tanh & typed relation processing \\
+Residual fusion & $160\rightarrow40\rightarrow40$ tanh & followed by LayerNorm \\
+Message-passing blocks & 2 & source-node embeddings fixed across blocks \\
+Policy head & $40\rightarrow128\rightarrow2$ tanh & diagonal Gaussian mean \\
+Actor parameters & 70,164 & canonical distance actor \\
+M2 critic & $248\rightarrow128\rightarrow128\rightarrow1$ tanh & shared team value \\
+Critic parameters & 48,513 & training only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\suppplaceholder{Verify these dimensions and parameter counts against the exact checkpoints used in the submitted revision. For the shared-message $k=1$ ablation, add its exact actor parameter count and explain the reduction caused by DD/AD weight sharing.}
+
+\subsection{Geometric selection and deterministic tie handling}
+
+For relation type $r\in\{DD,AD\}$,
+\[
+s^r_{ji}=-d_{ji}/L-\epsilon_{64}q(j),
+\]
+and the largest $k$ valid scores are retained independently for teammate and attacker relations. If fewer than $k$ valid entities exist, all are retained; if none exists, the aggregate is zero.
+
+\suppplaceholder{Provide the exact floating-point tie-breaking implementation and test name demonstrating deterministic replay under equal distances. Include the relevant source file/function.}
+
+\section{PPO/CTDE training protocol}
+
+\begin{table}[h]
+\centering
+\caption{Primary optimization configuration.}
+\small
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Training seeds & 0--4 \\
+Discount $\gamma$ & 0.99 \\
+GAE $\lambda$ & 0.95 \\
+PPO/value clip & 0.20 \\
+Entropy coefficient & 0.01 \\
+Value coefficient & 0.50 \\
+Gradient-norm limit & 0.50 \\
+Actor/critic learning rate & $3\times10^{-4}$, linear decay \\
+Rollout length & 256 \\
+Vector environments & 8 \\
+Update epochs & 5 \\
+Minibatches & 8 \\
+Bridge transitions & 200,000 \\
+Fixed-team transitions & 500,000 \\
+Validation interval / episodes & 50,000 / 50 \\
+Checkpoint interval & 100,000 \\
+Common test & 100 scenarios \\
+Precommitted bank & 400 scenarios \\
+OOD conditions & 8, 100 scenarios each \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Bridge curriculum}
+
+The bridge phase preserves the final fixed-layout tensor structure and transfers actor/critic weights into the 500k-transition fixed-team phase.
+
+\suppplaceholder{Recover the exact bridge YAML/JSON configuration used for the final structured-actor runs. Report scheduled attacker count, wave timings, attacker guidance, sensing/noise settings, defender/attacker speed ranges, capture radius, and any reward/configuration differences from the final fixed-team phase. Also state whether optimizer state and learning-rate scheduler state are reset between phases, with source-code confirmation.}
+
+\subsection{Checkpoint selection}
+
+Validation occurs every 50,000 transitions on 50 fixed scenarios. Feasible checkpoints satisfy collision-contact fraction $\le0.02$ and boundary-contact fraction $\le0.05$. Among feasible checkpoints, interception is maximized before collision and boundary tie-breakers.
+
+\suppplaceholder{Insert the exact checkpoint ranking pseudocode, including the final tie-break rule and behavior when no checkpoint satisfies both feasibility thresholds. Confirm that test and bank results are never used for checkpoint selection.}
+
+\section{Evaluation manifests and protocol chronology}
+
+The manuscript distinguishes:
+\begin{enumerate}[leftmargin=*]
+\item the original prespecified $k=2$ representation comparison;
+\item the separately committed 400-scenario bank used for that comparison;
+\item later relation-budget and mechanism follow-ups whose checkpoints were frozen before their own bank evaluation, although the bank was no longer researcher-blind;
+\item the proposed future untouched final evaluation bank.
+\end{enumerate}
+
+\begin{table}[h]
+\centering
+\caption{Evaluation protocols and required provenance.}
+\small
+\begin{tabular}{llll}
+\toprule
+Protocol & Scenarios & Used for selection? & Provenance to report \\
+\midrule
+Validation & 50 & Yes & \suppresult{manifest path/hash} \\
+Common test & 100 & No & \suppresult{manifest path/hash} \\
+Precommitted bank & 400 & No & \suppresult{manifest path/hash + commit date} \\
+OOD condition & 100 each & No & \suppresult{8 manifest paths/hashes} \\
+Untouched final bank & \suppresult{N} & No & \suppresult{new manifest path/hash} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\suppplaceholder{Add Git commit IDs and SHA-256 digests for the scenario manifests, selected checkpoints, and final result tables. These provenance details belong here rather than in the main article.}
+
+\section{Exact OOD configuration matrix}
+
+The current reported OOD conditions are:
+\begin{enumerate}[leftmargin=*]
+\item 3 defenders / 8 attackers;
+\item 5 defenders / 16 attackers;
+\item 6 defenders / 24 attackers;
+\item 8 defenders / 40 attackers;
+\item dynamics/waves shift;
+\item attacker-strategy shift;
+\item sector concentration;
+\item observation robustness.
+\end{enumerate}
+
+\begin{table}[h]
+\centering
+\caption{OOD/stress-test configuration values.}
+\small
+\begin{tabular}{p{0.25\textwidth}p{0.65\textwidth}}
+\toprule
+Condition & Exact configuration \\
+\midrule
+3 defenders / 8 attackers & Fixed population/workload condition; \suppresult{exact spawn/wave specification} \\
+5 defenders / 16 attackers & \suppresult{exact spawn/wave specification} \\
+6 defenders / 24 attackers & \suppresult{exact spawn/wave specification} \\
+8 defenders / 40 attackers & \suppresult{exact spawn/wave specification} \\
+Dynamics/waves shift & \suppresult{speed, turn-rate, wave timing/count, or dynamics parameters changed} \\
+Strategy shift & \suppresult{exact attacker guidance/strategy mix} \\
+Sector concentration & \suppresult{exact spawn-sector geometry/probabilities} \\
+Observation robustness & \suppresult{position noise, velocity noise, missed-detection rate, delay, packet loss values} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These conditions should be described as bundled stress tests rather than a causal scaling law because multiple factors can change together.
+
+\section{Complete seed-level result tables}
+
+The main article reports compact mean/SD summaries. The supplement should provide the actual training-seed values used for every inferential comparison.
+
+\subsection{Primary representation comparison}
+
+\suppplaceholder{Insert a five-row-per-method table for Flat+M2 matched, DeepSets, Distance without threat fields, Distance $k=2$, Reachability top-$2$, learned-attention control, and learned-sparsification control. Include common-test and bank values for seeds 0--4 plus mean, sample SD, median, and IQR. Prefer generating this table directly from the final CSV artifacts rather than manual transcription.}
+
+\subsection{Relation-budget study}
+
+\suppplaceholder{Insert seed-level common-test and bank values for $k=1$, $k=2$, $k=4$, and all-valid, together with paired $k=1-k=2$ differences and bootstrap intervals.}
+
+\subsection{Actor--critic factorial}
+
+\suppplaceholder{Insert the 2$\times$2 seed-level table for Flat+M2, Flat+GraphCritic, Distance+M2, and Distance+GraphCritic, including the actor main effect, critic main effect, and interaction with paired-bootstrap intervals.}
+
+\subsection{Strict-local execution}
+
+\begin{table}[h]
+\centering
+\caption{Summary of canonical and strict-local $k=1$ results already reported in the main paper.}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Condition & Common & Bank & Perfect defense & Contact (s) \\
+\midrule
+Canonical $k=1$ & .976 (.011) & .977 (.008) & .770 & 1.247 \\
+Strict-local $k=1$ & .968 (.014) & .968 (.017) & .706 & 1.664 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\suppplaceholder{Add seed-level interception, collision, boundary, energy, and minimum-separation values for canonical and strict-local checkpoints if available. If paired safety statistics were not generated, state that explicitly rather than inventing intervals.}
+
+\subsection{Mechanism controls}
+
+\begin{table}[h]
+\centering
+\caption{Summary of completed $k=1$ mechanism controls.}
+\small
+\begin{tabular}{lcc}
+\toprule
+Condition & Common test & Precommitted bank \\
+\midrule
+Canonical $k=1$ & .976 (.011) & .977 (.008) \\
+Random-$k=1$ & .212 (.210) & .208 (.198) \\
+Shared-message $k=1$ & .974 (.003) & .975 (.004) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\suppplaceholder{Insert exact seed-level values and checkpoint SHA-256 digests for Random-$k=1$ and Shared-message $k=1$, and the paired canonical-minus-ablation bootstrap calculations.}
+
+\subsection{OOD seed-level table}
+
+The reported across-seed summaries are:
+
+\begin{table}[h]
+\centering
+\caption{Frozen $k=1$ versus $k=2$ OOD summaries.}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Condition & $k=1$ mean (SD) & $k=2$ mean (SD) & Difference & 95\% CI \\
+\midrule
+3 defenders / 8 attackers & .9635 (.0163) & .853 (.070) & .1105 & [.0643,.1628] \\
+5 defenders / 16 attackers & .9704 (.0143) & .878 (.060) & .0924 & [.0503,.1381] \\
+6 defenders / 24 attackers & .9783 (.0115) & .882 (.057) & .0962 & [.0514,.1426] \\
+8 defenders / 40 attackers & .9840 (.0095) & .919 (.041) & .0650 & [.0337,.0964] \\
+Dynamics/waves shift & .9448 (.0136) & .786 (.084) & .1585 & [.0997,.2173] \\
+Strategy shift & .9509 (.0256) & .828 (.071) & .1225 & [.0672,.1778] \\
+Sector concentration & .9670 (.0101) & .820 (.089) & .1475 & [.0803,.2290] \\
+Observation robustness & .9100 (.0170) & .805 (.079) & .1045 & [.0567,.1647] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\suppplaceholder{Add the five seed-level values underlying each OOD row and, if available, corresponding strict-local $k=1$ OOD values. Do not claim strict-local OOD statistics without the raw artifact.}
+
+\section{Statistical procedure}
+
+Training seed is the primary experimental replicate. For a method $m$ and seed $s$, episode metrics are first averaged within seed,
+\[
+\bar y_{m,s}=\frac{1}{N}\sum_{e=1}^{N} y_{m,s,e},
+\]
+and the five $\bar y_{m,s}$ values are summarized by mean and sample SD. For paired comparisons, the inferential quantity is
+\[
+d_s=\bar y_{A,s}-\bar y_{B,s}.
+\]
+The reported 95\% interval is obtained by 10,000 bootstrap resamples of the five paired seed differences.
+
+\suppplaceholder{Document the exact random seed used by the bootstrap routine (if fixed), CI type (percentile/basic/BCa), treatment of ties, and software/library version. If the code also reports medians/IQRs, include the exact definition.}
+
+\section{Computational benchmark protocol}
+
+The main paper reports synchronized CPU batch-four medians of approximately 103~$\mu$s for DeepSets, 418~$\mu$s for Distance, 512~$\mu$s for the learned-attention control, and 598~$\mu$s for the learned-sparsification control; $k=1$ and $k=2$ Distance are both approximately 413~$\mu$s because padded dense computation dominates.
+
+\suppplaceholder{Report CPU model, Python/PyTorch versions, thread settings, warm-up iterations, timed iterations, batch size, deterministic settings, whether tensor allocation is included, and the distribution statistic used (median plus IQR or percentile range). Also provide GPU timing only if it was measured under a similarly controlled protocol.}
+
+\section{Knowledge-validity diagnostics for the geometric prior}
+
+This analysis requires no new training if trajectory and selected-edge logs are already available. Its purpose is to justify geometric proximity as meaningful task knowledge rather than relying only on mission score.
+
+Recommended diagnostics:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Attacker-edge persistence:} mean and distribution of consecutive control steps for which the same attacker remains selected by a defender.
+\item \textbf{Relation-switch frequency:} selected-attacker changes per defender-second or per episode.
+\item \textbf{Pre-interception consistency:} fraction of captures for which the capturing defender selected the captured attacker at $t-1$, within the preceding 0.5~s, and within the preceding 1.0~s.
+\item \textbf{Distance-rank validity:} distance rank of the selected attacker among all visible valid attackers.
+\item \textbf{Teammate-edge persistence:} analogous persistence/switch statistics for the selected teammate.
+\end{enumerate}
+
+\suppplaceholder{Generate these diagnostics from existing episode/edge logs for canonical $k=1$ and, where meaningful, compare against Random-$k=1$. Report across-seed means and descriptive distributions. Do not interpret this as a new causal experiment; it is behavioral evidence supporting the knowledge prior.}
+
+\section{Pending same-bandwidth relevance-source control}
+
+The main remaining mechanism question is whether nearest-distance relevance is specifically beneficial, or whether another physically meaningful prior performs similarly once relation bandwidth is also fixed to $k=1$.
+
+\subsection{Reachability-$k=1$}
+
+Required design:
+\begin{itemize}[leftmargin=*]
+\item same five training seeds 0--4;
+\item same bridge/final transition budgets;
+\item same M2 critic and PPO settings;
+\item same validation/checkpoint rule;
+\item one analytical teammate and one analytical attacker relation per type, with the exact existing reachability ranking formulation;
+\item common 100-scenario test;
+\item frozen-checkpoint evaluation on the precommitted 400-scenario bank;
+\item no tuning after test access.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Same-bandwidth relevance-source control.}
+\small
+\begin{tabular}{lcc}
+\toprule
+Method & Common test & Precommitted bank \\
+\midrule
+Canonical nearest $k=1$ & .976 (.011) & .977 (.008) \\
+Random $k=1$ & .212 (.210) & .208 (.198) \\
+Reachability $k=1$ & \suppresult{five-seed mean (SD)} & \suppresult{five-seed mean (SD)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\suppplaceholder{After completion, report paired nearest-minus-reachability seed differences and 95\% bootstrap intervals. Interpretation rule: if Reachability-$k=1$ approximately matches nearest-$k=1$, revise the main claim from ``nearest geometry is decisive'' to ``a meaningful physical prior plus tight bandwidth is decisive.'' If Reachability remains substantially lower, stronger evidence supports nearest local geometry under this task. Preserve either outcome.}
+
+\section{Prospective untouched final evaluation}
+
+The existing 400-scenario bank is precommitted but was already accessed by the original comparison before the later $k$-budget and mechanism studies. A genuinely untouched final bank would provide the cleanest final validation.
+
+Recommended protocol:
+\begin{enumerate}[leftmargin=*]
+\item freeze all intended policies and checkpoint hashes;
+\item generate a new scenario manifest before any rollout;
+\item commit the manifest and record SHA-256;
+\item define the scenario count and generation distribution in advance;
+\item evaluate each frozen method once without checkpoint reselection;
+\item generate the final table automatically;
+\item do not retrain or redesign any method after inspecting this bank.
+\end{enumerate}
+
+\begin{table}[h]
+\centering
+\caption{Prospective untouched final-bank evaluation.}
+\small
+\begin{tabular}{lc}
+\toprule
+Frozen method & Untouched final bank \\
+\midrule
+Canonical nearest $k=1$ & \suppresult{mean (SD)} \\
+Original prespecified $k=2$ & \suppresult{mean (SD)} \\
+Random-$k=1$ & \suppresult{mean (SD)} \\
+Shared-message $k=1$ & \suppresult{mean (SD)} \\
+Reachability-$k=1$ & \suppresult{mean (SD), if completed} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\suppplaceholder{Record the untouched manifest path/hash, creation commit, evaluation date, checkpoint hashes, and one-line confirmation that no model was tuned or reselected after first bank access.}
+
+\section{Qualitative trajectory figure provenance}
+
+The main manuscript currently uses scenario seed 6250 with frozen seed-0 checkpoints for $k=1$, $k=2$, and all-valid. The reported outcomes are 12/12, 10/12, and 10/12 intercepted, respectively.
+
+\suppplaceholder{Document the objective scenario-selection rule and checkpoint-selection rule used before trajectory inspection. Include the exact three checkpoint hashes and the episode-log filenames. If the figure is redesigned, preserve the same frozen episode rather than choosing a more visually favorable scenario.}
+
+\section{Reproducibility and artifact index}
+
+Before submission, provide an artifact table like the following.
+
+\begin{longtable}{p{0.22\textwidth}p{0.48\textwidth}p{0.22\textwidth}}
+\caption{Reproducibility artifact index.}\\
+\toprule
+Artifact & Path / identifier & SHA-256 / version \\
+\midrule
+\endfirsthead
+\toprule
+Artifact & Path / identifier & SHA-256 / version \\
+\midrule
+\endhead
+Source repository & \suppresult{URL or archive DOI} & \suppresult{commit/tag} \\
+Environment config & \suppresult{path} & \suppresult{hash} \\
+Bridge config & \suppresult{path} & \suppresult{hash} \\
+Canonical $k=1$ config & \suppresult{path} & \suppresult{hash} \\
+Common-test manifest & \suppresult{path} & \suppresult{hash} \\
+400-scenario bank & \suppresult{path} & \suppresult{hash} \\
+OOD manifests & \suppresult{paths} & \suppresult{hashes} \\
+Final untouched manifest & \suppresult{path} & \suppresult{hash} \\
+Canonical $k=1$ checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
+Original $k=2$ checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
+Random-$k=1$ checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
+Shared-message checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
+Reachability-$k=1$ checkpoints & \suppresult{5 paths if run} & \suppresult{5 hashes} \\
+Result-generation script & \suppresult{path} & \suppresult{commit/hash} \\
+Python / PyTorch / CUDA & \suppresult{versions} & -- \\
+Hardware & \suppresult{CPU/GPU/RAM} & -- \\
+\bottomrule
+\end{longtable}
+
+\section{Submission checklist for supplementary material}
+
+\begin{itemize}[leftmargin=*]
+\item[$\square$] Every red placeholder has been replaced by a value verified from code, configuration, or result artifacts.
+\item[$\square$] No unpublished result is presented without seed-level provenance.
+\item[$\square$] Canonical $k=2$ remains identified as the original prespecified primary configuration.
+\item[$\square$] Canonical $k=1$ remains identified as a later focused relation-budget follow-up.
+\item[$\square$] The 400-scenario bank is not described as newly researcher-blind for later follow-ups.
+\item[$\square$] Canonical execution is not described as communication-free.
+\item[$\square$] Logical top-$k$ sparsity is not claimed to provide sparse-kernel runtime savings.
+\item[$\square$] Reachability features are not described as formal Hamilton--Jacobi reachability or a safety certificate.
+\item[$\square$] Learned-attention and learned-sparsification controls are described as adaptations, not exact reproductions.
+\item[$\square$] The untouched final bank, if used, was created and committed before first access.
+\item[$\square$] Data/code availability points to an actual repository/archive and exact manifest identifiers.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,201 @@
+{
+  "branch": "kbs-final-reachability-and-validation",
+  "git_commit_before_freeze_commit": "8b1a2a4ced2c1b8cd2a4890928d23f8938db96cd",
+  "worktree_dirty_at_generation": true,
+  "generated_utc": "2026-08-21T10:43:17Z",
+  "training_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "smoke_seed": 9911,
+  "transition_budget": {
+    "bridge": 200000,
+    "final": 500000
+  },
+  "method_difference": {
+    "reference": "configs/learning/stage3_reachability_topk.yaml",
+    "only_change": {
+      "graph_top_k": {
+        "from": 2,
+        "to": 1
+      }
+    }
+  },
+  "selector": {
+    "teammate": "all valid teammate relations (historical Reachability semantics)",
+    "attacker": "highest observed reachability margin + penetration urgency - normalized distance",
+    "attacker_budget": 1,
+    "teammate_budget": "not pruned by graph_top_k in the historical implementation",
+    "zero_valid": "finite zero masked aggregate",
+    "tie_break": "float64 score minus stable slot index times float64 epsilon",
+    "function": "uav_swarm_defense.graph_learning.local_edges.build_local_actor_graph",
+    "source_sha256": "f30669f932f938ae8a8603de10571003f74389d73349c645378cae29d1153611"
+  },
+  "optimization": {
+    "device": "auto",
+    "torch_deterministic": true,
+    "cuda_benchmark": false,
+    "checkpoint_interval": 100000,
+    "run_root": "runs",
+    "tensorboard": false,
+    "evaluation_interval": 50000,
+    "evaluation_episodes": 50,
+    "validation_seed_file": "configs/evaluation/stage3_validation_seeds.json",
+    "final_test_seed_file": "configs/evaluation/stage3_sealed_test_seeds.json",
+    "actor_learning_rate": 0.0003,
+    "critic_learning_rate": 0.0003,
+    "minimum_learning_rate": 3e-05,
+    "adam_epsilon": 1e-05,
+    "anneal_learning_rate": true,
+    "restart_schedule_on_transfer": true,
+    "update_epochs": 5,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_coefficient": 0.2,
+    "value_clip_coefficient": 0.2,
+    "entropy_coefficient": 0.01,
+    "value_loss_coefficient": 0.5,
+    "max_gradient_norm": 0.5,
+    "target_kl": null,
+    "normalize_advantages": true,
+    "num_envs": 8,
+    "rollout_steps": 256,
+    "num_minibatches": 8,
+    "hidden_sizes": [
+      128,
+      128
+    ],
+    "activation": "tanh",
+    "orthogonal_initialization": true,
+    "actor_output_gain": 0.01,
+    "critic_output_gain": 1.0,
+    "log_std_min": -5.0,
+    "log_std_max": 1.0,
+    "critic_variant": "team_value",
+    "critic_normalization_clip": 10.0,
+    "actor_encoder": "relation_reachability_topk",
+    "critic_encoder": "m2_team_value",
+    "graph_embedding_dim": 40,
+    "graph_edge_embedding_dim": 32,
+    "graph_message_layers": 2,
+    "graph_attention_heads": 4,
+    "graph_top_k": 1,
+    "casec_auxiliary_coefficient": 0.0,
+    "graph_aggregation": "masked_mean",
+    "actor_head_hidden_sizes": [
+      128
+    ],
+    "reachability_variant": "observed",
+    "oracle_reachability_features": false,
+    "algorithm": "mappo",
+    "seed": 0,
+    "total_environment_steps": 200000,
+    "normalize_observations": false,
+    "normalize_returns": false,
+    "experiment_protocol": null,
+    "training_population_config_files": [],
+    "validation_population_config_files": [],
+    "checkpoint_selection": {
+      "mode": "constrained",
+      "metric": "mission_score",
+      "primary_metric": "mean_interception_rate",
+      "penetration_weight": 0.05,
+      "collision_weight": 0.02,
+      "maximum_collision_contact_fraction": 0.02,
+      "maximum_boundary_contact_fraction": 0.05,
+      "tie_breakers": [
+        "mean_unique_collision_events",
+        "mean_boundary_entry_events",
+        "earlier_global_step"
+      ]
+    }
+  },
+  "checkpoint_rule": {
+    "selection_data": "validation only",
+    "feasible_if": {
+      "collision_contact_fraction_max": 0.02,
+      "boundary_contact_fraction_max": 0.05
+    },
+    "ranking": [
+      "feasible",
+      "mean_interception_rate",
+      "mean_unique_collision_events",
+      "mean_boundary_entry_events",
+      "earlier_global_step"
+    ]
+  },
+  "actor_parameter_counts": {
+    "reachability_k1": 70420,
+    "reachability_k2": 70420
+  },
+  "critic_encoder": "m2_team_value",
+  "files": [
+    {
+      "path": "configs/kbs/reachability_k1.yaml",
+      "sha256": "10cab19bfa251b94231f5e9d7f2af023f8e4bdddcc9c10450f62aacaf6e116fc"
+    },
+    {
+      "path": "configs/learning/stage3_reachability_topk.yaml",
+      "sha256": "340ebad9308e89af5b50c8c7ccf7a2138897aec74605e26366bcfe54543dca35"
+    },
+    {
+      "path": "configs/stage2/fixed_layout_mixed_curriculum.yaml",
+      "sha256": "38bedbded5cce1f3b0cebd092d035d3dfc51239b3ebb21707977b904bd8c641d"
+    },
+    {
+      "path": "configs/stage2/fixed_team_multi_wave.yaml",
+      "sha256": "a92ec9ea813152be0bca7e556ead34dc78c09289dc184ff72996cbeebc421d16"
+    },
+    {
+      "path": "configs/evaluation/stage3_validation_seeds.json",
+      "sha256": "6d77e7c2398fd04d6e9fb596433651352ac8bd6926ca3594c4c8bedccea68b91"
+    },
+    {
+      "path": "configs/evaluation/stage3_sealed_test_seeds.json",
+      "sha256": "5140f107c7edb513b36fdfbcc258319da8ea83dde6f1d77a877ea788fa186a0f"
+    },
+    {
+      "path": "configs/evaluation/kbs_confirmatory_test_seeds.json",
+      "sha256": "2ea15cc85f9c4387e4f0c1bbcec79eab406d21abafa5ea8da58e9cb9a19729f0"
+    },
+    {
+      "path": "scripts/kbs/final_completion_common.py",
+      "sha256": "08a4bf719e7d995e20242449b20597233e7bdeaf6c9fa02d1cdbb86c6bb7965f"
+    },
+    {
+      "path": "scripts/kbs/train_reachability_k1.py",
+      "sha256": "a6c718cada89bc4320e0df5c25bb472a0b9f6abe38ba0b8cc51d71df46e4e1af"
+    },
+    {
+      "path": "scripts/kbs/freeze_reachability_k1.py",
+      "sha256": "b3d557d65663040609223db74ec726cfdbf0847c159ef27bce350e18cc88b561"
+    },
+    {
+      "path": "scripts/kbs/evaluate_reachability_k1.py",
+      "sha256": "e491262a9b1c531be0219f78ec523f8c673b24e23e216fc53361fb69f3f21bc1"
+    },
+    {
+      "path": "src/uav_swarm_defense/graph_learning/local_edges.py",
+      "sha256": "f30669f932f938ae8a8603de10571003f74389d73349c645378cae29d1153611"
+    },
+    {
+      "path": "src/uav_swarm_defense/graph_learning/pruning.py",
+      "sha256": "b2eb4416e4917ccd44aecc6b0ac705539a58c369f8e3c3497205641997c5a948"
+    },
+    {
+      "path": "src/uav_swarm_defense/networks/relation_actor.py",
+      "sha256": "a5fd79c699f92e80f2560849243aed7fb4854a82165ee34fdc008eed40216a49"
+    },
+    {
+      "path": "src/uav_swarm_defense/networks/actor_factory.py",
+      "sha256": "c404d1c2e1b49606d24478518f9475e06701d9f1f681e9c4337d47c88bf96ae1"
+    },
+    {
+      "path": "src/uav_swarm_defense/learning/trainer.py",
+      "sha256": "4bd91a43eba7be6ceacd74c479a15e6805ed26e70c7b7810d27ed7669bf1c97d"
+    }
+  ]
+}

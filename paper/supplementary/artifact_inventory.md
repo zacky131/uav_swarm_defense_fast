@@ -40,7 +40,7 @@ This inventory was produced by read-only filesystem inspection after the post-ho
 | required | `reports/kbs_training_stability_analysis.md` | found | 4863 | `f50989dca749b375a085ed392dc2d22807941d686aa44c0c3d6828e0d3d8a6d9` |
 | required | `reports/kbs_training_stability_summary.csv` | found | 7703 | `91cf51bdd93d89b0eb4526af57377dc7be960045abfe5ef440f06d00d0b7fa0b` |
 | required | `reports/kbs_computational_comparison.md` | found | 1117 | `710832f98656dcbc730e3fa31996bf50874000e15e33f5612cacbf0668d42e60` |
-| optional | `paper/manuscript_relation_graph_uav_defense_draft.tex` | found | 19432 | `8ca1dd0ae4383c2d70a7a28f46852b9d186c5b8c6493182e7afb55c915e89b05` |
+| optional | `paper/manuscript_relation_graph_uav_defense_draft.tex` | MISSING | — | `—` |
 | optional | `paper/references_draft.bib` | found | 291 | `701d750386b48eb2fe189187de0c465a2342ba1b6b61cd41e0efcdb125a6fc12` |
 | optional | `reports/stage4b_implementation_and_results.md` | found | 6734 | `c2d10c6bcf7baa157bd1ba72c9b10586f9ceef40464cdbd7da93badeec4fc7f1` |
 | optional | `reports/stage4c_implementation_and_results.md` | found | 2352 | `71a8970cc1c9ce15ad2bfa57630d0528a4642f392b60d927bab2947a2cb200b5` |

@@ -1,0 +1,145 @@
+{
+  "baseline_commit": "8b1a2a4ced2c1b8cd2a4890928d23f8938db96cd",
+  "artifacts": [
+    {
+      "path": "runs/kbs_topk_k1_final_seed0/checkpoints/best_mission.pt",
+      "bytes": 1547171,
+      "sha256": "9b09549b3b51dd1a1a37a9dd2f761c6739e10995fefa76dca553eeb593663da1"
+    },
+    {
+      "path": "runs/kbs_topk_k1_final_seed1/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "e33f309d516f9a86cb38946abe061386243634affbebf690778be0f0efb0ed62"
+    },
+    {
+      "path": "runs/kbs_topk_k1_final_seed2/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "93339de7c47d1438cb9dd01d5f58471a775195ea6ce54b342f20c2ef881254d8"
+    },
+    {
+      "path": "runs/kbs_topk_k1_final_seed3/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "314348984e68d022fcfe99100cdd4da97c22c214c19d08596673c83ec530050d"
+    },
+    {
+      "path": "runs/kbs_topk_k1_final_seed4/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "0af32282de3d044afbc5b919c0acf87891d8bf75c1f0127253a0a944064c2d8d"
+    },
+    {
+      "path": "runs/stage3_relation_distance_final_seed0/checkpoints/best_mission.pt",
+      "bytes": 1546787,
+      "sha256": "2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e"
+    },
+    {
+      "path": "runs/stage3_relation_distance_final_seed1/checkpoints/best_mission.pt",
+      "bytes": 1546851,
+      "sha256": "3d8fb0b5881111e2033a82c6361424e6c1660dc619db133607fb704ab58f260b"
+    },
+    {
+      "path": "runs/stage3_relation_distance_final_seed2/checkpoints/best_mission.pt",
+      "bytes": 1546851,
+      "sha256": "1e787d51eefffd2204e01ad2a8f7edf1d850131c89fd7ea68f8766fd2e008f45"
+    },
+    {
+      "path": "runs/stage3_relation_distance_final_seed3/checkpoints/best_mission.pt",
+      "bytes": 1546851,
+      "sha256": "a70ae7d5a7a9afe4cfe56522de2d07bedde7971c9e6876a45e25aa28a90074ae"
+    },
+    {
+      "path": "runs/stage3_relation_distance_final_seed4/checkpoints/best_mission.pt",
+      "bytes": 1546851,
+      "sha256": "e9711b9ffb726ad8344c5018ab85dcd01615ff47180cf71600e9c7047bb1fe4e"
+    },
+    {
+      "path": "runs/kbs_random_k1_final_seed0/checkpoints/best_mission.pt",
+      "bytes": 1547171,
+      "sha256": "4d37956d418b91f7cda3e325376544ea30164ad543a79bf67914501e6eb6fc5f"
+    },
+    {
+      "path": "runs/kbs_random_k1_final_seed1/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "e0802d509f47ce7a674a3e49897f0e43ec0ce47daa185bd4b0dc361c25bf76ab"
+    },
+    {
+      "path": "runs/kbs_random_k1_final_seed2/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "97f1f868fa465d841d94a22354fe56fca637f0a5bb48f435d0f75224c682aa8c"
+    },
+    {
+      "path": "runs/kbs_random_k1_final_seed3/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "c36673496e7e6baa841483d453870c8d1c156a1c414b5dbdb659eb20853a9ad7"
+    },
+    {
+      "path": "runs/kbs_random_k1_final_seed4/checkpoints/best_mission.pt",
+      "bytes": 1547235,
+      "sha256": "a913aca6e771df8449698a5091d1e6655a32a791dbfcb777364459d0861b9be9"
+    },
+    {
+      "path": "runs/kbs_untyped_k1_final_seed0/checkpoints/best_mission.pt",
+      "bytes": 1346851,
+      "sha256": "270a909de2e9b4c1e7874648034a04edb8e2b71715b87435051d2a95bb1c9980"
+    },
+    {
+      "path": "runs/kbs_untyped_k1_final_seed1/checkpoints/best_mission.pt",
+      "bytes": 1346915,
+      "sha256": "a65a7656267abbc94c7c9943ce9f135784d4e945db545a55b7f259fad14e2ba0"
+    },
+    {
+      "path": "runs/kbs_untyped_k1_final_seed2/checkpoints/best_mission.pt",
+      "bytes": 1346915,
+      "sha256": "24e780b981ef77926941ed2ae93ebd5473563ca7769eac29df654bd1bcd5ee43"
+    },
+    {
+      "path": "runs/kbs_untyped_k1_final_seed3/checkpoints/best_mission.pt",
+      "bytes": 1346915,
+      "sha256": "51ce4d805f8d848acdd8a92631ba1cc34bf92a4b251fb5220518b8e1d779cb4b"
+    },
+    {
+      "path": "runs/kbs_untyped_k1_final_seed4/checkpoints/best_mission.pt",
+      "bytes": 1346915,
+      "sha256": "73ee567134fec8903ef43aa8bd00d7dc729491f4c864f7f1d1212673136249dc"
+    },
+    {
+      "path": "outputs/kbs_final_strengthening/topk_common/paired_episode_metrics.csv",
+      "bytes": 1329591,
+      "sha256": "ee78c5df0f07c05b312950e70e9f63425137f7b05177e04eac5c112fd4e3dc40"
+    },
+    {
+      "path": "outputs/kbs_final_strengthening/topk_confirmatory/paired_episode_metrics.csv",
+      "bytes": 5326109,
+      "sha256": "3a24878f646787cffd9dd0613800cafc362c613bc14bc8804679fabbbadc2bcd"
+    },
+    {
+      "path": "outputs/kbs_final_mechanism_ablations/common/random_k1_combined/paired_episode_metrics.csv",
+      "bytes": 305001,
+      "sha256": "b8c272531e0e99a0440b4bb5c64a4e16134636a8b6523623a450c33f6ee78bbc"
+    },
+    {
+      "path": "outputs/kbs_final_mechanism_ablations/common/untyped_k1_combined/paired_episode_metrics.csv",
+      "bytes": 315003,
+      "sha256": "01e7cc526b29d784781549fee6bacd0c5a4920c98b8345f93ede1400e65da29b"
+    },
+    {
+      "path": "outputs/kbs_final_mechanism_ablations/bank/random_k1_combined/paired_episode_metrics.csv",
+      "bytes": 1216616,
+      "sha256": "f1023f60fa14c397be66654163f417108df122977ad28a5e2677c2e1aaf1dd28"
+    },
+    {
+      "path": "outputs/kbs_final_mechanism_ablations/bank/untyped_k1_combined/paired_episode_metrics.csv",
+      "bytes": 1257264,
+      "sha256": "43e84070fea113783b8db5c643a8b945b0ec4e1890bde4ab45eda5212a2420c4"
+    },
+    {
+      "path": "reports/kbs_k1_ood_results.csv",
+      "bytes": 1325,
+      "sha256": "72dc9f9842dc69651b5b840a885c2f4963a10cb12146c23add72fad091eb37e9"
+    },
+    {
+      "path": "reports/kbs_strict_local_safety.csv",
+      "bytes": 3043,
+      "sha256": "bbebf02a80395714af02dc7b1bc6436fb5b5c8eb7aa6cc719072f1121a153dbb"
+    }
+  ]
+}

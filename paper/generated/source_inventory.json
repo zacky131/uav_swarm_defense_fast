@@ -261,11 +261,11 @@
       "sha256": "710832f98656dcbc730e3fa31996bf50874000e15e33f5612cacbf0668d42e60"
     },
     {
-      "bytes": 19432,
-      "exists": true,
+      "bytes": null,
+      "exists": false,
       "path": "paper/manuscript_relation_graph_uav_defense_draft.tex",
       "role": "optional",
-      "sha256": "8ca1dd0ae4383c2d70a7a28f46852b9d186c5b8c6493182e7afb55c915e89b05"
+      "sha256": null
     },
     {
       "bytes": 291,
