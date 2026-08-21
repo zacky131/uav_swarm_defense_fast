@@ -194,7 +194,7 @@ def _latex_checkpoint_table(path: Path) -> None:
     if len(records) != 25:
         raise RuntimeError(f"expected 25 final-claim checkpoints, observed {len(records)}")
     lines = [
-        r"\begin{longtable}{llp{0.44\textwidth}p{0.25\textwidth}}",
+        r"\begin{longtable}{p{0.17\textwidth}p{0.06\textwidth}p{0.37\textwidth}p{0.25\textwidth}}",
         r"\caption{Frozen checkpoints used for the prospective final bank. Full SHA-256 digests are shown.}\label{tab:kbs-final-checkpoints}\\",
         r"\toprule",
         r"Method & Seed & Checkpoint & SHA-256 \\",
@@ -210,7 +210,7 @@ def _latex_checkpoint_table(path: Path) -> None:
         checkpoint = str(record["path"])
         lines.append(
             f"{label} & {record['training_seed']} & \\footnotesize\\path{{{checkpoint}}} & "
-            f"\\footnotesize\\path{{{record['sha256']}}} \\\\"
+            f"\\digest{{{record['sha256']}}} \\\\"
         )
     lines.extend([r"\bottomrule", r"\end{longtable}", ""])
     path.parent.mkdir(parents=True, exist_ok=True)

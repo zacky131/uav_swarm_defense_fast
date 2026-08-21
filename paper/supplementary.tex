@@ -11,10 +11,11 @@
 \usepackage{multirow}
 \usepackage{enumitem}
 \usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{seqsplit}
 
 \newcommand{\method}{DRG-MARL}
-\newcommand{\suppplaceholder}[1]{\par\noindent\textcolor{red}{\textbf{AUTHOR ACTION:} #1}\par}
-\newcommand{\suppresult}[1]{\textcolor{red}{\textbf{[RESULT REQUIRED: #1]}}}
+\newcommand{\digest}[1]{{\scriptsize\ttfamily\seqsplit{#1}}}
 
 \title{Supplementary Material for\\
 \textit{Knowledge-Guided Relational Bottlenecks for Continuous Multi-Agent UAV Defense}}
@@ -86,7 +87,10 @@ E_{i,t+1}=\max\!\left\{0,E_{i,t}-\Delta t
 \left(5\!\times\!10^{-5}+2\!\times\!10^{-4}s_{i,t+1}
 +10^{-4}|a_{i,t}|\right)\right\}.
 \end{equation}
-A defender becomes inactive at zero energy. These values are the \texttt{initial\_energy}, \texttt{idle\_energy\_rate}, \texttt{motion\_energy\_rate}, and \texttt{acceleration\_energy\_rate} fields of \texttt{DefenderConfig}; the update is implemented in the environment dynamics module.
+A defender becomes inactive at zero energy. These values are the
+\path{initial_energy}, \path{idle_energy_rate}, \path{motion_energy_rate}, and
+\path{acceleration_energy_rate} fields of \path{DefenderConfig}; the update is
+implemented in the environment dynamics module.
 
 \subsection{Attacker dynamics and guidance}
 
@@ -98,7 +102,12 @@ e^\psi_{j,t}&=\operatorname{wrap}(\psi^*_{j,t}-\psi_{j,t}),\\
 \mathbf v_{j,t+1}&=v_j[\cos\psi_{j,t+1},\sin\psi_{j,t+1}]^\top,\\
 \mathbf p_{j,t+1}&=\mathbf p_{j,t}+\Delta t\,\mathbf v_{j,t+1},
 \end{align}
-after which the lateral coordinate is clipped to the arena. Direct guidance points to $(x_{\rm line},\operatorname{clip}_{[y_{\min},y_{\max}]}y_{j,t})$. Reactive guidance uses the normalized vector
+after which the lateral coordinate is clipped to the arena. Direct guidance
+points to
+\[
+(x_{\rm line},\operatorname{clip}_{[y_{\min},y_{\max}]}y_{j,t}).
+\]
+Reactive guidance uses the normalized vector
 \begin{equation}
 (-1,0)^\top+2\sum_{i:\,d_{ij}<15,\ i\ {m active}}
 (\mathbf p_{j,t}-\mathbf p_{i,t})
@@ -108,7 +117,7 @@ which repels an attacker from nearby active defenders while retaining leftward p
 
 \section{Observation interface and execution-time information boundary}
 
-The canonical actor is decentralized relative to the centralized critic, but it is not communication-free. It combines local sensing with mission-service / mission-level broadcast fields.
+The canonical actor is decentralized, but not communication-free. It combines local sensing with mission-service broadcasts.
 
 \begin{table}[h]
 \centering
@@ -132,7 +141,7 @@ Action & 2 & normalized acceleration and turn-rate commands & $a=2u^a$, $\omega=
 
 \subsection{Canonical versus strict-local execution}
 
-The strict-local switch preserves tensor dimensions but removes/zeros mission-service information. The currently documented removed fields include assignment-active, role, same-target, communication-link, attacker group, spawn progress, interception progress, penetration progress, and communication-only teammate visibility.
+The strict-local switch preserves tensor dimensions but removes or zeros mission-service information. The removed fields include assignment-active, role, same-target, communication link, attacker group, spawn progress, interception progress, penetration progress, and communication-only teammate visibility.
 
 Table~\ref{tab:supp-observation-fields} is a direct audit of
 \texttt{observations/builder.py}. Every numeric block is finally clipped to
@@ -140,6 +149,7 @@ $[-1,1]$. ``Mission'' denotes an execution-time mission-service value, not criti
 state. In strict-local mode, teammate visibility is sensor-range-only rather than
 the union of sensor and communication adjacency.
 
+{\small\setlength{\tabcolsep}{3pt}
 \begin{longtable}{p{0.13\textwidth}p{0.08\textwidth}p{0.27\textwidth}p{0.18\textwidth}p{0.11\textwidth}p{0.11\textwidth}}
 \caption{Exact actor-observation field audit.}\label{tab:supp-observation-fields}\\
 \toprule
@@ -165,8 +175,8 @@ DD relative $x,y$ & 0--1 & arena $x,y$ spans & sensed/computed & yes & yes \\
 DD relative velocity & 2--3 & defender maximum speed & sensed/computed & yes & yes \\
 DD distance & 4 & arena diagonal & locally computed & yes & yes \\
 DD bearing & 5--6 & sine, cosine & locally computed & yes & yes \\
-DD active & 7 & binary & sensed/communicated & yes & sensed only \\
-DD energy & 8 & initial energy & sensed/communicated & yes & sensed only \\
+DD active & 7 & binary & sensed or communicated & yes & sensed only \\
+DD energy & 8 & initial energy & sensed or communicated & yes & sensed only \\
 DD link & 9 & binary adjacency & mission communication & yes & zero \\
 DD same target & 10 & binary & mission assignment & yes & zero \\
 DD proximity & 11 & $\max(0,1-d/(4r_{\rm col}))$ & locally computed & yes & yes \\
@@ -190,6 +200,7 @@ Horizon left & base 5 & maximum steps & locally computed & yes & yes \\
 DD/AD masks & separate & binary & sensor plus canonical link for DD & yes & sensed only \\
 \bottomrule
 \end{longtable}
+}
 
 \section{Reward definition and evaluation metrics}
 
@@ -252,6 +263,7 @@ The canonical actor uses node width $d_h=40$ and edge width $d_e=32$. Type-speci
 \centering
 \caption{Canonical actor and critic architecture.}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
 Component & Architecture & Notes \\
@@ -267,6 +279,7 @@ M2 critic & $248\rightarrow128\rightarrow128\rightarrow1$ tanh & shared team val
 Critic parameters & 48,513 & training only \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 Checkpoint state dictionaries confirm 70,164 trainable actor parameters for the
@@ -285,14 +298,14 @@ s^r_{ji}=-d_{ji}/L-\epsilon_{64}q(j),
 and the largest $k$ valid scores are retained independently for teammate and attacker relations. If fewer than $k$ valid entities exist, all are retained; if none exists, the aggregate is zero.
 
 The implementation in
-\texttt{src/uav\_swarm\_defense/graph\_learning/pruning.py::deterministic\_topk\_mask}
+\path{src/uav_swarm_defense/graph_learning/pruning.py::deterministic_topk_mask}
 casts scores to float64, subtracts the padded slot index multiplied by the
 float64 machine epsilon, assigns $-\infty$ to invalid slots, and applies
 \texttt{torch.topk}. Thus equal finite scores favor the lower stable slot index.
 The invariant is exercised by
-\texttt{tests/test\_kbs\_final\_completion.py::test\_equal\_scores\_have\_deterministic\_stable\_slot\_tie\_break}
+\path{tests/test_kbs_final_completion.py::test_equal_scores_have_deterministic_stable_slot_tie_break}
 and the degree/zero-valid behavior by
-\texttt{tests/test\_graph\_learning.py::test\_deterministic\_topk\_ties\_and\_degree\_bound}.
+\path{tests/test_graph_learning.py::test_deterministic_topk_ties_and_degree_bound}.
 
 \section{PPO/CTDE training protocol}
 
@@ -368,7 +381,7 @@ checkpoints interception is primary, while if none is feasible the checkpoint
 with the smallest summed safety-threshold excess is retained. Remaining ties
 prefer fewer collision starts, fewer boundary entries, and the earlier
 transition. This rule is implemented by
-\texttt{learning/trainer.py::constrained\_selection\_rank}. Only the fixed
+\path{learning/trainer.py::constrained_selection_rank}. Only the fixed
 validation manifest participates in selection; common-test, bank, OOD, and
 qualitative outcomes are evaluation-only.
 
@@ -379,13 +392,14 @@ The manuscript distinguishes:
 \item the original prespecified $k=2$ representation comparison;
 \item the separately committed 400-scenario bank used for that comparison;
 \item later relation-budget and mechanism follow-ups whose checkpoints were frozen before their own bank evaluation, although the bank was no longer researcher-blind;
-\item the proposed future untouched final evaluation bank.
+\item the prospective 500-scenario final bank, whose manifest and all included checkpoints were frozen before first policy access.
 \end{enumerate}
 
 \begin{table}[h]
 \centering
 \caption{Evaluation protocols and required provenance.}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llll}
 \toprule
 Protocol & Scenarios & Used for selection? & Provenance to report \\
@@ -394,12 +408,18 @@ Validation & 50 & Yes & \texttt{stage3\_validation\_seeds.json}; \texttt{6d77e7c
 Common test & 100 & No & \texttt{stage3\_sealed\_test\_seeds.json}; \texttt{5140f107\ldots a0f} \\
 Precommitted bank & 400 & No & \texttt{kbs\_confirmatory\_test\_seeds.json}; \texttt{2ea15cc8\ldots 9f0}; commit \texttt{3431d86}, 2026-08-11 \\
 OOD condition & 100 each & No & eight frozen configs share \texttt{stage3\_ood\_test\_seeds.json}; \texttt{d5109ad9\ldots255} \\
-Untouched final bank & \suppresult{N} & No & \suppresult{new manifest path/hash} \\
+Untouched final bank & 500 & No & \texttt{configs/kbs/final\_untouched\_bank\_500.json}; \texttt{5d0235d2\ldots15b0}; commit \texttt{0e035b2} \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
-\suppplaceholder{Add Git commit IDs and SHA-256 digests for the scenario manifests, selected checkpoints, and final result tables. These provenance details belong here rather than in the main article.}
+The 25 checkpoints included in the final bank were frozen in commit
+\texttt{ce1ff93}; the untouched manifest was created and committed as
+\texttt{0e035b2}, and the no-access seal was committed as \texttt{7e8f77a}
+before any rollout. Generated final-bank and knowledge-validity results were
+committed as \texttt{60d4db5}. Full checkpoint paths and digests appear in
+Table~\ref{tab:kbs-final-checkpoints}.
 
 \section{Exact OOD configuration matrix}
 
@@ -446,8 +466,8 @@ The main article reports compact mean/SD summaries. The supplement should provid
 
 \subsection{Primary representation comparison}
 
-Common-test seed-level mission and safety values are retained in
-\texttt{reports/kbs\_mission\_safety\_seed\_analysis.csv}. The compact
+Common-test seed-level mission and safety values are retained in the report
+\path{reports/kbs_mission_safety_seed_analysis.csv}. The compact
 representation summary and the complete precommitted-bank seed table are
 generated directly from the episode artifacts:
 \input{tables/kbs_controlled_representation.tex}
@@ -490,9 +510,12 @@ Strict-local $k=1$ & .968 (.014) & .968 (.017) & .706 & 1.664 \\
 The complete 20 seed/partition rows for interception, penetrations, perfect
 defense, collision starts/contact, minimum separation, boundary entries/contact,
 energy, and distance are in
-\texttt{reports/kbs\_strict\_local\_safety.csv}. The bank interception seed
-means are canonical $(.9813,.9698,.9844,.9825,.9685)$ and strict-local
-$(.9740,.9754,.9765,.9765,.9379)$. The paired canonical-minus-strict
+\path{reports/kbs_strict_local_safety.csv}. The bank interception seed means are
+\begin{align*}
+\text{canonical: }&(.9813,.9698,.9844,.9825,.9685),\\
+\text{strict local: }&(.9740,.9754,.9765,.9765,.9379).
+\end{align*}
+The paired canonical-minus-strict
 interception effect is .0090 with interval $[-.0003,.0212]$. No paired
 training-seed intervals were generated for the secondary safety metrics;
 therefore the perfect-defense and contact differences are reported
@@ -515,17 +538,20 @@ Shared-message $k=1$ & .974 (.003) & .975 (.004) \\
 \end{tabular}
 \end{table}
 
-Random-$k=1$ common-test seed means are
-$(.0867,.1292,.5867,.1408,.1167)$ and bank means are
-$(.0933,.1192,.5598,.1483,.1171)$. Shared-message $k=1$ common-test means are
-$(.9700,.9750,.9750,.9775,.9733)$ and bank means are
-$(.9692,.9758,.9725,.9767,.9802)$. Canonical-minus-random is .7642
+The seed means for the two mechanism controls are
+\begin{align*}
+\text{Random common: }&(.0867,.1292,.5867,.1408,.1167),\\
+\text{Random bank: }&(.0933,.1192,.5598,.1483,.1171),\\
+\text{Shared common: }&(.9700,.9750,.9750,.9775,.9733),\\
+\text{Shared bank: }&(.9692,.9758,.9725,.9767,.9802).
+\end{align*}
+Canonical-minus-random is .7642
 $[.5737,.8778]$ on common and .7698 $[.5952,.8699]$ on bank;
 canonical-minus-shared is .0020 $[-.0070,.0118]$ and .0024
 $[-.0059,.0108]$, respectively. Exact checkpoint paths and SHA-256 digests are
-frozen in \texttt{reports/kbs\_final\_mechanism\_selected\_checkpoints.json};
+frozen in \path{reports/kbs_final_mechanism_selected_checkpoints.json};
 the synchronized seed statistics are in
-\texttt{reports/kbs\_final\_mechanism\_statistics.json}.
+\path{reports/kbs_final_mechanism_statistics.json}.
 
 \subsection{OOD seed-level table}
 
@@ -599,8 +625,8 @@ nearest/Reachability summaries, 94,000--94,108 for their paired effects,
 paired effects (the exact row-specific expression is retained in the script).
 NumPy~2.4.6 is used.
 Ties remain repeated observations and receive no special perturbation. Median
-is \texttt{np.median}; IQR is
-\texttt{np.percentile(values,75)-np.percentile(values,25)} using NumPy's
+is \path{np.median}; IQR is
+\path{np.percentile(values,75)-np.percentile(values,25)} using NumPy's
 default linear quantile interpolation.
 
 \section{Computational benchmark protocol}
@@ -623,32 +649,50 @@ critic calls are benchmarked separately because the critic is not deployed.
 
 \section{Knowledge-validity diagnostics for the geometric prior}
 
-This analysis requires no new training if trajectory and selected-edge logs are already available. Its purpose is to justify geometric proximity as meaningful task knowledge rather than relying only on mission score.
+The five frozen canonical and Random-$k=1$ actors were replayed on the common
+100-scenario set. Before every action, the logger reconstructed the exact actor
+edge mask; policy inputs and actions were not altered. A segment is a maximal
+consecutive sequence in which one defender selects the same attacker. Switch
+frequency divides selected-attacker identity changes by active defender control
+steps and reports changes per 100 steps. At $dt=0.2$~s, the capture windows use
+the immediately preceding step and the preceding 3 and 5 logged steps for
+0.5~s and 1.0~s, respectively. Capture alignment asks whether the capturing
+defender selected the captured attacker. Threat-rank fractions are computed at
+each selected edge from locally reconstructible time-to-penetration,
+reachability-margin, and urgency values.
 
-Recommended diagnostics:
-\begin{enumerate}[leftmargin=*]
-\item \textbf{Attacker-edge persistence:} mean and distribution of consecutive control steps for which the same attacker remains selected by a defender.
-\item \textbf{Relation-switch frequency:} selected-attacker changes per defender-second or per episode.
-\item \textbf{Pre-interception consistency:} fraction of captures for which the capturing defender selected the captured attacker at $t-1$, within the preceding 0.5~s, and within the preceding 1.0~s.
-\item \textbf{Distance-rank validity:} distance rank of the selected attacker among all visible valid attackers.
-\item \textbf{Teammate-edge persistence:} analogous persistence/switch statistics for the selected teammate.
-\end{enumerate}
+\input{tables/kbs_knowledge_validity.tex}
 
-\suppplaceholder{Generate these diagnostics from existing episode/edge logs for canonical $k=1$ and, where meaningful, compare against Random-$k=1$. Report across-seed means and descriptive distributions. Do not interpret this as a new causal experiment; it is behavioral evidence supporting the knowledge prior.}
+Across the five checkpoint-level summaries, canonical edges persist for
+2.584~s on average (seed medians 2.0--2.6~s) and switch 3.481 times per 100
+defender steps. Capture alignment is .993 at the preceding step, .994 within
+0.5~s, and .994 within 1.0~s; the selected attacker is rank 1 by
+time-to-penetration in .719 and by reachability margin in .740 of logged edge
+states. Random edges persist for 0.382~s (all seed medians 0.2~s), switch
+42.414 times per 100 steps, and align with capture at .440, .762, and .895 for
+the three windows. Its rank-1 fractions are .492 and .491. These are
+descriptive replay diagnostics, not a new causal training comparison. Seed-level
+values are in \path{reports/kbs_final_completion/knowledge_validity.csv}.
 
-\section{Pending same-bandwidth relevance-source control}
+\section{Same-attacker-bandwidth relevance-source control}
 
-The main remaining mechanism question is whether nearest-distance relevance is specifically beneficial, or whether another physically meaningful prior performs similarly once relation bandwidth is also fixed to $k=1$.
+Reachability-$k=1$ was defined and frozen before training as the minimal
+historical Reachability top-$2$ variant with \texttt{graph\_top\_k} changed to
+1. The historical selector applies the analytical budget only to
+attacker--defender (AD) edges and retains all valid defender--defender (DD)
+edges. It therefore matches the attacker bandwidth but not the total logical
+degree of canonical nearest $k=1$; this implementation fact is preserved rather
+than silently redesigning the control.
 
-\subsection{Reachability-$k=1$}
+\subsection{\texorpdfstring{Reachability-$k=1$}{Reachability-k=1}}
 
-Required design:
+The frozen design used:
 \begin{itemize}[leftmargin=*]
 \item same five training seeds 0--4;
 \item same bridge/final transition budgets;
 \item same M2 critic and PPO settings;
 \item same validation/checkpoint rule;
-\item one analytical teammate and one analytical attacker relation per type, with the exact existing reachability ranking formulation;
+\item all valid teammate relations and one analytically ranked attacker relation, preserving the historical selector;
 \item common 100-scenario test;
 \item frozen-checkpoint evaluation on the precommitted 400-scenario bank;
 \item no tuning after test access.
@@ -664,18 +708,33 @@ Method & Common test & Precommitted bank \\
 \midrule
 Canonical nearest $k=1$ & .976 (.011) & .977 (.008) \\
 Random $k=1$ & .212 (.210) & .208 (.198) \\
-Reachability $k=1$ & \suppresult{five-seed mean (SD)} & \suppresult{five-seed mean (SD)} \\
+Reachability $k=1$ & .936 (.041) & .944 (.043) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\suppplaceholder{After completion, report paired nearest-minus-reachability seed differences and 95\% bootstrap intervals. Interpretation rule: if Reachability-$k=1$ approximately matches nearest-$k=1$, revise the main claim from ``nearest geometry is decisive'' to ``a meaningful physical prior plus tight bandwidth is decisive.'' If Reachability remains substantially lower, stronger evidence supports nearest local geometry under this task. Preserve either outcome.}
+Reachability common-test seed means are .864, .951, .944, .965, and .956;
+bank means are .867, .966, .956, .967, and .966. Canonical nearest minus
+Reachability is .040 with paired 95\% bootstrap interval [.011,.084] on the
+common test and .033 [.006,.075] on the precommitted bank. All five common-test
+differences favor nearest selection. Under the tested DCA dynamics, nearest
+local geometry is thus more effective than the implemented analytical AD score,
+but the unmatched DD channel and task specificity preclude a universal or fully
+degree-matched conclusion. Validation-selected checkpoint steps, feasibility
+metrics, actor/critic counts, and hashes are recorded in
+\path{reports/kbs_final_completion/reachability_k1_selected_checkpoints.md}.
 
 \section{Prospective untouched final evaluation}
 
-The existing 400-scenario bank is precommitted but was already accessed by the original comparison before the later $k$-budget and mechanism studies. A genuinely untouched final bank would provide the cleanest final validation.
+The existing 400-scenario bank was precommitted but had already been accessed by
+the original comparison before the later budget and mechanism studies. After
+all five methods and their 25 validation-selected checkpoints were frozen, a
+new manifest containing seeds 4,200,000--4,200,499 was generated from the same
+fixed-team distribution. Programmatic comparison with known training,
+validation, common-test, bank, OOD, and qualitative seed sources found zero
+overlap. The manifest was committed before first policy access.
 
-Recommended protocol:
+Executed protocol:
 \begin{enumerate}[leftmargin=*]
 \item freeze all intended policies and checkpoint hashes;
 \item generate a new scenario manifest before any rollout;
@@ -694,16 +753,29 @@ Recommended protocol:
 \toprule
 Frozen method & Untouched final bank \\
 \midrule
-Canonical nearest $k=1$ & \suppresult{mean (SD)} \\
-Original prespecified $k=2$ & \suppresult{mean (SD)} \\
-Random-$k=1$ & \suppresult{mean (SD)} \\
-Shared-message $k=1$ & \suppresult{mean (SD)} \\
-Reachability-$k=1$ & \suppresult{mean (SD), if completed} \\
+Canonical nearest $k=1$ & .977 (.009) \\
+Original prespecified $k=2$ & .845 (.070) \\
+Random-$k=1$ & .210 (.204) \\
+Shared-message $k=1$ & .978 (.003) \\
+Reachability-$k=1$ & .944 (.042) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\suppplaceholder{Record the untouched manifest path/hash, creation commit, evaluation date, checkpoint hashes, and one-line confirmation that no model was tuned or reselected after first bank access.}
+The manifest is
+\path{configs/kbs/final_untouched_bank_500.json}, SHA-256
+\digest{5d0235d20c5d2fd3d054b101e0bcc2d9218a429d46a3832e5e71d92b9f5615b0},
+created in commit \texttt{0e035b2} and sealed in \texttt{7e8f77a}. Evaluations
+were executed sequentially on 2026-08-21/22 (Asia/Tokyo). Canonical minus
+original $k=2$ is .1311 [.0821,.1845], minus Random-$k=1$ is .7665
+[.5890,.8706], minus Shared-message is $-.0018$ [$-.0107$,.0070], and minus
+Reachability is .0328 [.0056,.0749]. Intervals are paired over training seeds.
+No checkpoint was reselected, no method was retrained, and no hyperparameter or
+manifest was changed after first access. Full mission/safety seed metrics and
+intervals are in
+\path{reports/kbs_final_completion/final_untouched_bank_results.md}.
+
+\input{tables/kbs_final_checkpoint_provenance.tex}
 
 \section{Qualitative trajectory figure provenance}
 
@@ -715,22 +787,26 @@ method's absolute episode-level deviation from its own seed-0 100-scenario
 common-test mean, with the lowest scenario seed breaking ties. This selected
 common-test index 50, seed 6250, with representativeness score .020833. The
 checkpoint hashes are canonical $k=1$
-\texttt{9b09549b3b51dd1a1a37a9dd2f761c6739e10995fefa76dca553eeb593663da1},
+\digest{9b09549b3b51dd1a1a37a9dd2f761c6739e10995fefa76dca553eeb593663da1},
 original $k=2$
-\texttt{2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e},
+\digest{2ba37a57d3f36673e434d05685a547e419d3117270453cbbab09f6a4998da94e},
 and all-valid
-\texttt{403e76787ad9bc69c8ac0ab3a7b47e95e5002b376cd1e4c79c3216d86accf6e6}.
+\digest{403e76787ad9bc69c8ac0ab3a7b47e95e5002b376cd1e4c79c3216d86accf6e6}.
 The immutable replay logs are
-\texttt{outputs/kbs\_final\_mechanism\_ablations/qualitative/\{k1,k2,all\_valid\}.json}.
+\path{outputs/kbs_final_mechanism_ablations/qualitative/} with files
+\path{k1.json}, \path{k2.json}, and \path{all_valid.json}.
 The redesigned $3\times4$ figure uses these same logs and 25/50/75\% resolved-time
 snapshots; neither scenario nor outcome was changed after visual inspection.
 
 \section{Reproducibility and artifact index}
 
-Before submission, provide an artifact table like the following.
+Table~\ref{tab:artifact-index} links the submission claims to locally verified
+artifacts. Full checkpoint digests are listed separately in
+Table~\ref{tab:kbs-final-checkpoints}; the grouped checkpoint-freeze JSON is
+also hashed below.
 
 \begin{longtable}{p{0.22\textwidth}p{0.48\textwidth}p{0.22\textwidth}}
-\caption{Reproducibility artifact index.}\\
+\caption{Reproducibility artifact index.}\label{tab:artifact-index}\\
 \toprule
 Artifact & Path / identifier & SHA-256 / version \\
 \midrule
@@ -739,39 +815,41 @@ Artifact & Path / identifier & SHA-256 / version \\
 Artifact & Path / identifier & SHA-256 / version \\
 \midrule
 \endhead
-Source repository & \suppresult{URL or archive DOI} & \suppresult{commit/tag} \\
-Environment config & \suppresult{path} & \suppresult{hash} \\
-Bridge config & \suppresult{path} & \suppresult{hash} \\
-Canonical $k=1$ config & \suppresult{path} & \suppresult{hash} \\
-Common-test manifest & \suppresult{path} & \suppresult{hash} \\
-400-scenario bank & \suppresult{path} & \suppresult{hash} \\
-OOD manifests & \suppresult{paths} & \suppresult{hashes} \\
-Final untouched manifest & \suppresult{path} & \suppresult{hash} \\
-Canonical $k=1$ checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
-Original $k=2$ checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
-Random-$k=1$ checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
-Shared-message checkpoints & \suppresult{5 paths} & \suppresult{5 hashes} \\
-Reachability-$k=1$ checkpoints & \suppresult{5 paths if run} & \suppresult{5 hashes} \\
-Result-generation script & \suppresult{path} & \suppresult{commit/hash} \\
-Python / PyTorch / CUDA & \suppresult{versions} & -- \\
-Hardware & \suppresult{CPU/GPU/RAM} & -- \\
+Source repository & \textcolor{red}{\textbf{AUTHOR ACTION: insert public URL or archive DOI}} & branch \path{kbs-final-reachability-and-validation}; results commit \texttt{60d4db5} \\
+Canonical protocol & \path{configs/kbs_canonical_protocol.yaml} & \digest{d1756c2d4e61c3d76c6eb69584ce70b5ec707e57d799eb14890caafd439b212d} \\
+Final environment & \path{configs/stage2/fixed_team_multi_wave.yaml} & \digest{a92ec9ea813152be0bca7e556ead34dc78c09289dc184ff72996cbeebc421d16} \\
+Bridge environment & \path{configs/stage2/fixed_layout_mixed_curriculum.yaml} & \digest{38bedbded5cce1f3b0cebd092d035d3dfc51239b3ebb21707977b904bd8c641d} \\
+Canonical $k=1$ config & \path{configs/kbs/topk_k1.yaml} & \digest{d63345aa14d40c2595224070bd9d2f71c664ddd38d6f470bbae04f87505d42a2} \\
+Reachability $k=1$ config & \path{configs/kbs/reachability_k1.yaml} & \digest{10cab19bfa251b94231f5e9d7f2af023f8e4bdddcc9c10450f62aacaf6e116fc} \\
+Validation manifest & \path{configs/evaluation/stage3_validation_seeds.json} & \digest{6d77e7c2398fd04d6e9fb596433651352ac8bd6926ca3594c4c8bedccea68b91} \\
+Common-test manifest & \path{configs/evaluation/stage3_sealed_test_seeds.json} & \digest{5140f107c7edb513b36fdfbcc258319da8ea83dde6f1d77a877ea788fa186a0f} \\
+400-scenario bank & \path{configs/evaluation/kbs_confirmatory_test_seeds.json} & \digest{2ea15cc85f9c4387e4f0c1bbcec79eab406d21abafa5ea8da58e9cb9a19729f0} \\
+OOD seed manifest & \path{configs/evaluation/stage3_ood_test_seeds.json} & \digest{d5109ad984749ffec8706aee14ad702460b35e78ab0b83fdf2d6050bb36c0255} \\
+Final untouched manifest & \path{configs/kbs/final_untouched_bank_500.json} & \digest{5d0235d20c5d2fd3d054b101e0bcc2d9218a429d46a3832e5e71d92b9f5615b0} \\
+Final-bank checkpoint freeze & \path{reports/kbs_final_completion/final_untouched_method_checkpoints.json} & \digest{c7b3b6e5c0a182b3a81b323c46b0266329b45ecf431ee5a7decd8ffffc0ffecb} \\
+Reachability checkpoint freeze & \path{reports/kbs_final_completion/reachability_k1_selected_checkpoints.json} & \digest{d178c04c0973137dbc1cd5e0a743788ccd2152599744849a9279538778728f03} \\
+Final statistics & \path{reports/kbs_final_completion/final_untouched_bank_statistics.json} & \digest{a5cbbe2714f80b2108f0df304e49431ad967eecf518558ce09082049a0ed874a} \\
+Knowledge diagnostics & \path{reports/kbs_final_completion/knowledge_validity.csv} & \digest{951903e449d3ab6473f7fcf23148e489f79b33819f016240dc5ca1b03971af0e} \\
+Result-generation script & \path{scripts/kbs/generate_final_completion_artifacts.py} & \digest{99f16c7e09b6368cfa5fec75adadb6470cf05f30ca1ca3e09c7afef703115b2c} \\
+Python / PyTorch / CUDA & 3.14.4 / 2.12.0+cu130 / 13.0 & NumPy 2.4.6 \\
+Hardware & Ryzen 9 9950X3D; RTX 5090; 128~GiB RAM & driver 580.173.02 \\
 \bottomrule
 \end{longtable}
 
 \section{Submission checklist for supplementary material}
 
 \begin{itemize}[leftmargin=*]
-\item[$\square$] Every red placeholder has been replaced by a value verified from code, configuration, or result artifacts.
-\item[$\square$] No unpublished result is presented without seed-level provenance.
-\item[$\square$] Canonical $k=2$ remains identified as the original prespecified primary configuration.
-\item[$\square$] Canonical $k=1$ remains identified as a later focused relation-budget follow-up.
-\item[$\square$] The 400-scenario bank is not described as newly researcher-blind for later follow-ups.
-\item[$\square$] Canonical execution is not described as communication-free.
-\item[$\square$] Logical top-$k$ sparsity is not claimed to provide sparse-kernel runtime savings.
-\item[$\square$] Reachability features are not described as formal Hamilton--Jacobi reachability or a safety certificate.
-\item[$\square$] Learned-attention and learned-sparsification controls are described as adaptations, not exact reproductions.
-\item[$\square$] The untouched final bank, if used, was created and committed before first access.
-\item[$\square$] Data/code availability points to an actual repository/archive and exact manifest identifiers.
+\item[$\boxtimes$] Every locally resolvable red placeholder has been replaced by a value verified from code, configuration, or result artifacts.
+\item[$\boxtimes$] No result is presented without seed-level provenance.
+\item[$\boxtimes$] Canonical $k=2$ remains identified as the original prespecified primary configuration.
+\item[$\boxtimes$] Canonical $k=1$ remains identified as a later focused relation-budget follow-up.
+\item[$\boxtimes$] The 400-scenario bank is not described as newly researcher-blind for later follow-ups.
+\item[$\boxtimes$] Canonical execution is not described as communication-free.
+\item[$\boxtimes$] Logical top-$k$ sparsity is not claimed to provide sparse-kernel runtime savings.
+\item[$\boxtimes$] Reachability features are not described as formal Hamilton--Jacobi reachability or a safety certificate.
+\item[$\boxtimes$] Learned-attention and learned-sparsification controls are described as adaptations, not exact reproductions.
+\item[$\boxtimes$] The untouched final bank was created and committed before first access.
+\item[$\square$] Author supplies the public repository/archive URL or DOI before submission.
 \end{itemize}
 
 \end{document}

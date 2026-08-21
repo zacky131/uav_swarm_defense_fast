@@ -13,22 +13,11 @@
 \usepackage{xcolor}
 
 \newcommand{\method}{DRG-MARL}
-\newcommand{\todoexp}[1]{\par\noindent\textcolor{red}{\textbf{AUTHOR ACTION --- EXPERIMENT:} #1}\par}
-\newcommand{\tododata}[1]{\par\noindent\textcolor{red}{\textbf{AUTHOR ACTION --- DATA/ANALYSIS:} #1}\par}
-\newcommand{\todotext}[1]{\par\noindent\textcolor{red}{\textbf{AUTHOR ACTION --- MANUSCRIPT:} #1}\par}
 \newcommand{\safegraphic}[2]{%
   \IfFileExists{#2}{\includegraphics[width=#1]{#2}}{%
   \fbox{\parbox[c][38mm][c]{0.90\linewidth}{\centering
   \textbf{Figure file not found in this package.}\\[1mm]
   Add \texttt{\detokenize{#2}} to the project.}}}}
-\newcommand{\authorfigureplaceholder}[2]{%
-\begin{figure*}[t]
-  \centering
-  \fbox{\parbox[c][46mm][c]{0.88\textwidth}{\centering
-  \textbf{AUTHOR ACTION --- RESULT FIGURE REQUIRED}\\[1mm]#2}}
-  \caption{#1 \emph{Placeholder; replace with the completed figure and caption before submission.}}
-\end{figure*}}
-
 \begin{document}
 \let\WriteBookmarks\relax
 \def\floatpagepagefraction{1}
@@ -44,7 +33,7 @@
                 country={Anonymous}}
 
 \begin{abstract}
-Continuous multi-agent reinforcement learning (MARL) must transform variable sets of nearby entities into stable control decisions, yet relational models often confound two choices: how interaction relevance is determined and how many relations reach the policy. We introduce \method{}, a parameter-shared actor for multi-UAV defensive counter-air that constructs an ego-centric heterogeneous graph, retains a fixed number $k$ of nearest teammate and attacker relations per type, and applies residual message passing under centralized training and decentralized execution. The original, prespecified $k=2$ model is evaluated against curriculum-matched ordered-vector, set, analytical-relevance, learned-attention, and learned-sparsification actors using five training seeds and common evaluation scenarios. It achieves an interception rate of 0.844, versus 0.459 for DeepSets, 0.576 for a MAGAT-inspired actor, and 0.374 for a CASEC-inspired sparse actor; a separately committed 400-scenario bank reproduces the ordering. A focused relation-budget study then shows a strong non-monotonic effect: $k=1$ reaches 0.976 on the common test and 0.977 on the 400-scenario bank, whereas $k=4$ and all-valid variants remain near 0.44 and 0.41. Frozen $k=1$ checkpoints also outperform $k=2$ across eight tested shifts. Mechanism controls sharpen the interpretation: uniformly random $k=1$ selection falls to 0.212 on the common test and 0.208 on the bank, while sharing the defender--defender and attacker--defender message map retains 0.974 and 0.975. A strict-local ablation preserves most mean interception but increases collision exposure. The evidence therefore attributes the main gain to meaningful geometric relation selection combined with a tight per-type relation budget, rather than to sparsity alone or a requirement for separate type-specific message maps. Conclusions remain restricted to the evaluated simulator and protocol.
+Continuous multi-agent reinforcement learning (MARL) must transform variable entity sets into stable control decisions, yet relational models often confound how relevance is defined with how many relations reach the policy. We introduce \method{}, a parameter-shared actor for multi-UAV defensive counter-air that constructs an ego-centric heterogeneous graph, retains a fixed number $k$ of nearest teammate and attacker relations per type, and applies residual message passing under centralized training and decentralized execution. In a five-seed matched study, the original prespecified $k=2$ model outperforms ordered-vector, set, analytical-relevance, learned-attention, and learned-sparsification actors. A later budget study reveals a non-monotonic effect: nearest $k=1$ reaches 0.976 interception on the common test and 0.977 on a precommitted 400-scenario bank, while random $k=1$ falls near 0.21 and denser variants remain below 0.44. A same-attacker-bandwidth analytical follow-up reaches 0.936 and 0.944, supporting a task-conditional advantage for nearest local geometry over the implemented reachability score. A prospective 500-scenario holdout, sealed after all checkpoints were frozen, confirms high and statistically indistinguishable interception for nearest and shared-message $k=1$ (0.977 and 0.978), while preserving the gaps to original $k=2$, random $k=1$, and analytical $k=1$. Replay diagnostics show that nearest edges are persistent and align with subsequent captures. The results identify relevance source and relational bandwidth as consequential inductive biases; they do not establish universal optimality of nearest-neighbor selection.
 \end{abstract}
 
 \begin{keywords}
@@ -56,7 +45,7 @@ knowledge-guided learning \sep multi-agent reinforcement learning \sep graph neu
 
 \section{Introduction}
 
-Autonomous aerial teams must act under partial observability, time-critical threats, and changing numbers of cooperating and adversarial entities. These requirements arise in path planning, exploration, air-battle management, weapon--target assignment, and multi-UAV confrontation, where a policy must coordinate local actions without assuming a fixed ordering of all vehicles \citep{zhao2018survey,zhao2024exploration,liles2023contextual,oh2026wta,wang2024evolutionary}. Defensive counter-air is a particularly demanding instance: a limited team must allocate motion and sensing effort across concurrent attackers while preventing penetration of a protected boundary \citep{ren2023incomplete,luo2024pursuitevasion,yan2025sample,chen2026dasfgrl,chen2026cg2ac}.
+Autonomous aerial teams must act under partial observability, time-critical threats, and changing numbers of cooperating and adversarial entities. These requirements arise in path planning, exploration, air-battle management, target assignment, and multi-UAV confrontation, where a policy must coordinate local actions without assuming a fixed ordering of all vehicles \citep{zhao2018survey,zhao2024exploration,liles2023contextual,oh2026wta,wang2024evolutionary}. Defensive counter-air is a particularly demanding instance: a limited team must allocate motion and sensing effort across concurrent attackers while preventing penetration of a protected boundary \citep{ren2023incomplete,luo2024pursuitevasion,yan2025sample,chen2026dasfgrl,chen2026cg2ac}.
 
 MARL provides an adaptive alternative to hand-coded allocation and maneuver rules. Centralized training with decentralized execution (CTDE) can use a joint value estimator during learning while retaining decentralized actors, and PPO-based variants have proved effective in cooperative continuous control \citep{gronauer2022survey,rashid2020qmix,zhong2024harl,pang2025lfmappo,kong2023hierarchical}. Nevertheless, CTDE does not determine how each actor should represent a variable set of entities. Ordered vectors impose slot semantics, invariant pooling suppresses explicit pairwise structure, and graph policies expose relations but introduce choices about edge construction, typing, attention, and sparsity \citep{li2021magat,isufaj2022multiuav,piao2023trisonic,sun2023twostage,li2024emac}.
 
@@ -70,7 +59,7 @@ The contributions are threefold:
 \begin{enumerate}[leftmargin=*]
   \item We formulate a knowledge-guided typed relation bottleneck for continuous MARL in which a deterministic per-type geometric rule controls the relations entering a shared actor.
   \item We compare ordered-vector, invariant-set, geometric, analytical, learned-attention, and learned-sparsification representations inside one PPO/CTDE pipeline, including matched feature and actor--critic decompositions.
-  \item We identify a strong, reproducible non-monotonic relation-budget effect, examine its persistence under eight enumerated shifts and a strict-local execution ablation, and complete two targeted mechanism controls. Random $k=1$ selection fails to reproduce the nearest-neighbor result, whereas a shared DD/AD relation map preserves interception performance, separating the effect of meaningful selection from the need for specialized message functions.
+  \item We identify a reproducible non-monotonic relation-budget effect and resolve its principal alternatives with random, shared-message, and analytical same-attacker-bandwidth controls, behavioral edge diagnostics, eight enumerated shifts, and a prospectively sealed 500-scenario holdout.
 \end{enumerate}
 
 The remainder of the paper reviews related work, defines the defense problem, presents \method{}, reports the controlled evaluation, and discusses the resulting mechanism interpretation and validity limits.
@@ -324,11 +313,22 @@ Structured actors receive a 200,000-transition fixed-layout bridge curriculum fo
 
 The original $k=2$ representation comparison was frozen before evaluation on the common test and a separately committed 400-scenario bank. The $k=1$, $k=4$, and all-valid variants were trained later and frozen before their own evaluation on that bank, but the bank had already been accessed for the original comparison. We therefore call the latter a frozen-checkpoint evaluation on a precommitted bank, not a second researcher-blind confirmation. This chronology is retained because the best observed $k=1$ setting must not be presented as prespecified.
 
-The eight OOD conditions comprise four population/workload changes (3 defenders/8 attackers, 5/16, 6/24, and 8/40) and four bundled perturbation groups (dynamics/waves, attacker strategy, sector concentration, and observation robustness). Each condition uses 100 scenarios and the same frozen checkpoints. Observation robustness combines sensing and communication degradations rather than isolating a single noise factor. The complete configuration values and manifest identifiers should be reported in the Supplementary Material so that the stress matrix is reproducible without overstating it as a causal scaling experiment.
+The eight OOD conditions comprise four population and workload changes (3 defenders/8 attackers, 5/16, 6/24, and 8/40) and four bundled perturbation groups (dynamics/waves, attacker strategy, sector concentration, and observation robustness). Each condition uses 100 scenarios and the same frozen checkpoints. Observation robustness combines sensing and communication degradations rather than isolating a single noise factor. The complete configuration values and manifest identifiers should be reported in the Supplementary Material so that the stress matrix is reproducible without overstating it as a causal scaling experiment.
 
-\todoexp{Same-bandwidth meaningful-prior control: train and evaluate a five-seed Reachability-$k=1$ condition using the canonical $k=1$ training budget, critic, checkpoint rule, common 100-scenario test, and precommitted 400-scenario bank. This closes the remaining confound between relevance source and relation budget. Do not tune after test access.}
+A protocol-frozen Reachability-$k=1$ follow-up changes only
+\texttt{graph\_top\_k} from 2 to 1 in the historical analytical actor and uses
+the same five-seed training and validation protocol. The historical
+implementation applies this budget to analytical attacker selection but retains
+all valid teammate relations; it is therefore an attacker-bandwidth comparison,
+not a falsely fully matched DD/AD degree control. Its selected checkpoints were
+frozen before evaluation on the common test and precommitted bank.
 
-\todoexp{Prospective untouched final bank: after all methods intended for the final claim are frozen, generate and commit one new evaluation manifest that has never been used for training, checkpoint selection, ablation design, or manuscript decisions. Evaluate frozen canonical $k=1$, original $k=2$, Random-$k=1$, Shared-message $k=1$, and Reachability-$k=1$ (if completed) exactly once.}
+After every final-claim checkpoint was frozen, a prospective 500-scenario
+fixed-team manifest (seeds 4,200,000--4,200,499) was generated, checked for zero
+overlap with all known prior seed sources, and committed before first policy
+access. Frozen canonical $k=1$, original $k=2$, Random-$k=1$, Shared-message
+$k=1$, and Reachability-$k=1$ checkpoints are each evaluated once; no outcome
+from this bank is used for tuning or reselection.
 
 \begin{table}[t]
 \centering
@@ -348,6 +348,7 @@ Discount / GAE & 0.99 / 0.95 \\
 Actor--critic learning rate & $3\times10^{-4}$, linear decay \\
 Common test & 100 shared scenarios \\
 Precommitted bank & 400 shared scenarios \\
+Prospective final holdout & 500 shared scenarios \\
 OOD matrix & 8 conditions, 100 scenarios each \\
 Primary replicate & Training seed \\
 \bottomrule
@@ -505,24 +506,44 @@ Condition & Selection & Message functions & Common test & Bank & Mechanistic com
 Canonical $k=1$ & Nearest per type & Separate $DD/AD$ & .976 (.011) & .977 (.008) & Reference \\
 Random-$k=1$ & Uniform valid per type & Separate $DD/AD$ & .212 (.210) & .208 (.198) & Geometry vs. sparsity \\
 Shared-message $k=1$ & Nearest per type & Shared relation map & .974 (.003) & .975 (.004) & Separate vs. shared processing \\
+Reachability $k=1$ & Analytical AD; all valid DD & Separate $DD/AD$ & .936 (.041) & .944 (.043) & Relevance prior at AD budget 1 \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-\todoexp{Insert the Reachability-$k=1$ result here after five seeds and both evaluation protocols are complete. Report per-seed means, across-seed mean (sample SD), and paired canonical-$k=1$ minus Reachability-$k=1$ bootstrap intervals. The interpretation must distinguish ``nearest distance is specifically advantageous'' from the broader possibility that ``any physically meaningful prior plus a tight $k=1$ budget is sufficient.''}
+The analytical Reachability-$k=1$ follow-up obtains $.936\pm.041$ on the
+common test and $.944\pm.043$ on the bank. Canonical nearest $k=1$ exceeds it
+by .040 with a paired training-seed bootstrap interval
+$[.011,.084]$ on the common test and by .033 $[.006,.075]$ on the bank.
+All five paired differences favor nearest selection. Under the tested DCA
+dynamics, nearest local geometry is therefore a more effective relevance prior
+than the implemented analytical attacker score. This is task-conditional
+evidence, not a claim that nearest distance is universally optimal; moreover,
+the historical Reachability actor's unpruned teammate channel prevents a fully
+degree-matched interpretation.
 
-\todoexp{Insert the untouched-final-bank result here only after a manifest has been committed before first access and every included checkpoint has been frozen. This should be the cleanest final confirmation of the headline ordering and should not be used to retune or redesign any policy.}
+The prospective holdout confirms the main ordering without post-access tuning
+(Table~\ref{tab:kbs-final-untouched-bank}). Canonical nearest $k=1$ obtains
+$0.9765\pm0.0091$, compared with $0.8454\pm0.0700$ for original $k=2$,
+$0.2100\pm0.2039$ for Random-$k=1$, $0.9783\pm0.0026$ for Shared-message
+$k=1$, and $0.9437\pm0.0417$ for Reachability-$k=1$. Nearest minus original
+$k=2$ is .1311 $[.0821,.1845]$ and nearest minus Random-$k=1$ is .7665
+$[.5890,.8706]$. Nearest and Shared-message remain indistinguishable
+($-.0018$ $[-.0107,.0070]$), whereas nearest minus Reachability is .0328
+$[.0056,.0749]$. These are paired percentile-bootstrap intervals over five
+training-seed differences; each frozen checkpoint was evaluated once on the
+same 500 scenarios.
+
+\input{tables/kbs_final_untouched_bank.tex}
 
 The qualitative replay in Fig.~\ref{fig:qualitative} uses the frozen seed-0 checkpoints for $k=1$, $k=2$, and all-valid under the same initial condition (scenario seed 6250). The $k=1$ policy intercepts all 12 attackers, whereas $k=2$ and all-valid each intercept 10 and allow two penetrations. Retained DD/AD edges are overlaid at 25\%, 50\%, and 75\% of each resolved episode. This single episode is descriptive mechanism evidence only; it is not used for statistical inference or to claim that the same ordering occurs in every scenario.
 
 \begin{figure*}[t]
 \centering
 \safegraphic{0.98\textwidth}{figs/kbs_same_scenario_relational_edges.pdf}
-\caption{Same-scenario qualitative comparison for frozen seed-0 $k=1$, $k=2$, and all-valid policies on scenario seed 6250. Defender and attacker trajectories are shown with interception and penetration events; retained relation edges are overlaid at 25\%, 50\%, and 75\% of each resolved episode. The $k=1$ policy intercepts 12/12 attackers, while $k=2$ and all-valid each intercept 10/12. The example is descriptive and does not constitute causal or population-level evidence.}
+\caption{Same-scenario descriptive comparison of frozen seed-0 $k=1$, $k=2$, and all-valid policies on scenario seed 6250. Full trajectories are shown together with retained DD/AD relations at 25\%, 50\%, and 75\% of the resolved episode.}
 \label{fig:qualitative}
 \end{figure*}
-
-\tododata{Figure refinement only (no retraining): redesign Fig.~\ref{fig:qualitative} so that the full trajectories are faint background context and the retained $DD/AD$ relation edges are shown in three enlarged 25\%, 50\%, and 75\% snapshots. The current trajectory-dense rendering makes the relational mechanism difficult to inspect at journal print size.}
 
 \section{Discussion}\label{sec:discussion}
 
@@ -530,37 +551,35 @@ The qualitative replay in Fig.~\ref{fig:qualitative} uses the frozen seed-0 chec
 
 The evidence supports a hierarchy of representational effects. A matched ordered vector performs worst; permutation-invariant pooling improves performance; explicit pairwise geometry with deterministic per-type relation selection adds the largest gain; derived threat variables add a smaller gain; and reducing the per-type budget from two to one produces the strongest tested policy. The actor--critic factorial further shows that this gain is associated with the actor representation, not an independently beneficial graph critic.
 
-The completed mechanism controls sharpen this interpretation. Random-$k=1$ preserves the same sparse one-relation-per-type channel but collapses from 0.976/0.977 to 0.212/0.208 on the common/bank protocols. Sparsity alone is therefore insufficient: the fixed nearest-neighbor prior contributes materially under the tested learning pipeline. Conversely, the shared-message $k=1$ actor preserves 0.974/0.975 interception despite replacing separate DD and AD message maps with a single shared relation processor. The dominant mechanism is thus better described as \emph{meaningful geometric selection plus tight per-type relational bandwidth} than as an inseparable combination of sparsity and specialized type-specific neural maps.
+The completed mechanism controls sharpen this interpretation. Random-$k=1$ preserves the same sparse one-relation-per-type channel but collapses from 0.976/0.977 to 0.212/0.208 on the common/bank protocols. Sparsity alone is therefore insufficient. Conversely, the shared-message actor preserves 0.974/0.975 despite replacing separate DD and AD message maps with one relation processor. Reachability-$k=1$ improves markedly over its historical $k=2$ counterpart but remains below nearest $k=1$ on both existing partitions and the prospective holdout. The evidence therefore favors \emph{nearest local geometry plus tight per-type relational bandwidth} under these DCA dynamics, while neither specialized type-specific maps nor sparsity alone explains the result. Because the historical Reachability actor leaves teammate edges unpruned, its same-bandwidth test applies only to attacker relations and does not support a fully degree-matched claim.
 
 This pattern is consistent with a \emph{structural relational-bottleneck} interpretation. A learned selector must estimate relevance from the same sparse mission feedback used to learn continuous maneuvers, while a dense graph exposes the actor to several interacting messages. A stable geometric prior removes this coupled selection problem and $k=1$ limits competing evidence. Here ``bottleneck'' refers to a hard structural limit on admitted relations; the method does not optimize a mutual-information objective and should not be interpreted as an information-bottleneck method in the formal information-theoretic sense.
 
-\tododata{Knowledge-validity analysis from existing trajectory/edge logs (no new training): quantify (i) attacker-edge persistence, (ii) relation-switch frequency per defender, and (iii) the fraction of interception events for which the capturing defender had selected that attacker in the immediately preceding step and/or preceding 1~s window. If available, also report the selected attacker's distance rank among all valid visible attackers. Use these diagnostics to justify why geometric proximity is a meaningful prior rather than relying only on final mission score.}
+The edge behavior is consistent with that interpretation. Across common-test replays of the five frozen checkpoints, nearest selected-attacker relations persist for 2.58~s on average and switch 3.48 times per 100 defender control steps. The capturing defender had selected the captured attacker at the immediately preceding step for 99.3\% of interceptions and within the preceding 1~s for 99.4\%. Random-$k=1$ edges persist for 0.38~s, switch 42.41 times per 100 steps, and align immediately for 44.0\% of captures. These diagnostics are descriptive rather than causal, but show that the geometric edge frequently represents the subsequent local engagement rather than an arbitrary sparse input.
 
 Related KBS work likewise shows benefits from heterogeneous graph abstraction, human guidance, adaptive policy structure, and domain knowledge, although in different tasks and with different mechanisms \citep{li2024emac,liu2025humanattention,zhao2024qdap,pang2025lfmappo,wang2024evolutionary}. The present contribution is the controlled isolation of relation source and bandwidth, not the invention of nearest-neighbor graphs.
 
-The conclusion must remain task-conditional. Random selection being much weaker does not establish that nearest distance is universally optimal; another physically meaningful or learned relevance rule could be superior in a mission where the decisive entity is not the nearest. Likewise, the shared-message result does not prove semantic type information is irrelevant: teammate and attacker relations are still selected with separate per-type budgets and originate from different node records. It only shows that separate DD/AD nonlinear relation maps are not established as necessary for mean interception in the current five-seed experiment.
+The conclusion remains task-conditional. The implemented analytical score being weaker does not establish that every threat model is inferior to distance; another physically meaningful or learned rule could be superior when the decisive entity is not the nearest. Likewise, the shared-message result does not prove semantic type information is irrelevant: teammate and attacker relations still have separate budgets and originate from different node records. It only shows that separate DD/AD nonlinear maps are not established as necessary for mean interception in this five-seed experiment.
 
 \subsection{Safety, deployment, and validity limits}
 
 Interception is not equivalent to safety. The relational policies can be more aggressive, and the strict-local actor increases collision contact despite similar mean interception. The new shared-message $k=1$ control provides another example: on the bank its mean perfect-defense frequency is 0.750 and collision-contact duration is 1.768~s, compared with 0.770 and 1.247~s for canonical $k=1$, despite nearly identical interception. These safety differences are descriptive aggregate means rather than paired inferential effects. Safe-RL surveys warn against collapsing constraint satisfaction into one return, while formal reachability requires stronger modeling than the approximate threat features used here \citep{garcia2015safe,dulacarnold2021challenges,mitchell2005reachability,heuillet2021explainability}. Future work should optimize explicit collision constraints and evaluate safety at matched mission performance.
 
-The present revision still has two explicit evidential gaps before the strongest source-versus-bandwidth claim should be considered fully closed. A same-bandwidth analytical-prior control (Reachability-$k=1$) is needed to determine whether the decisive factor is nearest-distance relevance specifically or the broader combination of a physically meaningful prior with a tight relation budget. In addition, the 400-scenario bank is no longer researcher-blind for the post-hoc budget/mechanism follow-ups, motivating one genuinely untouched final evaluation bank after all intended policies are frozen.
-
-Five limitations bound the claims. First, all evidence is simulation-only. Second, canonical decentralized execution uses mission-service fields and is not communication-free; strict-local evidence is promising but still simulated. Third, the relation-budget and final mechanism variants were frozen before their own bank rollouts, but that bank was no longer researcher-blind after the original comparison. Fourth, the learned-attention and learned-sparsification baselines are controlled continuous-action adaptations rather than exact reproductions. Fifth, the shared-message ablation changes relation-processing parameter sharing and therefore should not be interpreted as a perfectly capacity-matched causal isolation of semantic typing. Finally, five training seeds provide limited power for small critic, interaction, and safety effects. These restrictions should remain explicit in any submission version.
+Six limitations bound the claims. First, all evidence is simulation-only. Second, canonical decentralized execution uses mission-service fields and is not communication-free; strict-local evidence is promising but still simulated. Third, although the prospective holdout was sealed before first policy access, $k=1$ was a post-hoc budget finding and the older 400-scenario bank was already known before later follow-ups. Fourth, the learned-attention and learned-sparsification baselines are controlled continuous-action adaptations rather than exact reproductions. Fifth, Shared-message changes relation-processing parameterization, and historical Reachability-$k=1$ does not prune teammate edges, so neither is a perfectly capacity/degree-matched causal isolation. Sixth, five training seeds provide limited power for small critic, interaction, and safety effects. These restrictions bound the submission claims despite the larger number of evaluation scenarios.
 
 \section{Conclusion}
 
-This paper studies how much relational information should reach a continuous multi-agent policy. \method{} uses a deterministic geometric prior to retain teammate and attacker relations before learned message passing. Under a matched PPO/CTDE protocol, the prespecified $k=2$ actor outperforms ordered-vector, set, analytical, learned-attention, and learned-sparsification alternatives, and the ordering is reproduced on a separately committed 400-scenario bank. The focused budget study yields the central result: the later $k=1$ actor reaches approximately 0.98 interception, remains stronger than $k=2$ across eight enumerated shifts, and is substantially more stable than denser variants.
+This paper isolates how relevance source and relational bandwidth shape a continuous multi-agent policy. Under a matched PPO/CTDE protocol, the original prespecified $k=2$ distance actor outperforms ordered-vector, set, analytical, learned-attention, and learned-sparsification alternatives. The later focused budget study identifies nearest $k=1$ as the strongest tested actor: it reaches approximately 0.98 interception, remains stronger than $k=2$ across eight enumerated shifts, and is more stable than denser variants.
 
-The final mechanism controls localize that result more precisely. Replacing nearest-neighbor selection with uniform random selection while keeping the same $k=1$ per-type budget reduces interception to about 0.21, showing that generic sparsity alone does not explain the gain. In contrast, sharing the DD and AD relation-processing map retains about 0.975 interception, so separate type-specific message functions are not established as necessary for mean mission performance. The evidence therefore supports a practical knowledge-based design principle: when domain knowledge provides a reliable cue for immediate interaction relevance, use it to constrain both \emph{which} relations enter the policy and \emph{how broadly} the policy reasons, while reserving nonlinear capacity for control. The remaining same-bandwidth analytical-prior control and prospective untouched evaluation are intended to determine how specifically this principle can be attributed to nearest distance rather than to meaningful priors more generally. This conclusion is specific to the tested simulator, PPO/CTDE pipeline, and evaluation protocol and should not be read as universal optimality of nearest-neighbor selection.
+The final controls distinguish the mechanism. Random $k=1$ shows that sparsity alone is insufficient; Shared-message $k=1$ shows that separate type-specific nonlinear maps are not established as necessary; and analytical Reachability-$k=1$ remains below nearest selection at matched attacker bandwidth. Behavioral replays show persistent nearest edges aligned with subsequent captures, while a prospectively sealed 500-scenario holdout confirms the nearest/shared ordering and the gaps to original, random, and analytical controls. The resulting knowledge-based design principle is task-conditional: a reliable local relevance cue can improve learning when it constrains both which relations enter the policy and how broadly the policy reasons. The evidence supports nearest local geometry in this simulator, not universal nearest-neighbor optimality.
 
 \section*{Supplementary material}
 
-The accompanying \texttt{supplementary.tex} is structured to report the complete environment and observation definitions, reward weights, network dimensions, curriculum/checkpoint protocol, OOD configuration values, seed-level result tables, computational benchmark procedure, artifact provenance, and the pending same-bandwidth/untouched-bank confirmations without expanding the main paper back into a technical report.
+The supplement reports the complete environment and observation definitions, reward weights, network dimensions, curriculum/checkpoint protocol, OOD settings, seed-level results, computational protocol, behavioral diagnostics, and artifact provenance without expanding the main article into a technical report.
 
 \section*{Data and code availability}
 
-\textcolor{red}{\textbf{AUTHOR ACTION:} Replace this statement with the public repository or archival DOI, access conditions, software/version information, and exact identifiers/hashes for the training, common-test, precommitted-bank, OOD, and prospective final evaluation manifests before submission.}
+\textcolor{red}{\textbf{AUTHOR ACTION:} Insert the public repository URL or archival DOI and access conditions before submission.} Locally verifiable software versions, manifest identifiers, checkpoint hashes, and provenance commits are reported in the Supplementary Material.
 
 \section*{Declaration of competing interest}
 

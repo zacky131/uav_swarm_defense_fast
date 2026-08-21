@@ -68,3 +68,14 @@ Macro definitions are not scientific placeholders and are excluded from the item
 ## Resolution policy
 
 No value will be inferred from manuscript prose alone when source code, a configuration, or a result artifact is required. Class F remains explicitly marked for author action. Classes D and E will be filled only after their freeze and execution conditions have been satisfied. Historical canonical, `k=2`, OOD, strict-local, Random-`k=1`, Shared-message-`k=1`, and relation-budget artifacts will not be overwritten or reselected.
+
+## Completion update (2026-08-22)
+
+Classes A--E are resolved from verified code, configuration, frozen checkpoints,
+evaluation replays, and generated result artifacts. The completed evidence is
+recorded in the Reachability-k1, prospective final-bank, knowledge-validity,
+Figure 5, and artifact-provenance reports under this directory. The manuscripts
+contain no remaining experiment, data, analysis, or result placeholder. The
+sole unresolved class-F item is the author-supplied public repository URL or
+archival DOI; it remains explicitly red in both manuscripts and no identifier
+was invented.
