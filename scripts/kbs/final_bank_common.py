@@ -86,13 +86,15 @@ def _committed(path: Path) -> bool:
 
 
 def require_final_bank_freeze() -> tuple[list[int], dict[str, Any]]:
-    """Validate the committed manifest, freeze record, and all 25 checkpoints."""
+    """Validate the committed manifest, local freeze record, and all 25 checkpoints."""
     seed_path = ROOT / FINAL_BANK_SEEDS
     freeze_path = ROOT / FINAL_BANK_FREEZE
     method_path = ROOT / FINAL_BANK_METHOD_FREEZE
-    for path in (seed_path, freeze_path, method_path):
-        if not path.is_file() or not _committed(path.relative_to(ROOT)):
-            raise RuntimeError(f"final-bank input must exist and be committed: {path}")
+    if not seed_path.is_file() or not _committed(seed_path.relative_to(ROOT)):
+        raise RuntimeError(f"final-bank seed manifest must exist and be committed: {seed_path}")
+    for path in (freeze_path, method_path):
+        if not path.is_file():
+            raise RuntimeError(f"generated final-bank freeze input is missing: {path}")
     seeds = [int(value) for value in json.loads(seed_path.read_text(encoding="utf-8"))]
     if len(seeds) != 500 or len(set(seeds)) != 500:
         raise RuntimeError("final untouched bank must contain exactly 500 unique seeds")

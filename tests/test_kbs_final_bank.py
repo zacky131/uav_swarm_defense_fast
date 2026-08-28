@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from scripts.kbs.analyze_knowledge_validity import _rank
 from scripts.kbs.final_bank_common import METHODS, TRAINING_SEEDS
@@ -66,6 +67,9 @@ def test_threat_rank_respects_direction_and_validity() -> None:
 
 
 def test_figure5_traces_remain_exact_seed_6250_seed0_evidence() -> None:
-    traces = load_frozen_traces()
+    try:
+        traces = load_frozen_traces()
+    except FileNotFoundError:
+        pytest.skip("generated qualitative traces are not included in a code-only clone")
     assert {payload["scenario_seed"] for payload in traces.values()} == {6250}
     assert {int(payload["metrics"]["interceptions"]) for payload in traces.values()} == {10, 12}

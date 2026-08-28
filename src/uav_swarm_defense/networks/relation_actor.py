@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from typing import cast
 
 import torch
 from torch import Tensor, nn
@@ -15,9 +16,21 @@ from uav_swarm_defense.graph_learning.reachability_diagnostic import (
     ObservedReachabilityAblation,
     ReachabilityVariant,
 )
-from uav_swarm_defense.graph_learning.schema import GraphFeatureSpec
+from uav_swarm_defense.graph_learning.schema import GraphFeatureSpec, LocalActorGraphBatch
 from uav_swarm_defense.networks.entity_encoders import EntityEncoder
 from uav_swarm_defense.networks.graph_blocks import RelationUpdateBlock
+
+
+@dataclass(frozen=True)
+class RelationActorDiagnostics:
+    """Final-layer typed messages and the masks that admit them."""
+
+    dd_messages: Tensor
+    da_messages: Tensor
+    dd_mask: Tensor
+    da_mask: Tensor
+    dd_distances: Tensor
+    da_distances: Tensor
 
 
 class RelationActorEncoder(nn.Module):
@@ -76,8 +89,10 @@ class RelationActorEncoder(nn.Module):
             ]
         )
 
-    def forward(self, observations: Tensor) -> Tensor:
-        """Encode one local graph with deterministic optional pruning."""
+    def _build_graph(
+        self, observations: Tensor, top_k_override: int | None = None
+    ) -> LocalActorGraphBatch:
+        """Build the actor graph, with an optional diagnostic-only nearest budget."""
         structured = structured_actor_batch_from_flat(
             observations, self.max_defenders, self.max_attackers
         )
@@ -89,11 +104,16 @@ class RelationActorEncoder(nn.Module):
             attacker_features[..., 7:10] = 0.0
             structured = replace(structured, attacker_features=attacker_features)
             graph_relation = "relation_distance"
+        effective_top_k = self.top_k if top_k_override is None else top_k_override
+        if top_k_override is not None and graph_relation == "relation_full":
+            # The counterfactual retains the nearest DD and AD relation while
+            # preserving the frozen all-valid actor's learned parameters.
+            graph_relation = "relation_distance"
         graph = build_local_actor_graph(
             structured,
             self.feature_spec,
             graph_relation,
-            self.top_k,
+            effective_top_k,
             self.selection_seed,
         )
         if self.reachability_ablation is not None:
@@ -106,12 +126,25 @@ class RelationActorEncoder(nn.Module):
                     torch.zeros_like(ablated),
                 ),
             )
+        return graph
+
+    def _encode(
+        self,
+        observations: Tensor,
+        *,
+        collect_diagnostics: bool,
+        top_k_override: int | None = None,
+    ) -> tuple[Tensor, RelationActorDiagnostics | None]:
+        graph = self._build_graph(observations, top_k_override)
         ego = self.ego_encoder(graph.ego_features)
         defenders = self.defender_encoder(graph.defender_features, graph.defender_mask)
         attackers = self.attacker_encoder(graph.attacker_features, graph.attacker_mask)
         asset = self.asset_encoder(graph.asset_features)
-        for layer in self.layers:
-            ego = layer(
+        final_dd_messages: Tensor | None = None
+        final_da_messages: Tensor | None = None
+        for module in self.layers:
+            layer = cast(RelationUpdateBlock, module)
+            ego, final_dd_messages, final_da_messages = layer.forward_with_messages(
                 ego,
                 defenders,
                 graph.dd_edge_mask,
@@ -121,4 +154,37 @@ class RelationActorEncoder(nn.Module):
                 graph.dd_edge_features,
                 graph.da_edge_features,
             )
-        return ego
+        diagnostics = None
+        if collect_diagnostics:
+            if final_dd_messages is None or final_da_messages is None:
+                raise RuntimeError("relation diagnostics require at least one message layer")
+            diagnostics = RelationActorDiagnostics(
+                dd_messages=final_dd_messages,
+                da_messages=final_da_messages,
+                dd_mask=graph.dd_edge_mask,
+                da_mask=graph.da_edge_mask,
+                dd_distances=graph.dd_edge_features[..., 4],
+                da_distances=graph.da_edge_features[..., 4],
+            )
+        return ego, diagnostics
+
+    def forward(self, observations: Tensor) -> Tensor:
+        """Encode one local graph with deterministic optional pruning."""
+        encoded, _ = self._encode(observations, collect_diagnostics=False)
+        return encoded
+
+    def forward_with_diagnostics(
+        self,
+        observations: Tensor,
+        *,
+        top_k_override: int | None = None,
+    ) -> tuple[Tensor, RelationActorDiagnostics]:
+        """Encode observations and expose final-layer messages for evaluation."""
+        encoded, diagnostics = self._encode(
+            observations,
+            collect_diagnostics=True,
+            top_k_override=top_k_override,
+        )
+        if diagnostics is None:  # pragma: no cover - guarded by collect_diagnostics
+            raise RuntimeError("relation diagnostics were not collected")
+        return encoded, diagnostics

@@ -1,6 +1,0 @@
-method,actor_parameters,CPU_batch1_us,CPU_batch4_us,CUDA_batch1_us,CUDA_batch4_us,candidate_relations,retained_or_weighted_relations,CPU_batch4_control_period_fraction,CUDA_batch4_control_period_fraction
-DeepSets,29428,84.7,103.2,233.5,252.9,23,all valid pooled,0.00052,0.00126
-Distance Relation,70164,350.9,418.1,888.5,929.8,23,at most 4 vehicle + context,0.00209,0.00465
-Reachability Top-k,70420,341.8,409.0,844.2,882.7,23,at most 4 vehicle + context,0.00205,0.00441
-MAGAT-inspired PPO,65124,427.2,512.4,1025.6,1076.3,23,all valid softly weighted + context,0.00256,0.00538
-CASEC-inspired sparse PPO,72902,499.2,597.8,1219.1,1240.8,23,at most 4 vehicle + context,0.00299,0.00620

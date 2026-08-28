@@ -1,7 +1,0 @@
-The five-seed strict-local $k=1$ ablation preserves the actor architecture and centralized training critic while removing the mission-service fields listed above. Its mean interception is 0.968 on the common test and 0.968 on the precommitted 400-scenario bank, compared with 0.976 and 0.977 for the canonical $k=1$ actor. The canonical-minus-strict gaps are therefore 0.008 and 0.009; the latter has a paired 95\% bootstrap interval [-0.0003, 0.0212] over training seeds. On the 400-scenario bank, perfect defense changes from 0.770 to 0.706 and collision contact from 1.247 to 1.664~s per episode. Thus the mission-rate loss is small, but the strict-local actor is not safer on the reported collision-contact measure.
-
-\input{tables/kbs_strict_local_results.tex}
-
-\FigureOrPlaceholder{figures/kbs_strict_local_comparison.pdf}{0.78}{Canonical and strict-local comparison.}{Canonical versus strict-local $k=1$ interception on the common and precommitted-bank protocols. Error bars are sample SDs over training seeds.}{fig:kbs-strict-local}
-
-\FigureOrPlaceholder{figures/kbs_strict_local_mission_safety.pdf}{0.72}{Strict-local mission--safety comparison.}{Confirmatory interception and collision-contact duration for canonical and strict-local $k=1$ checkpoints.}{fig:kbs-strict-local-safety}

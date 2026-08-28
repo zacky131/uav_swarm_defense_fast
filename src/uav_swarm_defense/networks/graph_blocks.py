@@ -118,6 +118,35 @@ class RelationUpdateBlock(nn.Module):
         da_edges: Tensor,
     ) -> Tensor:
         """Apply one residual message-passing layer."""
+        updated, _, _ = self.forward_with_messages(
+            ego,
+            defenders,
+            defender_mask,
+            attackers,
+            attacker_mask,
+            asset,
+            dd_edges,
+            da_edges,
+        )
+        return updated
+
+    def forward_with_messages(
+        self,
+        ego: Tensor,
+        defenders: Tensor,
+        defender_mask: Tensor,
+        attackers: Tensor,
+        attacker_mask: Tensor,
+        asset: Tensor,
+        dd_edges: Tensor,
+        da_edges: Tensor,
+    ) -> tuple[Tensor, Tensor, Tensor]:
+        """Apply one layer and expose its typed pre-aggregation messages.
+
+        This evaluation-facing path shares every operation with :meth:`forward`.
+        Returning the message tensors does not register hooks or modify either
+        parameters or actor outputs.
+        """
         dd_ego = ego.unsqueeze(-2).expand(*defenders.shape[:-1], ego.shape[-1])
         da_ego = ego.unsqueeze(-2).expand(*attackers.shape[:-1], ego.shape[-1])
         dd_edge_embeddings = self.relation_edge_encoder("dd")(dd_edges)
@@ -138,4 +167,5 @@ class RelationUpdateBlock(nn.Module):
             ),
             dim=-1,
         )
-        return self.normalization(ego + self.update(combined))
+        updated = self.normalization(ego + self.update(combined))
+        return updated, dd_messages, da_messages

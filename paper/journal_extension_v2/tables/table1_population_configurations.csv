@@ -1,6 +1,0 @@
-Population,Defenders,Attackers,Training,Role
-3d8a,3,8,yes,sampled
-4d12a,4,12,yes,sampled
-5d16a,5,16,yes,sampled
-6d24a,6,24,yes,sampled
-8d40a,8,40,no,extrapolation

@@ -93,7 +93,7 @@ def _checkpoint_records() -> list[dict[str, Any]]:
 
 def prepare() -> None:
     require_checkpoint_freeze()
-    targets = [ROOT / FINAL_BANK_SEEDS, ROOT / FINAL_BANK_FREEZE, ROOT / FINAL_BANK_METHOD_FREEZE]
+    targets = [ROOT / FINAL_BANK_FREEZE, ROOT / FINAL_BANK_METHOD_FREEZE]
     if any(path.exists() for path in targets):
         raise RuntimeError("final-bank freeze artifacts already exist; refusing to overwrite")
     seeds = list(range(FIRST_FINAL_SEED, FIRST_FINAL_SEED + FINAL_BANK_SIZE))
@@ -106,8 +106,24 @@ def prepare() -> None:
     if overlaps:
         raise RuntimeError(f"prospective seed overlap detected: {overlaps}")
     seed_path = ROOT / FINAL_BANK_SEEDS
-    seed_path.parent.mkdir(parents=True, exist_ok=True)
-    seed_path.write_text(json.dumps(seeds, indent=2) + "\n", encoding="utf-8")
+    if seed_path.is_file():
+        existing = json.loads(seed_path.read_text(encoding="utf-8"))
+        if existing != seeds:
+            raise RuntimeError("tracked final-bank manifest differs from the frozen seed range")
+        subprocess.run(
+            ["git", "diff", "--quiet", "HEAD", "--", seed_path.relative_to(ROOT).as_posix()],
+            cwd=ROOT,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "ls-files", "--error-unmatch", seed_path.relative_to(ROOT).as_posix()],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+        )
+    else:
+        seed_path.parent.mkdir(parents=True, exist_ok=True)
+        seed_path.write_text(json.dumps(seeds, indent=2) + "\n", encoding="utf-8")
     method_path = ROOT / FINAL_BANK_METHOD_FREEZE
     method_path.parent.mkdir(parents=True, exist_ok=True)
     method_path.write_text(
@@ -158,6 +174,9 @@ def seal() -> None:
     for path in (seed_path, freeze_path, method_path):
         if not path.is_file():
             raise FileNotFoundError(path)
+    # The scenario manifest is source-controlled; generated checkpoint and
+    # freeze records remain local in the code-only public repository.
+    for path in (seed_path,):
         subprocess.run(
             ["git", "diff", "--quiet", "HEAD", "--", path.relative_to(ROOT).as_posix()],
             cwd=ROOT,

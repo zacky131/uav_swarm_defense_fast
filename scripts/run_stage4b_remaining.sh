@@ -2,6 +2,10 @@
 set -euo pipefail
 
 gate="reports/stage4b_release_gate.json"
+if [[ ! -s "${gate}" ]]; then
+  echo "Stage 4B scientific gate is closed; missing generated gate ${gate}" >&2
+  exit 1
+fi
 conda run -n zacks python -c \
   'import json,sys; gate=json.load(open(sys.argv[1])); ok=gate["proceed_to_sealed"] and gate["proceed_to_stage4b_ood"]; sys.exit(0 if ok else "Stage 4B scientific gate is closed; refusing remaining primary/sealed/OOD runs")' \
   "${gate}"

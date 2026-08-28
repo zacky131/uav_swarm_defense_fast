@@ -10,6 +10,18 @@ outputs/
 checkpoints/
 runs/
 wandb/
+# Generated experiment evidence and manuscript products are intentionally
+# local-only.  The repository contains the code and configurations needed to
+# regenerate these directories from a clean checkout.
+artifacts/
+paper/
+reports/
+*.ipynb
+
+# Keep one canonical public guide.  Historical stage notes remain local but
+# are not published, which prevents mutually inconsistent instructions.
+*.md
+!README.md
 *.pt
 *.pth
 *.ckpt
@@ -17,5 +29,3 @@ wandb/
 dist/
 build/
 *_review_bundle.tar.gz
-artifacts/*.tar.gz
-artifacts/stage4c_matching_dataset/
