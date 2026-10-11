@@ -1,0 +1,11 @@
+selection_partition: validation_only
+selection_metric: mean_interception_rate
+confirmation_seeds: [0, 1, 2, 3, 4]
+screening_seeds: [0, 1, 2]
+conditions:
+  k4: configs/extension_review/long/k4_5m.yaml
+  all: configs/extension_review/long/all_5m.yaml
+actor_critic_learning_rates: [0.0001, 0.0003, 0.001]
+entropy_coefficients: [0.003, 0.01, 0.03]
+screening_environment_steps: 500000
+confirmation_environment_steps: 5000000

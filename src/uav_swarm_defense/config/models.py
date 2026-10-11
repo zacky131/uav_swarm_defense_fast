@@ -157,6 +157,10 @@ class ObservationConfig(StrictModel):
     include_ego_in_defenders: bool = False
     reserve_base_summary: bool = True
     strict_local_actor: bool = False
+    # Persistence control: keep one uniformly drawn valid teammate and attacker per
+    # defender until it becomes invalid or the dwell expires; all others are masked.
+    persistent_random_relations: bool = False
+    persistent_relation_dwell_steps: int = Field(13, gt=0)
 
 
 class ActionConfig(StrictModel):

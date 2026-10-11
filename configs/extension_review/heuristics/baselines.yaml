@@ -1,0 +1,20 @@
+information_policy:
+  attacker_tracks: current per-defender visibility only
+  global_attacker_positions: used only for currently visible simulator tracks
+  mission_service_assignment: false
+  defender_collision_handling: environment dynamics and penalties only
+controllers:
+  nearest_pursuit:
+    assignment_interval_steps: 1
+    pursuit_turn_gain: 2.0
+    pursuit_speed_gain: 0.5
+  hungarian_pursuit:
+    assignment_interval_steps: 10
+    pursuit_turn_gain: 2.0
+    pursuit_speed_gain: 0.5
+  hungarian_lead:
+    assignment_interval_steps: 10
+    lead_turn_gain: 1.8
+    navigation_gain: 2.5
+    maximum_lookahead_seconds: 8.0
+tuning_partition: configs/evaluation/stage3_validation_seeds.json

@@ -1,0 +1,42 @@
+schema_version: "1.0"
+simulation: {dt: 0.2, max_steps: 700, strict_debug: false}
+arena: {x_min: -5.0, x_max: 100.0, y_min: -40.0, y_max: 40.0, defense_line_x: 0.0}
+defenders:
+  max_count: 8
+  initial_active_count: 8
+  min_speed: 0.0
+  max_speed: 8.0
+  initial_speed: 3.0
+  max_acceleration: 2.0
+  max_turn_rate: 1.2
+  capture_radius: 1.5
+  capture_support_radius: 3.0
+  collision_radius: 0.75
+attackers:
+  max_count: 40
+  episode_total: 40
+  min_speed: 4.0
+  max_speed: 5.5
+  max_turn_rate: 0.8
+  strategy: direct
+spawn:
+  mode: multi_wave
+  spawn_x_min: 60.0
+  spawn_x_max: 90.0
+  y_min: -32.0
+  y_max: 32.0
+  minimum_separation: 0.5
+  waves:
+    - {start_time: 0.0, count: 14, duration: 6.0, strategy: direct, group_count: 3}
+    - {start_time: 18.0, count: 13, duration: 6.0, strategy: reactive, group_count: 3}
+    - {start_time: 36.0, count: 13, duration: 6.0, strategy: direct, group_count: 3}
+sensor: {range: 45.0, field_of_view: 6.283185307179586}
+communication:
+  mode: range_limited
+  range: 50.0
+  top_k: 3
+  delay_steps: 0
+  packet_loss_probability: 0.0
+reward: {team_share: 1.0}
+action: {profile: motion, allow_activation: false, allow_return_to_reserve: false}
+scenario: {name: extension_scale_8d40a, seed: 42}

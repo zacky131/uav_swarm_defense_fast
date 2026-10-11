@@ -600,6 +600,19 @@ class Trainer:
                 "transfer_finetune" if self.transfer_metadata["mode"] != "none" else "base_training"
             ),
         }
+        if self.config.extended_diagnostics:
+            active = buffer.active_masks.bool()
+            result.update(
+                {
+                    "advantage_standard_deviation": float(
+                        buffer.advantages[active].std(unbiased=False)
+                    ),
+                    "return_mean": float(buffer.returns[active].mean()),
+                    "return_standard_deviation": float(
+                        buffer.returns[active].std(unbiased=False)
+                    ),
+                }
+            )
         return result
 
     def train(self) -> dict[str, Any]:
@@ -648,6 +661,42 @@ class Trainer:
                     update_metrics,
                 )
                 self.logger.log_training(self.global_step, training_metrics)
+                if self.config.extended_diagnostics:
+                    diagnostic_names = {
+                        "policy_loss",
+                        "value_loss",
+                        "total_loss",
+                        "approx_kl",
+                        "clip_fraction",
+                        "entropy",
+                        "mean_log_std",
+                        "mean_action_std",
+                        "learning_rate",
+                        "advantage_mean",
+                        "advantage_standard_deviation",
+                        "return_mean",
+                        "return_standard_deviation",
+                        "actor_gradient_norm",
+                        "critic_gradient_norm",
+                        "actor_gradient_norm_std",
+                        "critic_gradient_norm_std",
+                        "actor_gradient_clip_fraction",
+                        "critic_gradient_clip_fraction",
+                        "explained_variance",
+                    }
+                    self.logger.log_diagnostics(
+                        self.global_step,
+                        {
+                            "update": self.schedule.update_index,
+                            "seed": self.config.seed,
+                            "relation_budget": self.config.relation_budget_label or "unspecified",
+                            **{
+                                key: value
+                                for key, value in training_metrics.items()
+                                if key in diagnostic_names
+                            },
+                        },
+                    )
                 progress.update(self.global_step - previous_step)
                 progress.set_postfix(
                     interception=f"{training_metrics['interception_rate']:.3f}",

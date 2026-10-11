@@ -27,6 +27,7 @@ def create_policy(name: str) -> Policy:
     """Create a built-in heuristic by its CLI name."""
     from uav_swarm_defense.policies.assignment_policy import AssignmentPolicy
     from uav_swarm_defense.policies.earliest_penetration import EarliestPenetrationPolicy
+    from uav_swarm_defense.policies.extension_heuristics import ExtensionHeuristicPolicy
     from uav_swarm_defense.policies.nearest_attacker import NearestAttackerPolicy
     from uav_swarm_defense.policies.random_policy import RandomPolicy
     from uav_swarm_defense.policies.reachability_greedy import ReachabilityGreedyPolicy
@@ -37,6 +38,9 @@ def create_policy(name: str) -> Policy:
         "earliest_penetration": EarliestPenetrationPolicy(),
         "reachability_greedy": ReachabilityGreedyPolicy(),
         "assignment": AssignmentPolicy(),
+        "nearest_pursuit": ExtensionHeuristicPolicy("nearest_pursuit"),
+        "hungarian_pursuit": ExtensionHeuristicPolicy("hungarian_pursuit"),
+        "hungarian_lead": ExtensionHeuristicPolicy("hungarian_lead"),
     }
     try:
         return policies[name]

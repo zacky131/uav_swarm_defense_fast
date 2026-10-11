@@ -64,13 +64,22 @@ def graph_checkpoint_schema(
         if config.actor_encoder
         in {
             "relation_distance",
+            "filtered_mlp_k1",
+            "relation_prior_matched",
             "relation_distance_random",
+            "relation_distance_sticky_random",
             "relation_distance_shared",
             "relation_distance_geometry_only",
             "relation_reachability_topk",
             "relation_distance_reachability",
             "casec_sparse_relation",
         }
+        else None,
+        "random_relation_mode": config.random_relation_mode
+        if config.actor_encoder == "relation_distance_sticky_random"
+        else None,
+        "random_relation_dwell_steps": config.random_relation_dwell_steps
+        if config.actor_encoder == "relation_distance_sticky_random"
         else None,
         "reachability_variant": config.reachability_variant
         if "reachability" in config.actor_encoder

@@ -1,0 +1,46 @@
+# Phase B bridge: identical fixed-team structure with intermediate dynamics.
+simulation: {dt: 0.2, max_steps: 380, strict_debug: false}
+arena:
+  x_min: -5.0
+  x_max: 100.0
+  y_min: -40.0
+  y_max: 40.0
+  defense_line_x: 0.0
+defenders:
+  max_count: 4
+  initial_active_count: 4
+  max_speed: 8.5
+  initial_speed: 4.0
+  capture_radius: 2.2
+  capture_support_radius: 3.5
+attackers:
+  max_count: 20
+  episode_total: 8
+  min_speed: 3.8
+  max_speed: 4.8
+  strategy: direct
+spawn:
+  mode: multi_wave
+  spawn_x_min: 50.0
+  spawn_x_max: 70.0
+  y_min: -30.0
+  y_max: 30.0
+  waves:
+    - {start_time: 0.0, count: 4, duration: 4.0, strategy: direct, group_count: 2}
+    - {start_time: 14.0, count: 4, duration: 4.0, strategy: reactive, group_count: 2}
+sensor: {range: 60.0, field_of_view: 6.283185307179586}
+communication:
+  mode: range_limited
+  range: 60.0
+  top_k: 3
+  delay_steps: 0
+  packet_loss_probability: 0.0
+reward: {team_share: 1.0}
+action:
+  profile: motion
+  allow_activation: false
+  allow_return_to_reserve: false
+scenario: {name: stage27_fixed_layout_mixed_curriculum, seed: 42}
+
+# rev17 persistence control: stateful random relation identity (dwell 13 steps)
+observation: {persistent_random_relations: true, persistent_relation_dwell_steps: 13}

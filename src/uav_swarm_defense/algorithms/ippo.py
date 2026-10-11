@@ -34,6 +34,11 @@ class UpdateMetrics:
     explained_variance: float = 0.0
     actor_gradient_norm: float = 0.0
     critic_gradient_norm: float = 0.0
+    total_loss: float = 0.0
+    actor_gradient_norm_squared: float = 0.0
+    critic_gradient_norm_squared: float = 0.0
+    actor_gradient_clip_hits: float = 0.0
+    critic_gradient_clip_hits: float = 0.0
     updates: int = 0
 
     def averaged(self) -> dict[str, float]:
@@ -41,7 +46,32 @@ class UpdateMetrics:
         count = max(self.updates, 1)
         values = asdict(self)
         values.pop("updates")
-        return {key: float(value / count) for key, value in values.items()}
+        averaged = {key: float(value / count) for key, value in values.items()}
+        averaged["actor_gradient_norm_std"] = float(
+            max(
+                averaged["actor_gradient_norm_squared"]
+                - averaged["actor_gradient_norm"] ** 2,
+                0.0,
+            )
+            ** 0.5
+        )
+        averaged["critic_gradient_norm_std"] = float(
+            max(
+                averaged["critic_gradient_norm_squared"]
+                - averaged["critic_gradient_norm"] ** 2,
+                0.0,
+            )
+            ** 0.5
+        )
+        averaged["actor_gradient_clip_fraction"] = averaged.pop(
+            "actor_gradient_clip_hits"
+        )
+        averaged["critic_gradient_clip_fraction"] = averaged.pop(
+            "critic_gradient_clip_hits"
+        )
+        averaged.pop("actor_gradient_norm_squared")
+        averaged.pop("critic_gradient_norm_squared")
+        return averaged
 
 
 class IPPO:
@@ -134,6 +164,7 @@ class IPPO:
         variance: Tensor,
         actor_norm: Tensor,
         critic_norm: Tensor,
+        total_loss: Tensor,
     ) -> None:
         metrics.policy_loss += float(actor_loss.detach())
         metrics.value_loss += float(value_loss.detach())
@@ -144,6 +175,11 @@ class IPPO:
         metrics.explained_variance += float(variance.detach())
         metrics.actor_gradient_norm += float(actor_norm)
         metrics.critic_gradient_norm += float(critic_norm)
+        metrics.total_loss += float(total_loss.detach())
+        metrics.actor_gradient_norm_squared += float(actor_norm) ** 2
+        metrics.critic_gradient_norm_squared += float(critic_norm) ** 2
+        metrics.actor_gradient_clip_hits += float(actor_norm > self.config.max_gradient_norm)
+        metrics.critic_gradient_clip_hits += float(critic_norm > self.config.max_gradient_norm)
         metrics.updates += 1
 
     def update(self, buffer: RolloutBuffer, update_index: int) -> dict[str, float]:
@@ -231,6 +267,8 @@ class IPPO:
                     variance,
                     actor_norm,
                     critic_norm,
+                    actor_objective
+                    + self.config.value_loss_coefficient * critic_loss.detach(),
                 )
                 if self.config.target_kl is not None and approx_kl > self.config.target_kl:
                     stop = True
@@ -241,9 +279,20 @@ class IPPO:
         result.update(
             {
                 "mean_log_std": float(self.actor.log_std.detach().mean()),
+                "mean_action_std": float(self.actor.log_std.detach().exp().mean()),
                 "learning_rate": self.actor_optimizer.param_groups[0]["lr"],
             }
         )
+        if not self.config.extended_diagnostics:
+            for name in (
+                "total_loss",
+                "actor_gradient_norm_std",
+                "critic_gradient_norm_std",
+                "actor_gradient_clip_fraction",
+                "critic_gradient_clip_fraction",
+                "mean_action_std",
+            ):
+                result.pop(name, None)
         if auxiliary_updates:
             mean_auxiliary_loss = auxiliary_loss_total / auxiliary_updates
             result["auxiliary_loss"] = mean_auxiliary_loss

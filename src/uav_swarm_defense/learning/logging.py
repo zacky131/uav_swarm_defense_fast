@@ -20,11 +20,14 @@ class RunLogger:
         (self.run_directory / "reports").mkdir(exist_ok=True)
         self.training_path = self.run_directory / "training_metrics.csv"
         self.evaluation_path = self.run_directory / "evaluation_metrics.csv"
+        self.diagnostics_path = self.run_directory / "training_diagnostics.csv"
         self._training_fields: list[str] | None = None
         self._evaluation_fields: list[str] | None = None
+        self._diagnostics_fields: list[str] | None = None
         if resume:
             self._training_fields = self._read_header(self.training_path)
             self._evaluation_fields = self._read_header(self.evaluation_path)
+            self._diagnostics_fields = self._read_header(self.diagnostics_path)
         self.writer: Any = None
         if tensorboard:
             try:
@@ -53,13 +56,21 @@ class RunLogger:
         )
 
     def _append(self, path: Path, row: dict[str, Any], kind: str) -> None:
-        fields = self._training_fields if kind == "training" else self._evaluation_fields
+        if kind == "training":
+            fields = self._training_fields
+        elif kind == "evaluation":
+            fields = self._evaluation_fields
+        else:
+            fields = self._diagnostics_fields
         if fields is None:
             fields = list(row)
             if kind == "training":
                 self._training_fields = fields
             else:
-                self._evaluation_fields = fields
+                if kind == "evaluation":
+                    self._evaluation_fields = fields
+                else:
+                    self._diagnostics_fields = fields
         elif set(fields) != set(row):
             raise ValueError(f"metric schema changed while appending {path}")
         with path.open("a", newline="", encoding="utf-8") as stream:
@@ -85,6 +96,14 @@ class RunLogger:
             for key, value in metrics.items():
                 if isinstance(value, int | float):
                     self.writer.add_scalar(f"evaluation/{key}", value, global_step)
+
+    def log_diagnostics(self, global_step: int, metrics: dict[str, Any]) -> None:
+        """Append the stable extended PPO diagnostic schema."""
+        self._append(
+            self.diagnostics_path,
+            {"transition": global_step, **metrics},
+            "diagnostics",
+        )
 
     def close(self) -> None:
         """Flush and close logging resources."""

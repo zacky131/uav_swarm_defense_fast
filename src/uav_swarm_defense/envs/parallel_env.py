@@ -89,6 +89,9 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         self._last_graph: HeterogeneousGraphData | None = None
         self._rng_stream_seeds: dict[str, int] = {}
         self._initial_snapshot: dict[str, Any] = {}
+        self._relation_rng = np.random.default_rng(0)
+        self._relation_incumbent = np.full((2, self.config.defenders.max_count), -1, np.int64)
+        self._relation_selected_at = np.zeros((2, self.config.defenders.max_count), np.int64)
 
     @property
     def unwrapped(self) -> UAVSwarmDefenseParallelEnv:
@@ -133,6 +136,12 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             "attacker_behavior": int(attacker_seed.generate_state(1)[0]),
         }
         scenario_rng = np.random.default_rng(scenario_seed)
+        # Separate stream so existing scenario, sensor, and attacker streams are unchanged.
+        self._relation_rng = np.random.default_rng(
+            np.random.SeedSequence([self._episode_seed, 0x5EED])
+        )
+        self._relation_incumbent.fill(-1)
+        self._relation_selected_at.fill(0)
         spawn_rng = np.random.default_rng(spawn_seed)
         self._sensor_rng = np.random.default_rng(sensor_seed)
         self._communication_rng = np.random.default_rng(packet_seed)
@@ -188,8 +197,8 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
         }
         self.agents = self.possible_agents.copy()
         self._refresh_perception()
-        observations = self._observation_builder.build_all(
-            self._state, self._last_sensing, self._adjacency
+        observations = self._persistent_relations(
+            self._observation_builder.build_all(self._state, self._last_sensing, self._adjacency)
         )
         schedule = [event.to_dict() for event in self._schedule]
         infos = {
@@ -392,8 +401,8 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
             self._state, self.config.attackers.episode_total, self.config.simulation.max_steps
         )
         done = self._state.terminated or self._state.truncated
-        observations = self._observation_builder.build_all(
-            self._state, self._last_sensing, self._adjacency
+        observations = self._persistent_relations(
+            self._observation_builder.build_all(self._state, self._last_sensing, self._adjacency)
         )
         rewards = {agent: float(components.total) for agent in active_agents}
         terminations = {agent: self._state.terminated for agent in active_agents}
@@ -545,11 +554,42 @@ class UAVSwarmDefenseParallelEnv(ParallelEnv):
 
     def observe(self) -> dict[str, Any]:
         """Return current structured observations after an exogenous event."""
-        return self._observation_builder.build_all(
-            self._state,
-            self._last_sensing,
-            self._adjacency,
+        return self._persistent_relations(
+            self._observation_builder.build_all(self._state, self._last_sensing, self._adjacency)
         )
+
+    def _persistent_relations(self, observations: dict[str, Any]) -> dict[str, Any]:
+        """Apply the stateful random-relation persistence control to validity masks.
+
+        Each defender keeps one uniformly drawn valid teammate and attacker until the
+        incumbent becomes invalid or the dwell expires. Selection lives in the
+        observation, so PPO replays exactly the masks seen during collection.
+        """
+        settings = self.config.observation
+        if not settings.persistent_random_relations:
+            return observations
+        step = int(self._state.current_step)
+        dwell = settings.persistent_relation_dwell_steps
+        for index in range(self.config.defenders.max_count):
+            observation = observations[f"defender_{index}"]
+            for kind, key in enumerate(("defender_mask", "attacker_mask")):
+                mask = observation[key]
+                incumbent = int(self._relation_incumbent[kind, index])
+                keep = (
+                    incumbent >= 0
+                    and bool(mask[incumbent])
+                    and step - int(self._relation_selected_at[kind, index]) < dwell
+                )
+                if not keep:
+                    valid = np.flatnonzero(mask)
+                    incumbent = int(self._relation_rng.choice(valid)) if valid.size else -1
+                    self._relation_incumbent[kind, index] = incumbent
+                    self._relation_selected_at[kind, index] = step
+                selected = np.zeros_like(mask)
+                if incumbent >= 0:
+                    selected[incumbent] = 1
+                observation[key] = selected
+        return observations
 
     def current_step(self) -> int:
         """Return the current episode transition count."""

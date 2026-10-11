@@ -43,9 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=(
             "flat",
             "deepsets",
+            "filtered_mlp_k1",
+            "relation_prior_matched",
             "relation_full",
             "relation_distance",
             "relation_distance_random",
+            "relation_distance_sticky_random",
             "relation_distance_shared",
             "relation_distance_geometry_only",
             "attention",

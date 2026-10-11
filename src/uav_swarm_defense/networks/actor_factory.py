@@ -14,6 +14,7 @@ from uav_swarm_defense.networks.casec_sparse_relation_actor import (
 )
 from uav_swarm_defense.networks.deepsets_actor import DeepSetsActorEncoder
 from uav_swarm_defense.networks.encoded_actor import EncodedActor
+from uav_swarm_defense.networks.filtered_mlp_actor import FilteredMLPActorEncoder
 from uav_swarm_defense.networks.magat_relation_actor import MAGATRelationActorEncoder
 from uav_swarm_defense.networks.relation_actor import RelationActorEncoder
 
@@ -45,7 +46,16 @@ def build_actor(
         config.activation,
         config.orthogonal_initialization,
     )
-    if config.actor_encoder == "deepsets":
+    if config.actor_encoder == "filtered_mlp_k1":
+        if config.graph_top_k != 1:
+            raise ValueError("filtered_mlp_k1 requires DD=AD=1")
+        encoder = FilteredMLPActorEncoder(
+            environment.defenders.max_count, environment.attackers.max_count,
+            GraphFeatureSpec.from_environment(environment), config.graph_embedding_dim,
+            config.hidden_sizes, config.activation, config.orthogonal_initialization,
+        )
+        output_dim = config.graph_embedding_dim
+    elif config.actor_encoder == "deepsets":
         encoder: nn.Module = DeepSetsActorEncoder(*common)
         output_dim = config.graph_embedding_dim * 4
     elif config.actor_encoder == "attention":
@@ -91,7 +101,9 @@ def build_actor(
             if config.actor_encoder
             in {
                 "relation_distance",
+                "relation_prior_matched",
                 "relation_distance_random",
+                "relation_distance_sticky_random",
                 "relation_distance_shared",
                 "relation_distance_geometry_only",
                 "relation_reachability_topk",
@@ -112,6 +124,10 @@ def build_actor(
             config.graph_edge_embedding_dim,
             config.reachability_variant,
             config.seed,
+            config.random_relation_dwell_steps,
+            config.random_relation_mode == "episode_fixed",
+            environment.simulation.max_steps,
+            config.graph_aggregation,
         )
         output_dim = config.graph_embedding_dim
     return EncodedActor(

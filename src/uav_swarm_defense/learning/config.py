@@ -57,9 +57,12 @@ class NetworkConfig(LearningModel):
     actor_encoder: Literal[
         "flat",
         "deepsets",
+        "filtered_mlp_k1",
+        "relation_prior_matched",
         "relation_full",
         "relation_distance",
         "relation_distance_random",
+        "relation_distance_sticky_random",
         "relation_distance_shared",
         "relation_distance_geometry_only",
         "attention",
@@ -83,8 +86,10 @@ class NetworkConfig(LearningModel):
     graph_message_layers: int = Field(2, gt=0)
     graph_attention_heads: int = Field(4, gt=0)
     graph_top_k: int = Field(2, gt=0)
+    random_relation_dwell_steps: int = Field(13, gt=0)
+    random_relation_mode: Literal["step", "dwell", "episode_fixed"] = "step"
     casec_auxiliary_coefficient: float = Field(0.0, ge=0)
-    graph_aggregation: Literal["masked_mean"] = "masked_mean"
+    graph_aggregation: Literal["masked_mean", "masked_sum", "masked_max"] = "masked_mean"
     actor_head_hidden_sizes: list[int] = Field(default_factory=lambda: [128], min_length=1)
     reachability_variant: Literal[
         "observed",
@@ -160,6 +165,8 @@ class LoggingConfig(LearningModel):
 
     run_root: str = "runs"
     tensorboard: bool = True
+    extended_diagnostics: bool = False
+    relation_budget_label: str | None = None
 
 
 class CheckpointConfig(LearningModel):
@@ -220,6 +227,12 @@ class TrainingConfig(
         if self.oracle_reachability_features != (self.reachability_variant == "oracle"):
             raise ValueError(
                 "oracle_reachability_features must be true exactly for the oracle variant"
+            )
+        sticky = self.actor_encoder == "relation_distance_sticky_random"
+        if sticky != (self.random_relation_mode in {"dwell", "episode_fixed"}):
+            raise ValueError(
+                "sticky-random actor requires random_relation_mode=dwell or episode_fixed; "
+                "other actors require random_relation_mode=step"
             )
         if bool(self.training_population_config_files) != bool(
             self.validation_population_config_files

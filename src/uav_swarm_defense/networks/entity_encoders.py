@@ -14,6 +14,29 @@ def finite_masked_mean(values: Tensor, mask: Tensor, dimension: int = -2) -> Ten
     return (values * weights).sum(dim=dimension) / weights.sum(dim=dimension).clamp_min(1.0)
 
 
+def finite_masked_sum(values: Tensor, mask: Tensor, dimension: int = -2) -> Tensor:
+    """Sum over valid entities, returning zero for empty sets."""
+    return (values * mask.to(values.dtype).unsqueeze(-1)).sum(dim=dimension)
+
+
+def finite_masked_max(values: Tensor, mask: Tensor, dimension: int = -2) -> Tensor:
+    """Elementwise maximum over valid entities, returning zero for empty sets."""
+    valid = mask.bool().unsqueeze(-1)
+    filled = values.masked_fill(~valid, float("-inf")).amax(dim=dimension)
+    return torch.where(valid.any(dim=dimension), filled, torch.zeros_like(filled))
+
+
+def masked_aggregate(values: Tensor, mask: Tensor, aggregation: str, dimension: int = -2) -> Tensor:
+    """Aggregate valid entity messages with the configured permutation-invariant rule."""
+    if aggregation == "masked_mean":
+        return finite_masked_mean(values, mask, dimension)
+    if aggregation == "masked_sum":
+        return finite_masked_sum(values, mask, dimension)
+    if aggregation == "masked_max":
+        return finite_masked_max(values, mask, dimension)
+    raise ValueError(f"unknown graph aggregation {aggregation!r}")
+
+
 class EntityEncoder(nn.Module):
     """Capacity-independent shared MLP for one entity type."""
 

@@ -50,8 +50,13 @@ class RelationActorEncoder(nn.Module):
         edge_embedding_dim: int = 32,
         reachability_variant: ReachabilityVariant = "observed",
         selection_seed: int = 0,
+        random_dwell_steps: int = 13,
+        random_episode_fixed: bool = False,
+        episode_steps: int | None = None,
+        aggregation: str = "masked_mean",
     ) -> None:
         super().__init__()
+        self.aggregation = aggregation
         self.max_defenders = max_defenders
         self.max_attackers = max_attackers
         self.feature_spec = feature_spec
@@ -59,6 +64,9 @@ class RelationActorEncoder(nn.Module):
         self.top_k = top_k
         self.reachability_variant = reachability_variant
         self.selection_seed = selection_seed
+        self.random_dwell_steps = random_dwell_steps
+        self.random_episode_fixed = random_episode_fixed
+        self.episode_steps = episode_steps
         self.reachability_ablation = (
             ObservedReachabilityAblation(feature_spec, reachability_variant)
             if "reachability" in relation
@@ -84,6 +92,7 @@ class RelationActorEncoder(nn.Module):
                     activation,
                     orthogonal,
                     shared_relation_map=relation == "relation_distance_shared",
+                    aggregation=aggregation,
                 )
                 for _ in range(layers)
             ]
@@ -115,6 +124,9 @@ class RelationActorEncoder(nn.Module):
             graph_relation,
             effective_top_k,
             self.selection_seed,
+            self.episode_steps,
+            self.random_dwell_steps,
+            self.random_episode_fixed,
         )
         if self.reachability_ablation is not None:
             ablated = self.reachability_ablation(structured)

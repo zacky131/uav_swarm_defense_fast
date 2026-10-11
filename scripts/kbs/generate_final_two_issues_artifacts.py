@@ -179,7 +179,7 @@ def k1_ood() -> None:
             for row in result_rows
         ],
         "Frozen k=1 versus k=2 on the exact OOD matrix. Values are mean (sample SD) "
-        "over five training checkpoints; differences and intervals are paired by training seed.",
+        "over five training seeds; differences and intervals are paired by training seed.",
         "tab:kbs-k1-ood",
     )
     _write_csv(REPORT_DIR / "kbs_k1_ood_paired_differences.csv", paired_rows)

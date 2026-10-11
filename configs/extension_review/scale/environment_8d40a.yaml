@@ -1,0 +1,3 @@
+# This file intentionally inherits the adjacent default.yaml. The resolved
+# environment has 8 defender slots (7 DD candidates per ego) and 40 AD slots.
+scenario: {name: extension_scale_8d40a, seed: 42}

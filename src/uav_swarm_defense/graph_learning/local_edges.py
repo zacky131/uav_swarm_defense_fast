@@ -73,6 +73,53 @@ def deterministic_uniform_valid_mask(
     return result
 
 
+def deterministic_sticky_uniform_valid_mask(
+    valid_mask: Tensor,
+    progress_remaining: Tensor,
+    selection_seed: int,
+    relation_stream: int,
+    episode_steps: int,
+    dwell_steps: int,
+    *,
+    episode_fixed: bool = False,
+) -> Tensor:
+    """Select a replayable random slot that persists for a time bucket.
+
+    The selector is intentionally a pure function of the observation. PPO can
+    therefore reconstruct the same relation mask after shuffled minibatching.
+    Stable entity slots provide identity; a newly invalid slot immediately
+    falls through to the next ranked valid slot within the same bucket.
+    """
+    if valid_mask.ndim != 2:
+        raise ValueError("sticky random selection expects [batch, slots] validity")
+    if progress_remaining.shape != (valid_mask.shape[0],):
+        raise ValueError("progress_remaining must contain one value per batch row")
+    if episode_steps <= 0 or dwell_steps <= 0:
+        raise ValueError("episode_steps and dwell_steps must be positive")
+    step = torch.round(
+        (1.0 - progress_remaining.detach().clamp(0.0, 1.0)) * episode_steps
+    ).to(torch.int64)
+    bucket = torch.zeros_like(step) if episode_fixed else torch.div(
+        step, dwell_steps, rounding_mode="floor"
+    )
+    slots = valid_mask.shape[1]
+    slot = torch.arange(slots, dtype=torch.int64, device=valid_mask.device).unsqueeze(0) + 1
+    base = (
+        bucket.unsqueeze(1) * 1_103_515_245
+        + slot * 1_664_525
+        + int(selection_seed) * 104_729
+        + (relation_stream + 1) * 1_013_904_223
+    )
+    hashed = torch.remainder(base, _HASH_MODULUS)
+    hashed = torch.bitwise_xor(hashed, torch.bitwise_right_shift(hashed, 16))
+    scores = hashed.to(torch.float64).masked_fill(~valid_mask.bool(), -1.0)
+    chosen = scores.argmax(dim=-1)
+    result = torch.zeros_like(valid_mask, dtype=torch.bool)
+    has_valid = valid_mask.bool().any(dim=-1)
+    result.scatter_(1, chosen.unsqueeze(-1), has_valid.unsqueeze(-1))
+    return result
+
+
 def masked_mean(values: Tensor, mask: Tensor, dimension: int = -2) -> Tensor:
     """Return a finite masked mean, including for an empty neighborhood."""
     weights = mask.to(values.dtype).unsqueeze(-1)
@@ -131,6 +178,9 @@ def build_local_actor_graph(
     relation: str,
     top_k: int | None = None,
     selection_seed: int = 0,
+    sticky_episode_steps: int | None = None,
+    sticky_dwell_steps: int = 13,
+    sticky_episode_fixed: bool = False,
 ) -> LocalActorGraphBatch:
     """Build local relation tensors while respecting every observation mask."""
     dd_edges = batch.defender_features[..., (0, 1, 2, 3, 4, 5, 6, 9)]
@@ -142,9 +192,23 @@ def build_local_actor_graph(
     distance_relations = {
         "relation_distance",
         "relation_distance_random",
+        "relation_distance_sticky_random",
         "relation_distance_shared",
+        "relation_prior_matched",
     }
-    if top_k is not None and relation == "relation_distance_random":
+    if top_k is not None and relation == "relation_distance_sticky_random":
+        if sticky_episode_steps is None:
+            raise ValueError("sticky random selection requires the episode step capacity")
+        dd_mask = deterministic_sticky_uniform_valid_mask(
+            dd_mask,
+            batch.ego_features[:, 10],
+            selection_seed,
+            relation_stream=0,
+            episode_steps=sticky_episode_steps,
+            dwell_steps=sticky_dwell_steps,
+            episode_fixed=sticky_episode_fixed,
+        )
+    elif top_k is not None and relation == "relation_distance_random":
         dd_mask = deterministic_uniform_valid_mask(
             dd_mask,
             dd_edges,
@@ -155,7 +219,19 @@ def build_local_actor_graph(
     elif top_k is not None and relation in distance_relations:
         dd_mask = deterministic_topk_mask(-batch.defender_features[..., 4], dd_mask, top_k)
     if top_k is not None:
-        if relation == "relation_distance_random":
+        if relation == "relation_distance_sticky_random":
+            if sticky_episode_steps is None:
+                raise ValueError("sticky random selection requires the episode step capacity")
+            da_mask = deterministic_sticky_uniform_valid_mask(
+                da_mask,
+                batch.ego_features[:, 10],
+                selection_seed,
+                relation_stream=1,
+                episode_steps=sticky_episode_steps,
+                dwell_steps=sticky_dwell_steps,
+                episode_fixed=sticky_episode_fixed,
+            )
+        elif relation == "relation_distance_random":
             da_mask = deterministic_uniform_valid_mask(
                 da_mask,
                 da_edges,
@@ -165,7 +241,7 @@ def build_local_actor_graph(
             )
         elif relation == "relation_distance_reachability":
             score = -batch.attacker_features[..., 4]
-        elif "reachability" in relation:
+        elif "reachability" in relation or relation == "relation_prior_matched":
             score = (
                 reachability_da[..., 9]
                 + batch.attacker_features[..., 8]
@@ -173,7 +249,7 @@ def build_local_actor_graph(
             )
         else:
             score = -batch.attacker_features[..., 4]
-        if relation != "relation_distance_random":
+        if relation not in {"relation_distance_random", "relation_distance_sticky_random"}:
             da_mask = deterministic_topk_mask(score, da_mask, top_k)
     return LocalActorGraphBatch(
         batch.ego_features,

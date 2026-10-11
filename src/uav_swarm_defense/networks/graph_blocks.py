@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 from torch import Tensor, nn
 
-from uav_swarm_defense.networks.entity_encoders import finite_masked_mean
+from uav_swarm_defense.networks.entity_encoders import masked_aggregate
 from uav_swarm_defense.networks.mlp import build_mlp
 
 
@@ -21,9 +21,11 @@ class RelationUpdateBlock(nn.Module):
         activation: str,
         orthogonal: bool,
         shared_relation_map: bool = False,
+        aggregation: str = "masked_mean",
     ) -> None:
         super().__init__()
         self.shared_relation_map = shared_relation_map
+        self.aggregation = aggregation
         if shared_relation_map:
             if dd_edge_dim != da_edge_dim:
                 raise ValueError("shared relation processing requires equal DD and AD edge widths")
@@ -161,8 +163,8 @@ class RelationUpdateBlock(nn.Module):
         combined = torch.cat(
             (
                 ego,
-                finite_masked_mean(dd_messages, defender_mask),
-                finite_masked_mean(da_messages, attacker_mask),
+                masked_aggregate(dd_messages, defender_mask, self.aggregation),
+                masked_aggregate(da_messages, attacker_mask, self.aggregation),
                 asset_message,
             ),
             dim=-1,
