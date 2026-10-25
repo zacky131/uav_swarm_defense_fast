@@ -59,6 +59,9 @@ class NetworkConfig(LearningModel):
         "deepsets",
         "filtered_mlp_k1",
         "relation_prior_matched",
+        "relation_prior_urgency",
+        "relation_prior_intercept",
+        "relation_prior_doctrine",
         "relation_full",
         "relation_distance",
         "relation_distance_random",
@@ -89,7 +92,7 @@ class NetworkConfig(LearningModel):
     random_relation_dwell_steps: int = Field(13, gt=0)
     random_relation_mode: Literal["step", "dwell", "episode_fixed"] = "step"
     casec_auxiliary_coefficient: float = Field(0.0, ge=0)
-    graph_aggregation: Literal["masked_mean", "masked_sum", "masked_max"] = "masked_mean"
+    graph_aggregation: Literal["masked_mean", "masked_sum", "masked_max", "masked_attention"] = "masked_mean"
     actor_head_hidden_sizes: list[int] = Field(default_factory=lambda: [128], min_length=1)
     reachability_variant: Literal[
         "observed",

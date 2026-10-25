@@ -195,6 +195,9 @@ def build_local_actor_graph(
         "relation_distance_sticky_random",
         "relation_distance_shared",
         "relation_prior_matched",
+        "relation_prior_urgency",
+        "relation_prior_intercept",
+        "relation_prior_doctrine",
     }
     if top_k is not None and relation == "relation_distance_sticky_random":
         if sticky_episode_steps is None:
@@ -241,6 +244,21 @@ def build_local_actor_graph(
             )
         elif relation == "relation_distance_reachability":
             score = -batch.attacker_features[..., 4]
+        elif relation == "relation_prior_urgency":
+            # Threat evaluation: the attacker that reaches the protected boundary first.
+            score = batch.attacker_features[..., 8]
+        elif relation == "relation_prior_intercept":
+            # Soonest feasible intercept (t_int / t_max = t_pen / t_max - margin), which
+            # accounts for heading, turn-rate limit, and capture radius.
+            score = batch.attacker_features[..., 9] - batch.attacker_features[..., 7]
+        elif relation == "relation_prior_doctrine":
+            # Rule base: IF engageable (margin >= 0) THEN most urgent, ELSE nearest.
+            engageable = batch.attacker_features[..., 9] >= 0
+            score = torch.where(
+                engageable,
+                1.0 + batch.attacker_features[..., 8],
+                -batch.attacker_features[..., 4],
+            )
         elif "reachability" in relation or relation == "relation_prior_matched":
             score = (
                 reachability_da[..., 9]

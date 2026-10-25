@@ -26,6 +26,14 @@ class RelationUpdateBlock(nn.Module):
         super().__init__()
         self.shared_relation_map = shared_relation_map
         self.aggregation = aggregation
+        if aggregation == "masked_attention":
+            # Ego-conditioned scaled dot-product attention over admitted messages.
+            self.attention_query = nn.ModuleDict(
+                {r: nn.Linear(embedding_dim, embedding_dim, bias=False) for r in ("dd", "da")}
+            )
+            self.attention_key = nn.ModuleDict(
+                {r: nn.Linear(embedding_dim, embedding_dim, bias=False) for r in ("dd", "da")}
+            )
         if shared_relation_map:
             if dd_edge_dim != da_edge_dim:
                 raise ValueError("shared relation processing requires equal DD and AD edge widths")
@@ -108,6 +116,19 @@ class RelationUpdateBlock(nn.Module):
             return self.shared_message
         return self.dd_message if relation_type == "dd" else self.da_message
 
+    def _aggregate(self, relation: str, ego: Tensor, messages: Tensor, mask: Tensor) -> Tensor:
+        """Aggregate admitted messages; attention uses a masked softmax over them."""
+        if self.aggregation != "masked_attention":
+            return masked_aggregate(messages, mask, self.aggregation)
+        query = self.attention_query[relation](ego).unsqueeze(-2)
+        keys = self.attention_key[relation](messages)
+        scores = (query * keys).sum(-1) / keys.shape[-1] ** 0.5
+        valid = mask.bool()
+        scores = scores.masked_fill(~valid, float("-inf"))
+        weights = torch.softmax(scores, dim=-1)
+        weights = torch.where(valid, weights, torch.zeros_like(weights))
+        return (weights.unsqueeze(-1) * messages).sum(-2)
+
     def forward(
         self,
         ego: Tensor,
@@ -163,8 +184,8 @@ class RelationUpdateBlock(nn.Module):
         combined = torch.cat(
             (
                 ego,
-                masked_aggregate(dd_messages, defender_mask, self.aggregation),
-                masked_aggregate(da_messages, attacker_mask, self.aggregation),
+                self._aggregate("dd", ego, dd_messages, defender_mask),
+                self._aggregate("da", ego, da_messages, attacker_mask),
                 asset_message,
             ),
             dim=-1,

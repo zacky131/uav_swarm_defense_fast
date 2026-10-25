@@ -102,6 +102,9 @@ def build_actor(
             in {
                 "relation_distance",
                 "relation_prior_matched",
+                "relation_prior_urgency",
+                "relation_prior_intercept",
+                "relation_prior_doctrine",
                 "relation_distance_random",
                 "relation_distance_sticky_random",
                 "relation_distance_shared",

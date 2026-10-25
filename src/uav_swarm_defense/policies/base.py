@@ -27,7 +27,10 @@ def create_policy(name: str) -> Policy:
     """Create a built-in heuristic by its CLI name."""
     from uav_swarm_defense.policies.assignment_policy import AssignmentPolicy
     from uav_swarm_defense.policies.earliest_penetration import EarliestPenetrationPolicy
-    from uav_swarm_defense.policies.extension_heuristics import ExtensionHeuristicPolicy
+    from uav_swarm_defense.policies.extension_heuristics import (
+        ExtensionHeuristicPolicy,
+        LocalObservationLeadPolicy,
+    )
     from uav_swarm_defense.policies.nearest_attacker import NearestAttackerPolicy
     from uav_swarm_defense.policies.random_policy import RandomPolicy
     from uav_swarm_defense.policies.reachability_greedy import ReachabilityGreedyPolicy
@@ -41,6 +44,11 @@ def create_policy(name: str) -> Policy:
         "nearest_pursuit": ExtensionHeuristicPolicy("nearest_pursuit"),
         "hungarian_pursuit": ExtensionHeuristicPolicy("hungarian_pursuit"),
         "hungarian_lead": ExtensionHeuristicPolicy("hungarian_lead"),
+        "local_nearest_lead": LocalObservationLeadPolicy("nearest"),
+        "local_doctrine_lead": LocalObservationLeadPolicy("doctrine"),
+        # avoidance parameters tuned on validation seeds (scripts/extension_review/tune_local_scripted.py)
+        "local_nearest_lead_tuned": LocalObservationLeadPolicy("nearest", avoid_factor=8.0, avoid_gain=1.5),
+        "local_doctrine_lead_tuned": LocalObservationLeadPolicy("doctrine", avoid_factor=12.0, avoid_gain=3.0),
     }
     try:
         return policies[name]

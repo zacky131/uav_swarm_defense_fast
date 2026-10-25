@@ -149,3 +149,78 @@ class ExtensionHeuristicPolicy:
                 )
             actions[agent] = pack_action(env, command, target)
         return actions
+
+
+@dataclass
+class LocalObservationLeadPolicy:
+    """Information-matched scripted controller using only each defender's observation.
+
+    Every step, each defender selects a target from its own visible attacker records
+    (nearest, or the doctrine rule: most urgent engageable, else nearest), steers with
+    lead guidance toward the *observed* target state, and turns away from observed
+    teammates closer than ``avoid_factor`` collision radii. It reads no simulator state of
+    other vehicles, no central assignment, and no mission-service fields.
+    """
+
+    rule: str = "nearest"
+    avoid_factor: float = 4.0
+    avoid_gain: float = 1.5
+    lead_turn_gain: float = 1.8
+    navigation_gain: float = 2.5
+    maximum_lookahead_seconds: float = 8.0
+
+    def __post_init__(self) -> None:
+        if self.rule not in {"nearest", "doctrine"}:
+            raise ValueError(f"unknown local scripted rule {self.rule!r}")
+
+    def act(self, env: Any, observations: dict[str, Any], rng: np.random.Generator) -> dict[str, Any]:
+        del rng
+        config = env.config
+        x_span = config.arena.x_max - config.arena.x_min
+        y_span = config.arena.y_max - config.arena.y_min
+        diagonal = float(np.hypot(x_span, y_span))
+        lead = LeadInterceptionController(
+            config.defenders,
+            turn_gain=self.lead_turn_gain,
+            navigation_gain=self.navigation_gain,
+            maximum_lookahead_seconds=self.maximum_lookahead_seconds,
+        )
+        defenders = env._state.defenders
+        avoid_radius = self.avoid_factor * config.defenders.collision_radius
+        actions: dict[str, Any] = {}
+        for agent in env.agents:
+            index = int(agent.split("_")[-1])
+            obs = observations[agent]
+            visible = obs["attacker_mask"].astype(bool)
+            if not defenders.active_mask[index] or not visible.any():
+                actions[agent] = pack_action(env, np.zeros(2, np.float32), -1)
+                continue
+            records = obs["attackers"]
+            if self.rule == "nearest":
+                score = -records[:, 4]
+            else:
+                engageable = records[:, 9] >= 0
+                score = np.where(engageable, 1.0 + records[:, 8], -records[:, 4])
+            score = np.where(visible, score, -np.inf)
+            target = int(np.argmax(score))
+            relative = records[target, :2] * np.array([x_span, y_span])
+            relative_velocity = records[target, 2:4] * config.attackers.max_speed
+            own_position = defenders.positions[index]
+            own_velocity = defenders.velocities[index]
+            command = lead.command(
+                own_position,
+                float(defenders.headings[index]),
+                float(defenders.speeds[index]),
+                own_position + relative,
+                own_velocity + relative_velocity,
+                own_velocity,
+            ).astype(np.float32)
+            teammates = obs["defender_mask"].astype(bool)
+            for slot in np.flatnonzero(teammates):
+                distance = float(obs["defenders"][slot, 4]) * diagonal
+                if distance < avoid_radius:
+                    bearing_sin = float(obs["defenders"][slot, 5])
+                    away = -np.sign(bearing_sin) if bearing_sin != 0 else 1.0
+                    command[1] += self.avoid_gain * away * (1.0 - distance / avoid_radius)
+            actions[agent] = pack_action(env, np.clip(command, -1.0, 1.0), -1)
+        return actions

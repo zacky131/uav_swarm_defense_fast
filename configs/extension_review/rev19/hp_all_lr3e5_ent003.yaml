@@ -1,0 +1,42 @@
+algorithm: mappo
+actor_encoder: relation_full
+critic_encoder: m2_team_value
+critic_variant: team_value
+seed: 0
+total_environment_steps: 200000
+num_envs: 8
+rollout_steps: 256
+update_epochs: 5
+num_minibatches: 8
+actor_learning_rate: 0.00003
+critic_learning_rate: 0.00003
+minimum_learning_rate: 0.000003
+anneal_learning_rate: true
+restart_schedule_on_transfer: true
+hidden_sizes: [128, 128]
+actor_head_hidden_sizes: [128]
+graph_embedding_dim: 40
+graph_edge_embedding_dim: 32
+graph_message_layers: 2
+graph_attention_heads: 4
+graph_top_k: 2
+log_std_max: 1.0
+device: auto
+torch_deterministic: true
+evaluation_interval: 50000
+evaluation_episodes: 50
+validation_seed_file: configs/evaluation/stage3_validation_seeds.json
+final_test_seed_file: configs/evaluation/stage3_sealed_test_seeds.json
+checkpoint_interval: 100000
+checkpoint_selection:
+  mode: constrained
+  primary_metric: mean_interception_rate
+  maximum_collision_contact_fraction: 0.02
+  maximum_boundary_contact_fraction: 0.05
+  tie_breakers: [mean_unique_collision_events, mean_boundary_entry_events, earlier_global_step]
+run_root: runs
+tensorboard: true
+experiment_protocol: configs/kbs_canonical_protocol.yaml
+
+entropy_coefficient: 0.003
+relation_budget_label: all
